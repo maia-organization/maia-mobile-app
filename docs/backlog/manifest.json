@@ -235,7 +235,7 @@
       "title": "US - Renseigner ses symptômes",
       "priority": "P1",
       "estimate": 5,
-      "status": "Backlog",
+      "status": "Review",
       "areas": ["frontend", "backend"]
     },
 
@@ -246,7 +246,8 @@
       "title": "US - Accéder à l'espace Communauté",
       "priority": "P2",
       "estimate": 5,
-      "status": "Backlog",
+      "status": "Done",
+      "completedOn": "2026-11-13",
       "areas": ["frontend", "backend"]
     },
     {
@@ -256,7 +257,7 @@
       "title": "US - Échanger par messagerie",
       "priority": "P3",
       "estimate": 8,
-      "status": "Backlog",
+      "status": "Review",
       "areas": ["frontend", "backend"]
     },
     {
@@ -266,7 +267,8 @@
       "title": "US - Publier une course",
       "priority": "P2",
       "estimate": 8,
-      "status": "Backlog",
+      "status": "Done",
+      "completedOn": "2026-11-13",
       "areas": ["frontend", "backend"]
     },
     {
@@ -276,7 +278,8 @@
       "title": "US - Consulter le fil d'actualité",
       "priority": "P2",
       "estimate": 8,
-      "status": "Backlog",
+      "status": "Done",
+      "completedOn": "2026-11-13",
       "areas": ["frontend", "backend"]
     },
     {
@@ -286,7 +289,8 @@
       "title": "US - Créer ou rejoindre un groupe de runneuses",
       "priority": "P3",
       "estimate": 8,
-      "status": "Backlog",
+      "status": "Done",
+      "completedOn": "2026-11-13",
       "areas": ["frontend", "backend"]
     },
     {
@@ -296,7 +300,8 @@
       "title": "US - Suivre une autre utilisatrice",
       "priority": "P3",
       "estimate": 5,
-      "status": "Backlog",
+      "status": "Done",
+      "completedOn": "2026-11-13",
       "areas": ["frontend", "backend"]
     },
     {
@@ -307,7 +312,8 @@
       "title": "US - Signaler un contenu ou bloquer une utilisatrice",
       "priority": "P2",
       "estimate": 8,
-      "status": "Backlog",
+      "status": "Done",
+      "completedOn": "2026-11-13",
       "areas": ["frontend", "backend", "security"]
     },
 
@@ -426,7 +432,7 @@
       "title": "US - Recevoir un rappel d'entraînement",
       "priority": "P1",
       "estimate": 5,
-      "status": "Backlog",
+      "status": "Review",
       "areas": ["frontend", "backend"],
       "technicalRef": "5.1"
     },
@@ -557,7 +563,7 @@
       "areas": ["frontend", "ci"],
       "priority": "P1",
       "estimate": 2,
-      "status": "Backlog",
+      "status": "Done",
       "summary": "Rendre déterministe le scénario UI de suppression de compte dans ProfileScreen, afin que les parcours de succès et d'erreur passent sans timeout dans la suite frontend complète."
     }
   ]

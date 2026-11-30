@@ -1,4 +1,4 @@
-const { and, eq, gte, sql } = require('drizzle-orm');
+const { and, eq, gte, lt, sql } = require('drizzle-orm');
 
 const { db } = require('../db');
 const { sessions, weeklyGoals } = require('../db/schema');
@@ -8,15 +8,13 @@ const TARGET_TYPES = new Set(['sessions', 'distance']);
 
 function weekStart(date = new Date()) {
   const start = new Date(date);
-  const day = start.getDay() || 7;
-  start.setDate(start.getDate() - day + 1);
-  start.setHours(0, 0, 0, 0);
+  const day = start.getUTCDay() || 7;
+  start.setUTCDate(start.getUTCDate() - day + 1);
+  start.setUTCHours(0, 0, 0, 0);
   return start;
 }
 
-function buildGoal(goal, progress) {
-  if (!goal) return null;
-
+function buildGoal(goal, progress, start) {
   const currentValue =
     goal.targetType === 'sessions'
       ? Number(progress.completedSessions)
@@ -27,7 +25,7 @@ function buildGoal(goal, progress) {
     reminder_enabled: goal.reminderEnabled,
     target_type: goal.targetType,
     target_value: goal.targetValue,
-    week_start: weekStart().toISOString()
+    week_start: start.toISOString()
   };
 }
 
@@ -58,7 +56,9 @@ const goalFields = {
   targetValue: weeklyGoals.targetValue
 };
 
-async function getProgress(userId) {
+async function getProgress(userId, start) {
+  const end = new Date(start);
+  end.setUTCDate(end.getUTCDate() + 7);
   const [progress] = await db
     .select({
       completedSessions: sql`count(*)`,
@@ -69,7 +69,8 @@ async function getProgress(userId) {
       and(
         eq(sessions.userId, userId),
         eq(sessions.status, 'completed'),
-        gte(sessions.startTime, weekStart())
+        gte(sessions.startTime, start),
+        lt(sessions.startTime, end)
       )
     );
 
@@ -84,11 +85,16 @@ module.exports = async function goalRoutes(app) {
       .where(eq(weeklyGoals.userId, request.user.sub))
       .limit(1);
 
-    return successResponse({ goal: buildGoal(goal, await getProgress(request.user.sub)) });
+    if (!goal) return successResponse({ goal: null });
+
+    const start = weekStart();
+    return successResponse({
+      goal: buildGoal(goal, await getProgress(request.user.sub, start), start)
+    });
   });
 
   app.put('/weekly', { preHandler: app.authenticate }, async (request, reply) => {
-    const payload = buildPayload(request.body);
+    const payload = buildPayload(request.body ?? undefined);
     if (!isValidPayload(payload)) {
       return reply
         .status(400)
@@ -104,7 +110,10 @@ module.exports = async function goalRoutes(app) {
       })
       .returning(goalFields);
 
-    return successResponse({ goal: buildGoal(goal, await getProgress(request.user.sub)) });
+    const start = weekStart();
+    return successResponse({
+      goal: buildGoal(goal, await getProgress(request.user.sub, start), start)
+    });
   });
 };
 

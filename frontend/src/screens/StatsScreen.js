@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -12,7 +12,14 @@ import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandButton } from '../components/BrandButton';
-import { getSessionHistory, getStats, getWeeklyGoal, saveWeeklyGoal } from '../services/userApi';
+import {
+  getNotificationSettings,
+  getSessionHistory,
+  getStats,
+  getWeeklyGoal,
+  saveWeeklyGoal
+} from '../services/userApi';
+import { syncWeeklyGoalReminder } from '../services/weeklyGoalReminder';
 import { colors, fonts, radius, spacing, type } from '../theme';
 
 function formatDistance(value) {
@@ -50,34 +57,55 @@ function WeeklyGoal({ goal, onSave }) {
   const [targetValue, setTargetValue] = useState(goal ? String(goal.target_value) : '3');
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const [reminderError, setReminderError] = useState('');
 
-  useEffect(() => {
-    if (!goal) return;
+  const startEditing = () => {
     setReminderEnabled(goal.reminder_enabled);
     setTargetType(goal.target_type);
     setTargetValue(String(goal.target_value));
-  }, [goal]);
+    setIsEditing(true);
+  };
 
   const targetLabel = targetType === 'sessions' ? 'séances' : 'km';
   const progress = goal
     ? Math.min(100, Math.round((goal.current_value / goal.target_value) * 100))
     : 0;
 
-  const submit = () => {
+  const submit = async () => {
     const numericValue = Number(targetValue.replace(',', '.'));
     setSaveError('');
+    setReminderError('');
     setSaving(true);
-    saveWeeklyGoal({
-      reminder_enabled: reminderEnabled,
-      target_type: targetType,
-      target_value: numericValue
-    })
-      .then(({ goal: savedGoal }) => {
-        onSave(savedGoal);
-        setIsEditing(false);
-      })
-      .catch((nextError) => setSaveError(nextError.message))
-      .finally(() => setSaving(false));
+    try {
+      const { goal: savedGoal } = await saveWeeklyGoal({
+        reminder_enabled: reminderEnabled,
+        target_type: targetType,
+        target_value: numericValue
+      });
+      onSave(savedGoal);
+      setIsEditing(false);
+      try {
+        let enabled = savedGoal.reminder_enabled;
+        if (enabled) {
+          const { settings } = await getNotificationSettings();
+          enabled = settings.enabled && settings.workout_notifications;
+          if (!enabled) {
+            setReminderError('Active les notifications d’entraînement dans ton profil.');
+          }
+        }
+        if (!(await syncWeeklyGoalReminder(enabled))) {
+          setReminderError(
+            'Autorise les notifications de Maïa sur cet appareil pour recevoir le rappel.'
+          );
+        }
+      } catch {
+        setReminderError('Le rappel n’a pas pu être mis à jour sur cet appareil.');
+      }
+    } catch (nextError) {
+      setSaveError(nextError.message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -90,7 +118,7 @@ function WeeklyGoal({ goal, onSave }) {
           </Text>
         </View>
         {goal && !isEditing ? (
-          <Pressable accessibilityRole="button" onPress={() => setIsEditing(true)}>
+          <Pressable accessibilityRole="button" onPress={startEditing}>
             <Text style={styles.goalEdit}>Ajuster</Text>
           </Pressable>
         ) : null}
@@ -107,7 +135,7 @@ function WeeklyGoal({ goal, onSave }) {
           </View>
           <Text style={styles.goalProgress}>{progress}% de ton objectif atteint</Text>
           {goal.reminder_enabled ? (
-            <Text style={styles.goalReminder}>Rappel hebdomadaire activé</Text>
+            <Text style={styles.goalReminder}>Rappel souhaité le vendredi à 18 h</Text>
           ) : null}
         </>
       ) : (
@@ -151,11 +179,16 @@ function WeeklyGoal({ goal, onSave }) {
               {saveError}
             </Text>
           ) : null}
-          <BrandButton disabled={saving} onPress={submit} variant="secondary">
+          <BrandButton disabled={saving} onPress={() => void submit()} variant="secondary">
             {saving ? 'Enregistrement…' : 'Enregistrer mon objectif'}
           </BrandButton>
         </View>
       )}
+      {reminderError ? (
+        <Text accessibilityLiveRegion="polite" style={styles.saveError}>
+          {reminderError}
+        </Text>
+      ) : null}
     </View>
   );
 }
