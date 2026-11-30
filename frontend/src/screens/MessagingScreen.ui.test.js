@@ -6,6 +6,7 @@ import {
   getConversationMessages,
   getConversations,
   getMessageMembers,
+  markConversationNotificationsRead,
   sendConversationMessage
 } from '../services/userApi';
 
@@ -17,6 +18,7 @@ jest.mock('../services/userApi', () => ({
   getConversationMessages: jest.fn(),
   getConversations: jest.fn(),
   getMessageMembers: jest.fn(),
+  markConversationNotificationsRead: jest.fn(),
   sendConversationMessage: jest.fn()
 }));
 
@@ -25,6 +27,7 @@ describe('MessagingScreen UI', () => {
     jest.clearAllMocks();
     getConversations.mockResolvedValue({ conversations: [] });
     getConversationMessages.mockResolvedValue({ messages: [] });
+    markConversationNotificationsRead.mockResolvedValue({ read: true });
   });
 
   it('permet de choisir une runneuse puis d’envoyer un message', async () => {
@@ -33,9 +36,8 @@ describe('MessagingScreen UI', () => {
     sendConversationMessage.mockResolvedValue({ message: { id: 'message-1' } });
     const view = render(<MessagingScreen />);
 
-    await act(async () =>
-      fireEvent.press(await view.findByRole('button', { name: 'Nouveau message' }))
-    );
+    const newMessage = await view.findByRole('button', { name: 'Nouveau message' });
+    await act(async () => fireEvent.press(newMessage));
     expect(await view.findByText('Lina')).toBeTruthy();
     await act(async () => fireEvent.press(view.getByRole('button', { name: 'Lina' })));
     expect(await view.findByText('Lina')).toBeTruthy();
@@ -53,5 +55,48 @@ describe('MessagingScreen UI', () => {
     const view = render(<MessagingScreen />);
 
     await waitFor(() => expect(view.getByText("Impossible de joindre l'API Maïa.")).toBeTruthy());
+  });
+
+  it('affiche les nouveaux messages et les marque comme lus à l’ouverture', async () => {
+    getConversations.mockResolvedValue({
+      conversations: [{ id: 'conversation-1', recipient_name: 'Lina', unread_count: 2 }]
+    });
+    const view = render(<MessagingScreen />);
+
+    expect(await view.findByText('2 nouveaux messages')).toBeTruthy();
+    await act(async () => fireEvent.press(view.getByRole('button', { name: 'Lina' })));
+
+    expect(markConversationNotificationsRead).toHaveBeenCalledWith('conversation-1');
+  });
+
+  it('conserve les notifications non lues si le chargement des messages échoue', async () => {
+    getConversations.mockResolvedValue({
+      conversations: [{ id: 'conversation-1', recipient_name: 'Lina', unread_count: 1 }]
+    });
+    getConversationMessages.mockRejectedValueOnce(new Error('Impossible de charger les messages.'));
+    const view = render(<MessagingScreen />);
+
+    await view.findByText('1 nouveau message');
+    await act(async () => fireEvent.press(view.getByRole('button', { name: 'Lina' })));
+
+    expect(await view.findByText('Impossible de charger les messages.')).toBeTruthy();
+    expect(markConversationNotificationsRead).not.toHaveBeenCalled();
+  });
+
+  it('affiche une erreur si le marquage des notifications échoue', async () => {
+    getConversations.mockResolvedValue({
+      conversations: [{ id: 'conversation-1', recipient_name: 'Lina', unread_count: 1 }]
+    });
+    markConversationNotificationsRead.mockRejectedValueOnce(
+      new Error('Les notifications ne peuvent pas être mises à jour.')
+    );
+    const view = render(<MessagingScreen />);
+
+    await view.findByText('1 nouveau message');
+    await act(async () => fireEvent.press(view.getByRole('button', { name: 'Lina' })));
+
+    expect(
+      await view.findByText('Les notifications ne peuvent pas être mises à jour.')
+    ).toBeTruthy();
   });
 });

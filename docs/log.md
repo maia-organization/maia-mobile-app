@@ -825,3 +825,30 @@ persistance.
 **Vérifications :** tests Jest backend et UI mobile, lint, formatage des
 fichiers versionnés et scénario e2e sur PostgreSQL isolée (signalement,
 blocage et masquage du fil).
+
+## 13 novembre 2026 - Notifications de messagerie visibles
+
+J'ai rendu visibles les notifications internes de messagerie : chaque
+conversation affiche son nombre de nouveaux messages et leur ouverture les
+marque comme lus. Les messages reçus restent ainsi signalés sans alourdir le
+parcours, tout en conservant l'historique de la conversation.
+
+**Fonctionnalité concernée :** `US-MESSAGING-001`.
+
+**Vérifications :** tests Jest backend et UI mobile, lint, formatage des
+fichiers versionnés et scénario e2e sur PostgreSQL isolée (création de la
+notification, compteur, lecture et historique).
+
+## 30 novembre 2026 - Fiabilisation des notifications de messagerie
+
+J'ai fait attendre le chargement des messages avant de marquer les
+notifications comme lues. Si la lecture échoue, la notification reste
+disponible pour la prochaine tentative.
+
+**Fonctionnalité concernée :** `US-MESSAGING-001`.
+
+**Vérifications :** j'ai couvert les réponses API pour une conversation
+invalide ou inaccessible, ainsi que le maintien des notifications non lues
+après une erreur de chargement dans le test UI. J'ai vérifié sur PostgreSQL
+isolé l'envoi, le compteur des non-lus, le refus d'accès hors de la conversation,
+le marquage répété comme lu et la conservation de l'historique.
