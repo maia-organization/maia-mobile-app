@@ -1,8 +1,13 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
 import { ProfileScreen } from './ProfileScreen';
-import { deleteAccount, getNotificationSettings, getProfile } from '../services/userApi';
+import {
+  deleteAccount,
+  getNotificationSettings,
+  getPrivacySettings,
+  getProfile
+} from '../services/userApi';
 
 jest.mock('../services/userApi', () => ({
   deleteAccount: jest.fn(),
@@ -37,58 +42,73 @@ describe('ProfileScreen UI', () => {
   const navigation = { getParent: jest.fn(), navigate: jest.fn(), reset: jest.fn() };
   const onLogout = jest.fn().mockResolvedValue();
 
+  async function openDeletionConfirmation() {
+    let resolveProfile;
+    const profileRequest = new Promise((resolve) => {
+      resolveProfile = resolve;
+    });
+    getProfile.mockReturnValueOnce(profileRequest);
+    const view = render(<ProfileScreen navigation={navigation} onLogout={onLogout} />);
+
+    await act(async () => resolveProfile({ user: profile }));
+    fireEvent.press(view.getByTestId('delete-account-button'));
+  }
+
   beforeEach(() => {
     jest.clearAllMocks();
-    getProfile.mockResolvedValue({ user: profile });
     getNotificationSettings.mockResolvedValue({ settings: { enabled: true } });
-    require('../services/userApi').getPrivacySettings.mockResolvedValue({
+    getPrivacySettings.mockResolvedValue({
       settings: { profile_visibility: 'public', show_cycle: false, show_stats: true }
     });
   });
 
+  afterEach(() => jest.restoreAllMocks());
+
   it('demande confirmation, supprime le compte puis déconnecte l’utilisatrice', async () => {
     deleteAccount.mockResolvedValue({ message: 'Compte supprimé.' });
-    jest.spyOn(Alert, 'alert').mockImplementation((title, _, actions) => {
-      actions?.[title === 'Supprimer ton compte ?' ? 1 : 0]?.onPress();
-    });
-    const view = render(<ProfileScreen navigation={navigation} onLogout={onLogout} />);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 
-    const deleteButton = await view.findByTestId('delete-account-button', {}, { timeout: 5000 });
-    await act(async () => {
-      fireEvent.press(deleteButton);
-    });
+    await openDeletionConfirmation();
 
-    await waitFor(() => expect(deleteAccount).toHaveBeenCalledTimes(1));
-    expect(Alert.alert).toHaveBeenCalledWith(
+    expect(alert).toHaveBeenLastCalledWith(
       'Supprimer ton compte ?',
       expect.any(String),
-      expect.any(Array)
+      expect.arrayContaining([expect.objectContaining({ text: 'Supprimer' })])
     );
-    expect(Alert.alert).toHaveBeenCalledWith(
+    expect(deleteAccount).not.toHaveBeenCalled();
+
+    const confirm = alert.mock.lastCall[2].find(({ text }) => text === 'Supprimer');
+    await act(async () => confirm.onPress());
+
+    expect(deleteAccount).toHaveBeenCalledTimes(1);
+    expect(alert).toHaveBeenLastCalledWith(
       'Compte supprimé',
       expect.any(String),
-      expect.any(Array)
+      expect.arrayContaining([expect.objectContaining({ text: 'OK' })])
     );
-    await waitFor(() => expect(onLogout).toHaveBeenCalledTimes(1));
+    expect(onLogout).not.toHaveBeenCalled();
+
+    const acknowledge = alert.mock.lastCall[2].find(({ text }) => text === 'OK');
+    await act(async () => acknowledge.onPress());
+
+    expect(onLogout).toHaveBeenCalledTimes(1);
     expect(navigation.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'Welcome' }] });
   });
 
   it('affiche l’erreur renvoyée par la suppression', async () => {
     deleteAccount.mockRejectedValue(new Error('La suppression est indisponible.'));
-    jest.spyOn(Alert, 'alert').mockImplementation((_, __, actions) => actions?.[1]?.onPress());
-    const view = render(<ProfileScreen navigation={navigation} onLogout={onLogout} />);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 
-    const deleteButton = await view.findByTestId('delete-account-button', {}, { timeout: 5000 });
-    await act(async () => {
-      fireEvent.press(deleteButton);
-    });
+    await openDeletionConfirmation();
 
-    await waitFor(() =>
-      expect(Alert.alert).toHaveBeenCalledWith(
-        'Impossible de supprimer le compte',
-        'La suppression est indisponible.'
-      )
+    const confirm = alert.mock.lastCall[2].find(({ text }) => text === 'Supprimer');
+    await act(async () => confirm.onPress());
+
+    expect(alert).toHaveBeenLastCalledWith(
+      'Impossible de supprimer le compte',
+      'La suppression est indisponible.'
     );
     expect(onLogout).not.toHaveBeenCalled();
+    expect(navigation.reset).not.toHaveBeenCalled();
   });
 });
