@@ -50,13 +50,6 @@ export function MessagingScreen() {
     try {
       const { messages: nextMessages } = await getConversationMessages(conversation.id);
       setMessages(nextMessages);
-    } catch (nextError) {
-      setError(nextError.message);
-    }
-  }, []);
-
-  const acknowledgeConversation = useCallback(async (conversation) => {
-    try {
       await markConversationNotificationsRead(conversation.id);
       setConversations((currentConversations) =>
         currentConversations.map((item) =>
@@ -70,22 +63,19 @@ export function MessagingScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      void loadConversations();
+      if (!activeConversation) void loadConversations();
       const refreshInterval = setInterval(() => {
-        if (activeConversation) {
-          void loadMessages(activeConversation);
-          void acknowledgeConversation(activeConversation);
-        } else void loadConversations();
+        if (activeConversation) void loadMessages(activeConversation);
+        else void loadConversations();
       }, 8000);
       return () => clearInterval(refreshInterval);
-    }, [acknowledgeConversation, activeConversation, loadConversations, loadMessages])
+    }, [activeConversation, loadConversations, loadMessages])
   );
 
   const openConversation = async (conversation) => {
     setActiveConversation(conversation);
     setMessages([]);
     await loadMessages(conversation);
-    await acknowledgeConversation(conversation);
   };
 
   const openMemberPicker = async () => {

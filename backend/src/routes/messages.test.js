@@ -170,4 +170,34 @@ describe('message routes', () => {
     expect(response.json().data).toEqual({ read: true });
     expect(update.set).toHaveBeenCalledWith({ readAt: expect.any(Date) });
   });
+
+  test('rejects an invalid conversation before marking notifications as read', async () => {
+    const token = app.jwt.sign({ sub: userId });
+    const response = await app.inject({
+      headers: { authorization: `Bearer ${token}` },
+      method: 'PUT',
+      url: '/messages/conversations/not-a-uuid/notifications/read'
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(mockDb.select).not.toHaveBeenCalled();
+    expect(mockDb.update).not.toHaveBeenCalled();
+  });
+
+  test('does not mark notifications for a conversation the user cannot access', async () => {
+    const nonMemberSelect = {
+      from: () => ({ where: () => ({ limit: jest.fn().mockResolvedValue([]) }) })
+    };
+    mockDb.select.mockReturnValue(nonMemberSelect);
+    const token = app.jwt.sign({ sub: userId });
+
+    const response = await app.inject({
+      headers: { authorization: `Bearer ${token}` },
+      method: 'PUT',
+      url: `/messages/conversations/${conversationId}/notifications/read`
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(mockDb.update).not.toHaveBeenCalled();
+  });
 });

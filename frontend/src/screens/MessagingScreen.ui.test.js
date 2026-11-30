@@ -27,6 +27,7 @@ describe('MessagingScreen UI', () => {
     jest.clearAllMocks();
     getConversations.mockResolvedValue({ conversations: [] });
     getConversationMessages.mockResolvedValue({ messages: [] });
+    markConversationNotificationsRead.mockResolvedValue({ read: true });
   });
 
   it('permet de choisir une runneuse puis d’envoyer un message', async () => {
@@ -35,9 +36,8 @@ describe('MessagingScreen UI', () => {
     sendConversationMessage.mockResolvedValue({ message: { id: 'message-1' } });
     const view = render(<MessagingScreen />);
 
-    await act(async () =>
-      fireEvent.press(await view.findByRole('button', { name: 'Nouveau message' }))
-    );
+    const newMessage = await view.findByRole('button', { name: 'Nouveau message' });
+    await act(async () => fireEvent.press(newMessage));
     expect(await view.findByText('Lina')).toBeTruthy();
     await act(async () => fireEvent.press(view.getByRole('button', { name: 'Lina' })));
     expect(await view.findByText('Lina')).toBeTruthy();
@@ -61,13 +61,26 @@ describe('MessagingScreen UI', () => {
     getConversations.mockResolvedValue({
       conversations: [{ id: 'conversation-1', recipient_name: 'Lina', unread_count: 2 }]
     });
-    markConversationNotificationsRead.mockResolvedValue({ read: true });
     const view = render(<MessagingScreen />);
 
     expect(await view.findByText('2 nouveaux messages')).toBeTruthy();
     await act(async () => fireEvent.press(view.getByRole('button', { name: 'Lina' })));
 
     expect(markConversationNotificationsRead).toHaveBeenCalledWith('conversation-1');
+  });
+
+  it('conserve les notifications non lues si le chargement des messages échoue', async () => {
+    getConversations.mockResolvedValue({
+      conversations: [{ id: 'conversation-1', recipient_name: 'Lina', unread_count: 1 }]
+    });
+    getConversationMessages.mockRejectedValueOnce(new Error('Impossible de charger les messages.'));
+    const view = render(<MessagingScreen />);
+
+    await view.findByText('1 nouveau message');
+    await act(async () => fireEvent.press(view.getByRole('button', { name: 'Lina' })));
+
+    expect(await view.findByText('Impossible de charger les messages.')).toBeTruthy();
+    expect(markConversationNotificationsRead).not.toHaveBeenCalled();
   });
 
   it('affiche une erreur si le marquage des notifications échoue', async () => {
