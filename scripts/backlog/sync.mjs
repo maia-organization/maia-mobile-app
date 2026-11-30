@@ -284,10 +284,18 @@ function localPlan() {
 }
 
 function listIssues() {
-  return runJson([
+  const issues = run([
     'api',
-    `repos/${manifest.repository}/issues?state=all&per_page=100&sort=created&direction=asc`
-  ]).filter((item) => !item.pull_request);
+    '--paginate',
+    `repos/${manifest.repository}/issues?state=all&per_page=100&sort=created&direction=asc`,
+    '--jq',
+    '.[] | select(.pull_request == null) | @json'
+  ]);
+
+  return issues
+    .split('\n')
+    .filter(Boolean)
+    .map((issue) => JSON.parse(issue));
 }
 
 function issueMaps(issues) {

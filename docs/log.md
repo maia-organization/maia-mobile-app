@@ -900,3 +900,13 @@ de l'appareil.
 la création, l'ajustement et le calcul de progression avec des séances hors
 semaine. J'ai contrôlé la suppression en cascade de l'objectif et des
 symptômes et testé la programmation du rappel avec l'API Expo simulée.
+
+## 30 novembre 2026 - Préparation de la migration Expo
+
+J'ai installé Node 24 avec nvm et ajouté la version locale au dépôt. J'ai
+préparé le ticket `TECH-EXPO-001` pour migrer vers Expo SDK 58 et corrigé la
+pagination du backlog pour que les prochaines synchronisations retrouvent
+ce ticket.
+
+**Vérifications :** côté local, 131 tests backend et 54 tests frontend ont
+passé sous Node 24. Le dry-run du backlog retrouve les 57 identifiants.

@@ -20,6 +20,9 @@ This project consists of two main parts:
 
 ## Setup
 
+Use Node.js 24, as in CI and Docker. If you use nvm, run `nvm install`
+and `nvm use` from the repository root.
+
 1. Install dependencies:
 
    ```bash
