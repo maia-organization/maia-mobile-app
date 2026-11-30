@@ -314,6 +314,16 @@ const contentReports = pgTable('content_reports', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull()
 });
 
+const weeklyGoals = pgTable('weekly_goals', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  targetType: varchar('target_type', { length: 16 }).notNull(),
+  targetValue: real('target_value').notNull(),
+  reminderEnabled: boolean('reminder_enabled').default(false).notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull()
+});
+
 module.exports = {
   cycles,
   communityPosts,
@@ -337,5 +347,6 @@ module.exports = {
   users,
   userFollows,
   plannedWorkouts,
+  weeklyGoals,
   workoutRecommendations
 };

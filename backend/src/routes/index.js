@@ -6,6 +6,7 @@ const groupRoutes = require('./groups');
 const followRoutes = require('./follows');
 const moderationRoutes = require('./moderation');
 const cycleRoutes = require('./cycle');
+const goalRoutes = require('./goals');
 const notificationRoutes = require('./notifications');
 const planningRoutes = require('./planning');
 const privacyRoutes = require('./privacy');
@@ -23,6 +24,7 @@ module.exports = async function routes(app) {
   app.register(followRoutes, { prefix: '/follows' });
   app.register(moderationRoutes, { prefix: '/moderation' });
   app.register(cycleRoutes, { prefix: '/cycle' });
+  app.register(goalRoutes, { prefix: '/goals' });
   app.register(notificationRoutes, { prefix: '/notifications' });
   app.register(planningRoutes, { prefix: '/planning' });
   app.register(privacyRoutes, { prefix: '/privacy' });

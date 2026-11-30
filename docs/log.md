@@ -874,3 +874,29 @@ J'ai complété les tests de validation de la saisie et de lecture de l'historiq
 **Vérifications :** migration depuis le schéma de `develop` sur PostgreSQL
 isolé, historique et recalcul de la séance du jour, 124 tests backend et
 49 tests frontend.
+
+## 13 novembre 2026 - Objectif hebdomadaire
+
+J'ai ajouté la définition d'un objectif hebdomadaire en nombre de séances ou en
+distance, son ajustement depuis les statistiques et l'affichage de la progression
+de la semaine. L'utilisatrice peut aussi activer un rappel pour cet objectif,
+dans le respect de ses préférences.
+
+**Fonctionnalité concernée :** `US-GOAL-001`.
+
+**Vérifications :** migration Drizzle générée et tests Jest ciblés de l'API et
+de l'écran mobile, y compris l'enregistrement du rappel.
+
+## 30 novembre 2026 - Intégration de l'objectif hebdomadaire
+
+J'ai replacé la migration de l'objectif après celle des symptômes et borné la
+progression aux séances terminées de la semaine UTC. J'ai relié l'option au
+rappel local du vendredi à 18 h, selon les préférences et les permissions
+de l'appareil.
+
+**Fonctionnalité concernée :** `US-GOAL-001`.
+
+**Vérifications :** j'ai appliqué la migration sur PostgreSQL isolé et vérifié
+la création, l'ajustement et le calcul de progression avec des séances hors
+semaine. J'ai contrôlé la suppression en cascade de l'objectif et des
+symptômes et testé la programmation du rappel avec l'API Expo simulée.

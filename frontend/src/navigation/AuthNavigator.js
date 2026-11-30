@@ -23,6 +23,7 @@ import { colors } from '../theme';
 import { MainTabsNavigator } from './MainTabsNavigator';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { clearAuthToken, getAuthToken, saveAuthToken } from '../services/authStorage';
+import { syncWeeklyGoalReminder } from '../services/weeklyGoalReminder';
 import { completeOnboarding, hasCompletedOnboarding } from '../services/onboardingStorage';
 
 const Stack = createNativeStackNavigator();
@@ -92,6 +93,7 @@ export function AuthNavigator() {
 
   const handleLogout = async () => {
     await clearAuthToken();
+    await syncWeeklyGoalReminder(false).catch(() => {});
     setToken(null);
   };
 

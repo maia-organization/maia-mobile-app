@@ -30,9 +30,12 @@ function BottomNavigation({ descriptors, insets, navigation, state }) {
       style={[styles.tabBar, { paddingBottom: Math.max(insets?.bottom || 0, spacing.sm) }]}
     >
       {state.routes.map((route, index) => {
+        const tab = tabs.find(({ name }) => name === route.name);
+        if (!tab) return null;
+
         const { options } = descriptors[route.key];
         const isFocused = state.index === index;
-        const label = options.tabBarLabel || options.title || route.name;
+        const label = options.tabBarLabel || options.title || tab.label;
 
         const handlePress = () => {
           const event = navigation.emit({
