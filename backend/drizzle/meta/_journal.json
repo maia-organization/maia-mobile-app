@@ -78,6 +78,13 @@
       "when": 1794578522192,
       "tag": "0010_sudden_cerise",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796033661410,
+      "tag": "0011_add_symptom_entries",
+      "breakpoints": true
     }
   ]
 }

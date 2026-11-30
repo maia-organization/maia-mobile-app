@@ -60,7 +60,7 @@ describe('workout routes', () => {
     expect(response.statusCode).toBe(401);
   });
 
-  function mockTodayWorkout(completedSessions) {
+  function mockTodayWorkout(completedSessions, symptomEntries = []) {
     mockDb.select
       .mockReturnValueOnce(
         limitedLookup([
@@ -74,6 +74,11 @@ describe('workout routes', () => {
       )
       .mockReturnValueOnce(feedbackLookup([]))
       .mockReturnValueOnce(orderedLookup([]))
+      .mockReturnValueOnce(limitedLookup(symptomEntries));
+    if (symptomEntries.length) {
+      mockDb.select.mockReturnValueOnce(limitedLookup(completedSessions));
+    }
+    mockDb.select
       .mockReturnValueOnce(
         limitedLookup([
           {
@@ -90,7 +95,8 @@ describe('workout routes', () => {
       )
       .mockReturnValueOnce(limitedLookup(completedSessions));
     const insert = {
-      onConflictDoNothing: jest.fn().mockResolvedValue()
+      onConflictDoNothing: jest.fn().mockResolvedValue(),
+      onConflictDoUpdate: jest.fn().mockResolvedValue()
     };
     mockDb.insert.mockReturnValue({ values: jest.fn().mockReturnValue(insert) });
 
@@ -105,13 +111,18 @@ describe('workout routes', () => {
     });
   }
 
-  test('creates at most one daily recommendation and returns the saved workout', async () => {
-    const insert = mockTodayWorkout([]);
+  test('updates an automatic daily recommendation after symptoms are recorded', async () => {
+    const insert = mockTodayWorkout([], [{ symptoms: ['fatigue'] }]);
 
     const response = await requestTodayWorkout();
 
     expect(response.statusCode).toBe(200);
-    expect(insert.onConflictDoNothing).toHaveBeenCalledTimes(1);
+    expect(insert.onConflictDoUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        setWhere: expect.anything(),
+        target: expect.any(Array)
+      })
+    );
     expect(response.json()).toEqual({
       data: {
         adaptation: null,
@@ -130,12 +141,17 @@ describe('workout routes', () => {
   });
 
   test('identifies the daily workout as completed once a session of the day is completed', async () => {
-    mockTodayWorkout([{ id: '5b0f6f43-8b4e-4c39-9a3e-2f7d4c1a9e11' }]);
+    const insert = mockTodayWorkout(
+      [{ id: '5b0f6f43-8b4e-4c39-9a3e-2f7d4c1a9e11' }],
+      [{ symptoms: ['fatigue'] }]
+    );
 
     const response = await requestTodayWorkout();
 
     expect(response.statusCode).toBe(200);
     expect(response.json().data.completed).toBe(true);
+    expect(insert.onConflictDoNothing).toHaveBeenCalledTimes(1);
+    expect(insert.onConflictDoUpdate).not.toHaveBeenCalled();
   });
 
   test('reports a missing user when loading the daily workout', async () => {

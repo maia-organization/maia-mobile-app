@@ -852,3 +852,25 @@ invalide ou inaccessible, ainsi que le maintien des notifications non lues
 après une erreur de chargement dans le test UI. J'ai vérifié sur PostgreSQL
 isolé l'envoi, le compteur des non-lus, le refus d'accès hors de la conversation,
 le marquage répété comme lu et la conservation de l'historique.
+
+## 13 novembre 2026 - Saisie des symptômes
+
+J'ai ajouté une saisie facultative de douleurs, fatigue ou humeur basse depuis
+l'accueil, avec un historique des 30 dernières saisies. Les symptômes du jour
+allègent la recommandation proposée afin de mieux respecter le ressenti du moment.
+
+**Fonctionnalité concernée :** `US-SYMPTOMS-001`.
+
+**Vérifications :** migration Drizzle générée, tests Jest ciblés backend et UI
+mobile, lint et formatage.
+
+## 30 novembre 2026 - Intégration du suivi des symptômes
+
+J'ai replacé la migration des symptômes après les migrations de la communauté.
+J'ai complété les tests de validation de la saisie et de lecture de l'historique.
+
+**Fonctionnalité concernée :** `US-SYMPTOMS-001`.
+
+**Vérifications :** migration depuis le schéma de `develop` sur PostgreSQL
+isolé, historique et recalcul de la séance du jour, 124 tests backend et
+49 tests frontend.

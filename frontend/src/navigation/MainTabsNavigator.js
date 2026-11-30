@@ -8,6 +8,7 @@ import { CommunityScreen } from '../screens/CommunityScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { PlanningScreen } from '../screens/PlanningScreen';
 import { StatsScreen } from '../screens/StatsScreen';
+import { SymptomsScreen } from '../screens/SymptomsScreen';
 import { colors, fonts, spacing } from '../theme';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
@@ -161,6 +162,11 @@ export function MainTabsNavigator({ onLogout }) {
       />
       <Tab.Screen component={PlanningTab} name="Planning" options={{ tabBarLabel: 'Planning' }} />
       <Tab.Screen component={StatsTab} name="Stats" options={{ tabBarLabel: 'Stats' }} />
+      <Tab.Screen
+        component={SymptomsScreen}
+        name="Symptoms"
+        options={{ tabBarButton: () => null }}
+      />
       <Tab.Screen name="Profile" options={{ tabBarLabel: 'Profil' }}>
         {(props) => <ProfileTab {...props} onLogout={onLogout} />}
       </Tab.Screen>
