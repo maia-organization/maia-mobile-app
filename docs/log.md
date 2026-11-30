@@ -712,6 +712,147 @@ directement sur le ressenti facultatif afin d'ajuster les recommandations future
 **Vérifications :** dry-run de synchronisation du backlog et test UI ciblé du
 parcours de validation vers le ressenti.
 
+## 13 novembre 2026 - Publication d'une course
+
+J'ai permis de partager une séance terminée dans la communauté, avec ses
+performances, un ressenti facultatif et une visibilité publique ou privée. Le
+fil affiche les interactions et permet d'aimer ou commenter une publication.
+
+**Fonctionnalité concernée :** `US-COMMUNITY-002`.
+
+**Vérifications :** migration Drizzle générée, tests Jest backend et UI mobile,
+lint global.
+
+## 13 novembre 2026 - Fil d'actualité Communauté
+
+J'ai finalisé le fil d'actualité avec les publications triées par ordre
+chronologique, leurs performances, messages et interactions. Le défilement,
+l'actualisation automatique ainsi que les états de chargement et d'erreur restent
+disponibles pour une consultation fluide.
+
+**Fonctionnalité concernée :** `US-COMMUNITY-003`.
+
+**Vérifications :** tests UI du fil et lint global.
+
+## 13 novembre 2026 - Espace Communauté
+
+J'ai ajouté l'onglet Communauté à la navigation principale, avec un fil
+d'actualité authentifié et actualisé automatiquement. Le fil prévoit les états
+de chargement, d'erreur et d'absence d'activité en attendant les publications
+partagées qui seront ajoutées au chantier suivant.
+
+**Fonctionnalité concernée :** `US-COMMUNITY-001`.
+
+**Vérifications :** synchronisation du backlog vers `In Progress`, tests Jest
+backend et UI mobile du fil, lint global.
+
+## 13 novembre 2026 - Messagerie entre runneuses
+
+J'ai ajouté une messagerie authentifiée : sélection d'une runneuse, création et
+consultation des conversations, envoi et conservation des messages. Chaque
+message crée également une notification interne pour ses destinataires ; la
+conversation ouverte s'actualise toutes les huit secondes afin de rendre les
+nouveaux échanges visibles rapidement.
+
+**Fonctionnalité concernée :** `US-MESSAGING-001`.
+
+**Vérifications :** migration Drizzle générée, suites Jest backend et frontend
+complètes, lint global et synchronisation du backlog vers `In Progress`.
+
+## 13 novembre 2026 - Groupes de runneuses
+
+J'ai ajouté la création, la découverte et l'adhésion aux groupes de runneuses.
+Chaque groupe conserve ses membres et son fil dédié afin de faciliter les
+échanges autour d'objectifs communs.
+
+**Fonctionnalité concernée :** `US-GROUP-001`.
+
+**Vérifications :** migration Drizzle, tests backend et UI mobile ciblés, lint.
+
+## 13 novembre 2026 - Suivi de runneuses
+
+J'ai ajouté les abonnements entre runneuses et la priorité de leurs publications dans le fil Communauté.
+
+**Fonctionnalité concernée :** `US-FOLLOW-001`.
+
+## 13 novembre 2026 - Audit de cohérence Community et parcours locaux
+
+J'ai vérifié l'alignement entre les branches Community, les PR distantes, le
+manifeste et le Project GitHub, puis exécuté les suites backend et frontend.
+Le démarrage local complet reste bloqué avant les migrations par le client
+`docker-compose` installé (`ContainerConfig`), ce qui empêche pour l'instant
+une validation e2e dans le navigateur.
+
+**Vérifications :** fetch distant, audit des PR et du Project, lint, 105 tests
+backend et 36 tests frontend.
+
+## 13 novembre 2026 - Lancement Compose v2 et environnement e2e isolé
+
+J'ai installé le plugin Docker Compose v2 local et validé le démarrage de
+l'API, des migrations et d'Expo sur une base `maia_e2e` isolée. Cela préserve
+le volume PostgreSQL de développement historique.
+
+**Fonctionnalité concernée :** `TECH-BUGFIX-004`.
+
+**Vérifications :** `docker compose version`, migrations Drizzle, healthcheck,
+inscription avec JWT et preview Expo web.
+
+## 13 novembre 2026 - Espace dédié des groupes de runneuses
+
+J'ai finalisé le parcours d'un groupe : après sa création ou son adhésion,
+l'utilisatrice ouvre son espace, consulte les membres et le fil, publie un
+message et peut quitter le groupe. J'ai aussi rendu le choix public/privé
+accessible sur mobile et empêché la découverte ou l'adhésion directe aux
+groupes privés sans invitation.
+
+**Fonctionnalité concernée :** `US-GROUP-001`.
+
+**Vérifications :** tests Jest backend et UI mobile, lint, formatage des
+fichiers versionnés et scénario e2e sur PostgreSQL isolée (création,
+confidentialité, adhésion, membres, publication et départ).
+
+## 13 novembre 2026 - Modération des publications Communauté
+
+J'ai finalisé le parcours de modération des publications : l'utilisatrice
+choisit le motif de son signalement, reçoit une confirmation après l'envoi et
+voit immédiatement disparaître les contenus des personnes bloquées. L'API
+contrôle maintenant l'existence des publications et utilisatrices ciblées pour
+renvoyer une erreur 404 explicite au lieu de laisser remonter une erreur de
+persistance.
+
+**Fonctionnalité concernée :** `US-MODERATION-001`.
+
+**Vérifications :** tests Jest backend et UI mobile, lint, formatage des
+fichiers versionnés et scénario e2e sur PostgreSQL isolée (signalement,
+blocage et masquage du fil).
+
+## 13 novembre 2026 - Notifications de messagerie visibles
+
+J'ai rendu visibles les notifications internes de messagerie : chaque
+conversation affiche son nombre de nouveaux messages et leur ouverture les
+marque comme lus. Les messages reçus restent ainsi signalés sans alourdir le
+parcours, tout en conservant l'historique de la conversation.
+
+**Fonctionnalité concernée :** `US-MESSAGING-001`.
+
+**Vérifications :** tests Jest backend et UI mobile, lint, formatage des
+fichiers versionnés et scénario e2e sur PostgreSQL isolée (création de la
+notification, compteur, lecture et historique).
+
+## 30 novembre 2026 - Fiabilisation des notifications de messagerie
+
+J'ai fait attendre le chargement des messages avant de marquer les
+notifications comme lues. Si la lecture échoue, la notification reste
+disponible pour la prochaine tentative.
+
+**Fonctionnalité concernée :** `US-MESSAGING-001`.
+
+**Vérifications :** j'ai couvert les réponses API pour une conversation
+invalide ou inaccessible, ainsi que le maintien des notifications non lues
+après une erreur de chargement dans le test UI. J'ai vérifié sur PostgreSQL
+isolé l'envoi, le compteur des non-lus, le refus d'accès hors de la conversation,
+le marquage répété comme lu et la conservation de l'historique.
+
 ## 13 novembre 2026 - Saisie des symptômes
 
 J'ai ajouté une saisie facultative de douleurs, fatigue ou humeur basse depuis
@@ -722,3 +863,14 @@ allègent la recommandation proposée afin de mieux respecter le ressenti du mom
 
 **Vérifications :** migration Drizzle générée, tests Jest ciblés backend et UI
 mobile, lint et formatage.
+
+## 30 novembre 2026 - Intégration du suivi des symptômes
+
+J'ai replacé la migration des symptômes après les migrations de la communauté.
+J'ai complété les tests de validation de la saisie et de lecture de l'historique.
+
+**Fonctionnalité concernée :** `US-SYMPTOMS-001`.
+
+**Vérifications :** migration depuis le schéma de `develop` sur PostgreSQL
+isolé, historique et recalcul de la séance du jour, 124 tests backend et
+49 tests frontend.

@@ -1,4 +1,4 @@
-const mockDb = { insert: jest.fn() };
+const mockDb = { insert: jest.fn(), select: jest.fn() };
 
 jest.mock('../db', () => ({ db: mockDb }));
 
@@ -28,17 +28,39 @@ describe('symptom routes', () => {
     expect(response.statusCode).toBe(401);
   });
 
-  test('rejects an empty or unknown selection', async () => {
+  test.each([[], ['unknown']].map((symptoms) => ({ symptoms })))(
+    'rejects an invalid selection $symptoms',
+    async ({ symptoms }) => {
+      const token = app.jwt.sign({ sub: '892ed587-cd78-46d4-8810-8f85e84c6310' });
+      const response = await app.inject({
+        headers: { authorization: `Bearer ${token}` },
+        method: 'PUT',
+        payload: { symptoms },
+        url: '/symptoms/today'
+      });
+
+      expect(response.statusCode).toBe(400);
+      expect(mockDb.insert).not.toHaveBeenCalled();
+    }
+  );
+
+  test('lists recent symptoms with their recorded dates', async () => {
+    const limit = jest.fn().mockResolvedValue([{ recordedOn: '2026-11-13', symptoms: ['pain'] }]);
+    mockDb.select.mockReturnValue({
+      from: () => ({ where: () => ({ orderBy: () => ({ limit }) }) })
+    });
     const token = app.jwt.sign({ sub: '892ed587-cd78-46d4-8810-8f85e84c6310' });
     const response = await app.inject({
       headers: { authorization: `Bearer ${token}` },
-      method: 'PUT',
-      payload: { symptoms: ['unknown'] },
-      url: '/symptoms/today'
+      method: 'GET',
+      url: '/symptoms'
     });
 
-    expect(response.statusCode).toBe(400);
-    expect(mockDb.insert).not.toHaveBeenCalled();
+    expect(response.statusCode).toBe(200);
+    expect(response.json().data.entries).toEqual([
+      { recorded_on: '2026-11-13', symptoms: ['pain'] }
+    ]);
+    expect(limit).toHaveBeenCalledWith(30);
   });
 
   test('saves today’s selection', async () => {
