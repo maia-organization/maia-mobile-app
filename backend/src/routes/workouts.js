@@ -88,19 +88,19 @@ async function getTodayRecommendation(userId) {
     symptoms: symptomEntry?.symptoms || [],
     ...profile
   });
-  await db
-    .insert(workoutRecommendations)
-    .values({
-      adaptation: recommendation.adaptation,
-      duration: recommendation.duration,
-      intensity: recommendation.intensity,
-      phase: recommendation.phase,
-      recommendationDate: recommendation.date,
-      title: recommendation.title,
-      type: recommendation.type,
-      userId
-    })
-    .onConflictDoUpdate({
+  const insertRecommendation = db.insert(workoutRecommendations).values({
+    adaptation: recommendation.adaptation,
+    duration: recommendation.duration,
+    intensity: recommendation.intensity,
+    phase: recommendation.phase,
+    recommendationDate: recommendation.date,
+    title: recommendation.title,
+    type: recommendation.type,
+    userId
+  });
+
+  if (symptomEntry && !(await hasCompletedSession(userId, recommendation.date))) {
+    await insertRecommendation.onConflictDoUpdate({
       set: {
         adaptation: recommendation.adaptation,
         duration: recommendation.duration,
@@ -112,6 +112,9 @@ async function getTodayRecommendation(userId) {
       setWhere: eq(workoutRecommendations.manuallyAdapted, false),
       target: [workoutRecommendations.userId, workoutRecommendations.recommendationDate]
     });
+  } else {
+    await insertRecommendation.onConflictDoNothing();
+  }
 
   const [storedRecommendation] = await db
     .select({
