@@ -924,3 +924,13 @@ d'Expo Go sur le Wi-Fi et l'utilisation de la base de test `maia_e2e`.
 J'ai vérifié les réponses de Metro et de l'API sur le réseau local et exécuté
 le test d'intégration de l'API sur `maia_e2e`. La validation des parcours sur
 un iPhone physique reste à faire.
+
+## 4 décembre 2026 - Dépendance directe de Fastify
+
+J'ai déclaré `fastify-plugin` dans les dépendances du backend, car les
+plugins CORS et JWT de Maïa l'importent directement. La mise à jour des deux
+paquets Fastify ensemble rendait cette dépendance transitive indisponible
+au démarrage.
+
+**Vérifications :** installation propre sous Node 24, 131 tests backend
+réussis et audit npm des dépendances de production du backend.
