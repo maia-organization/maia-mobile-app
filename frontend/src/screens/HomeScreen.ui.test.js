@@ -1,4 +1,4 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import { HomeScreen } from './HomeScreen';
 import { adaptTodayWorkout, getTodayWorkout, startSession } from '../services/userApi';
@@ -31,12 +31,10 @@ describe('HomeScreen UI', () => {
 
   it('affiche l’encouragement adapté puis démarre la séance', async () => {
     startSession.mockResolvedValue({ session_id: 'session-1' });
-    const view = render(<HomeScreen navigation={navigation} onLogout={jest.fn()} />);
+    const view = await render(<HomeScreen navigation={navigation} onLogout={jest.fn()} />);
 
     expect(await view.findByText(workout.encouragement)).toBeTruthy();
-    await act(async () => {
-      fireEvent.press(view.getByRole('button', { name: 'Lancer ma séance' }));
-    });
+    await fireEvent.press(view.getByRole('button', { name: 'Lancer ma séance' }));
 
     expect(startSession).toHaveBeenCalledTimes(1);
     expect(navigation.navigate).toHaveBeenCalledWith('Session', { sessionId: 'session-1' });
@@ -46,12 +44,10 @@ describe('HomeScreen UI', () => {
     getTodayWorkout
       .mockRejectedValueOnce(new Error("Impossible de joindre l'API Maïa."))
       .mockResolvedValueOnce(workout);
-    const view = render(<HomeScreen navigation={navigation} onLogout={jest.fn()} />);
+    const view = await render(<HomeScreen navigation={navigation} onLogout={jest.fn()} />);
 
     expect(await view.findByText("Impossible de joindre l'API Maïa.")).toBeTruthy();
-    await act(async () => {
-      fireEvent.press(view.getByRole('button', { name: 'Réessayer' }));
-    });
+    await fireEvent.press(view.getByRole('button', { name: 'Réessayer' }));
 
     await waitFor(() => expect(view.getByText(workout.encouragement)).toBeTruthy());
     expect(getTodayWorkout).toHaveBeenCalledTimes(2);
@@ -64,12 +60,10 @@ describe('HomeScreen UI', () => {
       title: 'Marche adaptée',
       type: 'walk'
     });
-    const view = render(<HomeScreen navigation={navigation} onLogout={jest.fn()} />);
+    const view = await render(<HomeScreen navigation={navigation} onLogout={jest.fn()} />);
 
     await view.findByText(workout.encouragement);
-    await act(async () => {
-      fireEvent.press(view.getByRole('button', { name: 'Passer à la marche' }));
-    });
+    await fireEvent.press(view.getByRole('button', { name: 'Passer à la marche' }));
 
     expect(adaptTodayWorkout).toHaveBeenCalledWith({ intensity: 'low', type: 'walk' });
     expect(view.getByText('Marche adaptée')).toBeTruthy();
@@ -77,12 +71,10 @@ describe('HomeScreen UI', () => {
 
   it('affiche l’erreur de l’adaptation impossible', async () => {
     adaptTodayWorkout.mockRejectedValue(new Error('La modification est indisponible.'));
-    const view = render(<HomeScreen navigation={navigation} onLogout={jest.fn()} />);
+    const view = await render(<HomeScreen navigation={navigation} onLogout={jest.fn()} />);
 
     await view.findByText(workout.encouragement);
-    await act(async () => {
-      fireEvent.press(view.getByRole('button', { name: 'Alléger' }));
-    });
+    await fireEvent.press(view.getByRole('button', { name: 'Alléger' }));
 
     expect(await view.findByText('La modification est indisponible.')).toBeTruthy();
   });
