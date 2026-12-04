@@ -18,6 +18,8 @@ jest.mock('../services/userApi', () => ({
   updatePrivacySettings: jest.fn()
 }));
 
+jest.mock('../services/weeklyGoalReminder', () => ({ syncWeeklyGoalReminder: jest.fn() }));
+
 jest.mock('@react-navigation/native', () => {
   const React = require('react');
 
@@ -48,10 +50,10 @@ describe('ProfileScreen UI', () => {
       resolveProfile = resolve;
     });
     getProfile.mockReturnValueOnce(profileRequest);
-    const view = render(<ProfileScreen navigation={navigation} onLogout={onLogout} />);
+    const view = await render(<ProfileScreen navigation={navigation} onLogout={onLogout} />);
 
     await act(async () => resolveProfile({ user: profile }));
-    fireEvent.press(view.getByTestId('delete-account-button'));
+    await fireEvent.press(view.getByTestId('delete-account-button'));
   }
 
   beforeEach(() => {
