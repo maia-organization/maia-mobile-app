@@ -13,5 +13,6 @@ jest.mock('../services/userApi', () => ({
 test('affiche les abonnements possibles', async () => {
   getFollows.mockResolvedValue({ follows: [] });
   getMessageMembers.mockResolvedValue({ members: [{ id: '1', name: 'Lina' }] });
-  expect(await render(<FollowsScreen />).findByText('Lina')).toBeTruthy();
+  const view = await render(<FollowsScreen />);
+  expect(await view.findByText('Lina')).toBeTruthy();
 });

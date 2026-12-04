@@ -20,6 +20,9 @@ This project consists of two main parts:
 
 ## Setup
 
+Use Node.js 24, as in CI and Docker. If you use nvm, run `nvm install`
+and `nvm use` from the repository root.
+
 1. Install dependencies:
 
    ```bash
@@ -72,17 +75,34 @@ docker-compose logs -f frontend backend
 docker-compose down
 ```
 
-For Expo Go or a native emulator, keep PostgreSQL/backend in Docker and run Expo on the host:
+For Expo Go on an iPhone, use Expo Go for SDK 58 and connect both devices to
+the same Wi-Fi network. Start PostgreSQL in Docker Compose v2 and use the
+isolated test database from the host:
 
 ```bash
-docker-compose up -d postgres backend
-cd frontend
-npm run start
+nvm use
+docker compose up -d --wait postgres
+# Create the test database once.
+docker compose exec -T postgres createdb -U maia maia_e2e
+export DATABASE_URL=postgresql://maia:maia@localhost:5432/maia_e2e
+npm --prefix backend run db:migrate
+npm --prefix backend run start
 ```
 
-Scan the QR code with Expo Go. Press `a` for an Android emulator or `i` for the iOS Simulator
-(macOS only). Android Emulator API calls must use `http://10.0.2.2:3000`; a physical phone must
-use the computer's LAN IP instead of `localhost`.
+In a second terminal, start Expo from the repository root:
+
+```bash
+nvm use
+npm --prefix frontend run start -- --go --lan
+```
+
+Scan the QR code with the iPhone camera. If the app opens but cannot reach the
+API, open `http://<computer-lan-ip>:3000/health` in Safari. With the default
+local API URL and a LAN bundle, Maïa uses the bundle host for native API calls.
+
+For emulators, press `a` for Android or `i` for the iOS Simulator (macOS only).
+If the Android emulator cannot reach the host API, restart Expo with
+`EXPO_PUBLIC_API_URL=http://10.0.2.2:3000`.
 
 ## Folder Structure
 

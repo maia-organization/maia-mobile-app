@@ -22,10 +22,10 @@ describe('SymptomsScreen UI', () => {
       recorded_on: new Date().toISOString().slice(0, 10),
       symptoms: ['fatigue']
     });
-    const view = render(<SymptomsScreen navigation={navigation} />);
+    const view = await render(<SymptomsScreen navigation={navigation} />);
     await waitFor(() => expect(getSymptoms).toHaveBeenCalledTimes(1));
-    fireEvent.press(view.getByText('Fatigue'));
-    fireEvent.press(view.getByText('Enregistrer mon ressenti'));
+    await fireEvent.press(view.getByText('Fatigue'));
+    await fireEvent.press(view.getByText('Enregistrer mon ressenti'));
     await waitFor(() => expect(saveTodaySymptoms).toHaveBeenCalledWith(['fatigue']));
   });
 
@@ -33,9 +33,9 @@ describe('SymptomsScreen UI', () => {
     getSymptoms
       .mockRejectedValueOnce(new Error('Service indisponible.'))
       .mockResolvedValueOnce({ entries: [] });
-    const view = render(<SymptomsScreen navigation={navigation} />);
+    const view = await render(<SymptomsScreen navigation={navigation} />);
     await view.findByText('Service indisponible.');
-    fireEvent.press(view.getByText('Réessayer'));
+    await fireEvent.press(view.getByText('Réessayer'));
     await waitFor(() => expect(getSymptoms).toHaveBeenCalledTimes(2));
   });
 });
