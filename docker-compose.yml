@@ -63,7 +63,7 @@ services:
       - backend
 
   gateway:
-    image: nginx:1.30.4-alpine
+    image: nginx:1.31.10-alpine
     ports:
       - '8082:80'
     volumes:
