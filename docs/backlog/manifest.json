@@ -574,7 +574,7 @@
       "areas": ["frontend", "ci"],
       "priority": "P1",
       "estimate": 8,
-      "status": "In Progress",
+      "status": "Review",
       "summary": "Passer progressivement du SDK 54 au SDK 58 pour ouvrir Maïa dans Expo Go sur iPhone en Wi-Fi, valider les parcours natifs et maintenir la preview web et la CI."
     }
   ]
