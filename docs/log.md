@@ -934,3 +934,14 @@ au démarrage.
 
 **Vérifications :** installation propre sous Node 24, 131 tests backend
 réussis et audit npm des dépendances de production du backend.
+
+## 4 décembre 2026 - Comprendre son cycle
+
+J'ai repris l'écran pédagogique du cycle et remplacé les textes provisoires
+par des repères sourcés sur les phases et l'effort. J'ai ajouté la phase
+estimée de l'utilisatrice et conservé les favoris sur l'appareil, par compte.
+
+**Fonctionnalité concernée :** `US-CONTENT-001`.
+
+**Vérifications :** tests UI du parcours, de la persistance des favoris et
+de l'affichage en cas d'erreur réseau.

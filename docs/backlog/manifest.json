@@ -421,7 +421,7 @@
       "title": "US - Comprendre l'impact du cycle sur le sport",
       "priority": "P1",
       "estimate": 8,
-      "status": "Backlog",
+      "status": "Review",
       "areas": ["frontend"]
     },
 
