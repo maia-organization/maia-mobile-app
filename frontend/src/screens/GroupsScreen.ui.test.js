@@ -1,4 +1,4 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { GroupsScreen } from './GroupsScreen';
 import { createRunningGroup, getRunningGroups, joinRunningGroup } from '../services/userApi';
 jest.mock('@react-navigation/native', () => ({
@@ -28,9 +28,9 @@ describe('GroupsScreen UI', () => {
     });
   });
   it('affiche et permet de rejoindre un groupe', async () => {
-    const view = render(<GroupsScreen navigation={navigation} />);
+    const view = await render(<GroupsScreen navigation={navigation} />);
     expect(await view.findByText('Les abeilles')).toBeTruthy();
-    await act(async () => fireEvent.press(view.getByRole('button', { name: 'Rejoindre' })));
+    await fireEvent.press(view.getByRole('button', { name: 'Rejoindre' }));
     expect(joinRunningGroup).toHaveBeenCalledWith('g1');
     expect(navigation.navigate).toHaveBeenCalledWith('GroupDetail', {
       group: expect.objectContaining({ id: 'g1', is_member: true })
@@ -41,16 +41,14 @@ describe('GroupsScreen UI', () => {
     createRunningGroup.mockResolvedValue({
       group: { id: 'g2', level: 'Débutante', name: 'Les lucioles', objective: 'Se motiver' }
     });
-    const view = render(<GroupsScreen navigation={navigation} />);
+    const view = await render(<GroupsScreen navigation={navigation} />);
 
-    await act(async () =>
-      fireEvent.press(await view.findByRole('button', { name: 'Créer un groupe' }))
-    );
-    fireEvent.changeText(view.getByLabelText('Nom du groupe'), 'Les lucioles');
-    fireEvent.changeText(view.getByLabelText('Niveau du groupe'), 'Débutante');
-    fireEvent.changeText(view.getByLabelText('Objectif du groupe'), 'Se motiver');
-    fireEvent.press(view.getByRole('button', { name: 'Visibilité privée' }));
-    await act(async () => fireEvent.press(view.getByRole('button', { name: 'Créer' })));
+    await fireEvent.press(await view.findByRole('button', { name: 'Créer un groupe' }));
+    await fireEvent.changeText(view.getByLabelText('Nom du groupe'), 'Les lucioles');
+    await fireEvent.changeText(view.getByLabelText('Niveau du groupe'), 'Débutante');
+    await fireEvent.changeText(view.getByLabelText('Objectif du groupe'), 'Se motiver');
+    await fireEvent.press(view.getByRole('button', { name: 'Visibilité privée' }));
+    await fireEvent.press(view.getByRole('button', { name: 'Créer' }));
 
     expect(createRunningGroup).toHaveBeenCalledWith({
       level: 'Débutante',
@@ -65,7 +63,7 @@ describe('GroupsScreen UI', () => {
 
   it('affiche une erreur réseau', async () => {
     getRunningGroups.mockRejectedValueOnce(new Error('Réseau indisponible.'));
-    const view = render(<GroupsScreen navigation={navigation} />);
+    const view = await render(<GroupsScreen navigation={navigation} />);
     await waitFor(() => expect(view.getByText('Réseau indisponible.')).toBeTruthy());
   });
 });

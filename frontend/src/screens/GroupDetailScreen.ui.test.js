@@ -1,4 +1,4 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import { GroupDetailScreen } from './GroupDetailScreen';
 import {
@@ -42,21 +42,21 @@ describe('GroupDetailScreen UI', () => {
 
   it('affiche les membres et permet de publier dans le fil du groupe', async () => {
     createRunningGroupPost.mockResolvedValue({ post: { id: 'post-2' } });
-    const view = render(
+    const view = await render(
       <GroupDetailScreen navigation={navigation} route={{ params: { group } }} />
     );
 
     expect(await view.findByText('Lina · Maya')).toBeTruthy();
     expect(view.getByText('Sortie douce samedi matin ?')).toBeTruthy();
-    fireEvent.changeText(view.getByLabelText('Publication du groupe'), 'Je serai là !');
-    await act(async () => fireEvent.press(view.getByRole('button', { name: 'Publier' })));
+    await fireEvent.changeText(view.getByLabelText('Publication du groupe'), 'Je serai là !');
+    await fireEvent.press(view.getByRole('button', { name: 'Publier' }));
 
     expect(createRunningGroupPost).toHaveBeenCalledWith('group-1', 'Je serai là !');
   });
 
   it('affiche une erreur si le fil est indisponible', async () => {
     getRunningGroupFeed.mockRejectedValueOnce(new Error('Le fil est indisponible.'));
-    const view = render(
+    const view = await render(
       <GroupDetailScreen navigation={navigation} route={{ params: { group } }} />
     );
 
@@ -65,26 +65,24 @@ describe('GroupDetailScreen UI', () => {
 
   it('affiche une erreur si la publication échoue', async () => {
     createRunningGroupPost.mockRejectedValueOnce(new Error('La publication est indisponible.'));
-    const view = render(
+    const view = await render(
       <GroupDetailScreen navigation={navigation} route={{ params: { group } }} />
     );
 
     await view.findByText('Lina · Maya');
-    fireEvent.changeText(view.getByLabelText('Publication du groupe'), 'Je serai là !');
-    await act(async () => fireEvent.press(view.getByRole('button', { name: 'Publier' })));
+    await fireEvent.changeText(view.getByLabelText('Publication du groupe'), 'Je serai là !');
+    await fireEvent.press(view.getByRole('button', { name: 'Publier' }));
 
     expect(await view.findByText('La publication est indisponible.')).toBeTruthy();
   });
 
   it('permet de quitter le groupe', async () => {
     leaveRunningGroup.mockResolvedValue({ left: true });
-    const view = render(
+    const view = await render(
       <GroupDetailScreen navigation={navigation} route={{ params: { group } }} />
     );
 
-    await act(async () =>
-      fireEvent.press(await view.findByRole('button', { name: 'Quitter le groupe' }))
-    );
+    await fireEvent.press(await view.findByRole('button', { name: 'Quitter le groupe' }));
 
     expect(leaveRunningGroup).toHaveBeenCalledWith('group-1');
     expect(navigation.goBack).toHaveBeenCalled();
