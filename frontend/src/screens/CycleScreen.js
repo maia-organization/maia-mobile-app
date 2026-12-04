@@ -111,6 +111,9 @@ export function CycleScreen({ navigation }) {
           <BrandButton onPress={loadCycle} variant="secondary">
             Réessayer
           </BrandButton>
+          <BrandButton onPress={() => navigation.navigate('CycleEducation')} variant="secondary">
+            Comprendre mon cycle
+          </BrandButton>
           <BrandButton onPress={() => navigation.goBack()} variant="ghost">
             Retour
           </BrandButton>

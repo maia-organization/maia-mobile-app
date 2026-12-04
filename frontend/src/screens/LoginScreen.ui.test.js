@@ -1,4 +1,4 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import { loginUser } from '../services/authApi';
 import { LoginScreen } from './LoginScreen';
@@ -26,9 +26,7 @@ describe('LoginScreen UI', () => {
   it('n’envoie pas le formulaire invalide et affiche les erreurs associées', async () => {
     const { view } = await renderScreen();
 
-    await act(async () => {
-      fireEvent.press(view.getByRole('button', { name: 'Se connecter' }));
-    });
+    await fireEvent.press(view.getByRole('button', { name: 'Se connecter' }));
 
     expect(loginUser).not.toHaveBeenCalled();
     expect(view.getByText('Vérifie les champs indiqués.')).toBeTruthy();
@@ -42,9 +40,7 @@ describe('LoginScreen UI', () => {
 
     await fireEvent.changeText(view.getByPlaceholderText('toi@email.com'), '  TEST@EMAIL.COM ');
     await fireEvent.changeText(view.getByPlaceholderText('Ton mot de passe'), 'mot-de-passe');
-    await act(async () => {
-      fireEvent.press(view.getByRole('button', { name: 'Se connecter' }));
-    });
+    await fireEvent.press(view.getByRole('button', { name: 'Se connecter' }));
 
     await waitFor(() => {
       expect(loginUser).toHaveBeenCalledWith({
@@ -63,9 +59,7 @@ describe('LoginScreen UI', () => {
 
     await fireEvent.changeText(view.getByPlaceholderText('toi@email.com'), 'test@email.com');
     await fireEvent.changeText(view.getByPlaceholderText('Ton mot de passe'), 'mot-de-passe');
-    await act(async () => {
-      fireEvent.press(view.getByRole('button', { name: 'Se connecter' }));
-    });
+    await fireEvent.press(view.getByRole('button', { name: 'Se connecter' }));
 
     await waitFor(() => expect(onAuthenticated).toHaveBeenCalledWith(authData));
     expect(navigation.reset).toHaveBeenCalledWith({

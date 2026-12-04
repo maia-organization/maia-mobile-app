@@ -3,6 +3,7 @@ const mockDb = { insert: jest.fn(), select: jest.fn() };
 jest.mock('../db', () => ({ db: mockDb }));
 
 const { buildApp } = require('../app');
+const { weekStart } = require('./goals');
 
 const userId = '892ed587-cd78-46d4-8810-8f85e84c6310';
 const goal = { reminderEnabled: true, targetType: 'distance', targetValue: 12 };
@@ -54,6 +55,40 @@ describe('weekly goal routes', () => {
       target_type: 'distance',
       target_value: 12
     });
+  });
+
+  test('returns an empty goal before the first save', async () => {
+    mockDb.select.mockReturnValueOnce(selectResult([]));
+
+    const response = await app.inject({
+      headers: { authorization },
+      method: 'GET',
+      url: '/goals/weekly'
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().data.goal).toBeNull();
+  });
+
+  test('counts completed sessions for a session goal', async () => {
+    mockDb.select
+      .mockReturnValueOnce(selectResult([{ ...goal, targetType: 'sessions', targetValue: 3 }]))
+      .mockReturnValueOnce(progressResult([{ completedSessions: '2', totalDistance: '6' }]));
+
+    const response = await app.inject({
+      headers: { authorization },
+      method: 'GET',
+      url: '/goals/weekly'
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().data.goal).toMatchObject({ current_value: 2, target_value: 3 });
+  });
+
+  test('uses the preceding Monday for a Sunday', () => {
+    expect(weekStart(new Date('2026-11-29T22:00:00Z')).toISOString()).toBe(
+      '2026-11-23T00:00:00.000Z'
+    );
   });
 
   test('rejects an invalid goal before writing it', async () => {

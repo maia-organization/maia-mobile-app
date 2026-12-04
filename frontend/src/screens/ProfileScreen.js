@@ -16,10 +16,12 @@ import {
   getNotificationSettings,
   getPrivacySettings,
   getProfile,
+  getWeeklyGoal,
   updateNotificationSettings,
   updatePrivacySettings,
   deleteAccount
 } from '../services/userApi';
+import { syncWeeklyGoalReminder } from '../services/weeklyGoalReminder';
 import { colors, fonts, radius, spacing, type } from '../theme';
 
 const labels = {
@@ -132,6 +134,13 @@ export function ProfileScreen({ navigation, onLogout }) {
       const { settings } = await updateNotificationSettings(notificationSettings);
       setNotificationSettings(settings);
       setNotificationFeedback('Préférences enregistrées.');
+      try {
+        const allowsReminders = settings.enabled && settings.workout_notifications;
+        const goal = allowsReminders ? (await getWeeklyGoal()).goal : null;
+        await syncWeeklyGoalReminder(Boolean(goal?.reminder_enabled));
+      } catch {
+        setNotificationFeedback('Préférences enregistrées. Le rappel local reste à actualiser.');
+      }
     } catch (nextError) {
       setNotificationFeedback(nextError.message);
     } finally {

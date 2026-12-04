@@ -4,7 +4,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 
 import { HomeScreen } from '../screens/HomeScreen';
 import { CycleScreen } from '../screens/CycleScreen';
-import { CycleEducationScreen } from '../screens/CycleEducationScreen';
+import { CommunityScreen } from '../screens/CommunityScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { PlanningScreen } from '../screens/PlanningScreen';
 import { StatsScreen } from '../screens/StatsScreen';
@@ -17,6 +17,7 @@ const Tab = createBottomTabNavigator();
 const tabs = [
   { label: 'Accueil', name: 'Home' },
   { label: 'Cycle', name: 'Cycle' },
+  { label: 'Communauté', name: 'Community' },
   { label: 'Planning', name: 'Planning' },
   { label: 'Stats', name: 'Stats' },
   { label: 'Profil', name: 'Profile' }
@@ -29,9 +30,12 @@ function BottomNavigation({ descriptors, insets, navigation, state }) {
       style={[styles.tabBar, { paddingBottom: Math.max(insets?.bottom || 0, spacing.sm) }]}
     >
       {state.routes.map((route, index) => {
+        const tab = tabs.find(({ name }) => name === route.name);
+        if (!tab) return null;
+
         const { options } = descriptors[route.key];
         const isFocused = state.index === index;
-        const label = options.tabBarLabel || options.title || route.name;
+        const label = options.tabBarLabel || options.title || tab.label;
 
         const handlePress = () => {
           const event = navigation.emit({
@@ -106,6 +110,14 @@ function CycleTab(props) {
   );
 }
 
+function CommunityTab(props) {
+  return (
+    <SwipeableTabScreen {...props}>
+      <CommunityScreen {...props} />
+    </SwipeableTabScreen>
+  );
+}
+
 function PlanningTab(props) {
   return (
     <SwipeableTabScreen {...props}>
@@ -147,9 +159,9 @@ export function MainTabsNavigator({ onLogout }) {
       </Tab.Screen>
       <Tab.Screen component={CycleTab} name="Cycle" options={{ tabBarLabel: 'Cycle' }} />
       <Tab.Screen
-        component={CycleEducationScreen}
-        name="CycleEducation"
-        options={{ tabBarButton: () => null }}
+        component={CommunityTab}
+        name="Community"
+        options={{ tabBarLabel: 'Communauté' }}
       />
       <Tab.Screen component={PlanningTab} name="Planning" options={{ tabBarLabel: 'Planning' }} />
       <Tab.Screen component={StatsTab} name="Stats" options={{ tabBarLabel: 'Stats' }} />

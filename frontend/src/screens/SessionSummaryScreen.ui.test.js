@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
 import { SessionSummaryScreen } from './SessionSummaryScreen';
@@ -14,8 +14,8 @@ describe('SessionSummaryScreen UI', () => {
     jest.clearAllMocks();
   });
 
-  it('affiche un encouragement basé sur la performance', () => {
-    const view = render(
+  it('affiche un encouragement basé sur la performance', async () => {
+    const view = await render(
       <SessionSummaryScreen
         navigation={navigation}
         route={{ params: { session, sessionId: 'session-1' } }}
@@ -25,36 +25,35 @@ describe('SessionSummaryScreen UI', () => {
     expect(view.getByText(/belle distance/i)).toBeTruthy();
   });
 
-  it('valide la séance puis ouvre directement le ressenti', async () => {
+  it('valide la séance puis ouvre son partage', async () => {
     completeSession.mockResolvedValueOnce({});
-    const view = render(
+    const view = await render(
       <SessionSummaryScreen
         navigation={navigation}
         route={{ params: { session, sessionId: 'session-1' } }}
       />
     );
 
-    await act(async () => {
-      fireEvent.press(view.getByRole('button', { name: 'Valider ma séance' }));
-    });
+    await fireEvent.press(view.getByRole('button', { name: 'Valider ma séance' }));
 
     expect(completeSession).toHaveBeenCalledWith('session-1');
-    expect(navigation.replace).toHaveBeenCalledWith('Feedback', { sessionId: 'session-1' });
+    expect(navigation.replace).toHaveBeenCalledWith('PublishRun', {
+      session,
+      sessionId: 'session-1'
+    });
   });
 
   it('signale une erreur serveur lors de la validation', async () => {
     completeSession.mockRejectedValueOnce(new Error('La validation est indisponible.'));
     jest.spyOn(Alert, 'alert').mockImplementation(jest.fn());
-    const view = render(
+    const view = await render(
       <SessionSummaryScreen
         navigation={navigation}
         route={{ params: { session, sessionId: 'session-1' } }}
       />
     );
 
-    await act(async () => {
-      fireEvent.press(view.getByRole('button', { name: 'Valider ma séance' }));
-    });
+    await fireEvent.press(view.getByRole('button', { name: 'Valider ma séance' }));
 
     expect(Alert.alert).toHaveBeenCalledWith(
       'Impossible de valider la séance',

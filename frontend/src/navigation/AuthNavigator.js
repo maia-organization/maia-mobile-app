@@ -3,10 +3,16 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { CycleEducationScreen } from '../screens/CycleEducationScreen';
 import { FeedbackScreen } from '../screens/FeedbackScreen';
 import { LoginScreen } from '../screens/LoginScreen';
+import { MessagingScreen } from '../screens/MessagingScreen';
+import { GroupsScreen } from '../screens/GroupsScreen';
+import { GroupDetailScreen } from '../screens/GroupDetailScreen';
+import { FollowsScreen } from '../screens/FollowsScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { ProfileSetupScreen } from '../screens/ProfileSetupScreen';
+import { PublishRunScreen } from '../screens/PublishRunScreen';
 import { PasswordResetRequestScreen } from '../screens/PasswordResetRequestScreen';
 import { PasswordResetScreen } from '../screens/PasswordResetScreen';
 import { RegisterScreen } from '../screens/RegisterScreen';
@@ -18,6 +24,7 @@ import { colors } from '../theme';
 import { MainTabsNavigator } from './MainTabsNavigator';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { clearAuthToken, getAuthToken, saveAuthToken } from '../services/authStorage';
+import { syncWeeklyGoalReminder } from '../services/weeklyGoalReminder';
 import { completeOnboarding, hasCompletedOnboarding } from '../services/onboardingStorage';
 
 const Stack = createNativeStackNavigator();
@@ -87,6 +94,7 @@ export function AuthNavigator() {
 
   const handleLogout = async () => {
     await clearAuthToken();
+    await syncWeeklyGoalReminder(false).catch(() => {});
     setToken(null);
   };
 
@@ -128,9 +136,15 @@ export function AuthNavigator() {
         <Stack.Screen name="MainTabs">
           {(props) => <MainTabsNavigator {...props} onLogout={handleLogout} />}
         </Stack.Screen>
+        <Stack.Screen component={CycleEducationScreen} name="CycleEducation" />
         <Stack.Screen component={SessionScreen} name="Session" />
         <Stack.Screen component={SessionSummaryScreen} name="SessionSummary" />
         <Stack.Screen component={FeedbackScreen} name="Feedback" />
+        <Stack.Screen component={MessagingScreen} name="Messages" />
+        <Stack.Screen component={GroupsScreen} name="Groups" />
+        <Stack.Screen component={GroupDetailScreen} name="GroupDetail" />
+        <Stack.Screen component={FollowsScreen} name="Follows" />
+        <Stack.Screen component={PublishRunScreen} name="PublishRun" />
         <Stack.Screen component={StatsScreen} name="Stats" />
         <Stack.Screen component={ProfileSetupScreen} name="ProfileSetup" />
       </Stack.Navigator>
