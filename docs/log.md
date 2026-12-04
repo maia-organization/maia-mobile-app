@@ -900,3 +900,27 @@ de l'appareil.
 la création, l'ajustement et le calcul de progression avec des séances hors
 semaine. J'ai contrôlé la suppression en cascade de l'objectif et des
 symptômes et testé la programmation du rappel avec l'API Expo simulée.
+
+## 30 novembre 2026 - Préparation de la migration Expo
+
+J'ai installé Node 24 avec nvm et ajouté la version locale au dépôt. J'ai
+préparé le ticket `TECH-EXPO-001` pour migrer vers Expo SDK 58 et corrigé la
+pagination du backlog pour que les prochaines synchronisations retrouvent
+ce ticket.
+
+**Vérifications :** côté local, 131 tests backend et 54 tests frontend ont
+passé sous Node 24. Le dry-run du backlog retrouve les 57 identifiants.
+
+## 4 décembre 2026 - Migration vers Expo SDK 58
+
+J'ai repris `TECH-EXPO-001` après les paliers SDK 55 (`609161e`), SDK 56
+(`1890be3`) et SDK 57 (`99af9ab`). J'ai aligné les modules Expo sur le SDK 58,
+conservé React Navigation 7 et finalisé le passage à React Native 0.88,
+React 19.3 et React Native Testing Library 14. J'ai documenté le lancement
+d'Expo Go sur le Wi-Fi et l'utilisation de la base de test `maia_e2e`.
+
+**Vérifications :** sous Node 24, Expo Doctor passe ses 20 contrôles, les
+54 tests frontend passent et les bundles web, Android et iOS s'exportent.
+J'ai vérifié les réponses de Metro et de l'API sur le réseau local et exécuté
+le test d'intégration de l'API sur `maia_e2e`. La validation des parcours sur
+un iPhone physique reste à faire.
