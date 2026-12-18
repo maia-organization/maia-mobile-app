@@ -1,14 +1,8 @@
 import { useCallback, useState } from 'react';
-import {
-  ActivityIndicator,
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View
-} from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { BackButton } from '../components/BackButton';
 import { BrandButton } from '../components/BrandButton';
 import { createRunningGroup, getRunningGroups, joinRunningGroup } from '../services/userApi';
 import { colors, radius, spacing, type } from '../theme';
@@ -59,6 +53,7 @@ export function GroupsScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.screen}>
+        <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.eyebrow}>ENTRE RUNNEUSES</Text>
         <Text style={styles.title}>Les groupes.</Text>
         <Text style={styles.subtitle}>Trouvez des personnes avec qui partager votre objectif.</Text>
@@ -154,12 +149,12 @@ export function GroupsScreen({ navigation }) {
 const styles = StyleSheet.create({
   safe: { backgroundColor: colors.ink, flex: 1 },
   screen: { gap: spacing.lg, padding: spacing.xl },
-  eyebrow: { ...type.eyebrow, color: colors.rose },
-  title: { ...type.title, color: colors.white },
-  subtitle: { ...type.body, color: colors.cream },
+  eyebrow: { ...type.eyebrow, color: colors.figmaYellow },
+  title: { ...type.title, color: colors.figmaText },
+  subtitle: { ...type.body, color: colors.figmaText },
   card: {
     backgroundColor: colors.surface,
-    borderColor: colors.borderLight,
+    borderColor: colors.figmaBorder,
     borderRadius: radius.md,
     borderWidth: 1,
     gap: spacing.sm,
@@ -168,7 +163,7 @@ const styles = StyleSheet.create({
   name: { ...type.action, color: colors.honey },
   visibilityOptions: { flexDirection: 'row', gap: spacing.sm },
   input: {
-    borderBottomColor: colors.borderLight,
+    borderBottomColor: colors.figmaBorder,
     borderBottomWidth: 1,
     color: colors.white,
     paddingVertical: spacing.sm

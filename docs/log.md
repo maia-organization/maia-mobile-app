@@ -934,3 +934,58 @@ au démarrage.
 
 **Vérifications :** installation propre sous Node 24, 131 tests backend
 réussis et audit npm des dépendances de production du backend.
+
+## 4 décembre 2026 - Comprendre son cycle
+
+J'ai repris l'écran pédagogique du cycle et remplacé les textes provisoires
+par des repères sourcés sur les phases et l'effort. J'ai ajouté la phase
+estimée de l'utilisatrice et conservé les favoris sur l'appareil, par compte.
+
+**Fonctionnalité concernée :** `US-CONTENT-001`.
+
+**Vérifications :** tests UI du parcours, de la persistance des favoris et
+de l'affichage en cas d'erreur réseau.
+
+## 4 décembre 2026 - Préparation de la migration de l’interface Figma
+
+J’ai isolé la préparation sur une branche locale et constitué une référence de l’interface Expo avant la refonte. J’ai configuré le MCP Figma distant, installé les skills et préparé un outillage Android avec Agent Device, Maestro, une base PostgreSQL de test et un script de comparaison visuelle. J’ai regroupé les procédures et les contrats à préserver dans `docs/ui-migration/`.
+
+J’ai vérifié le lint, l’export Expo Android, les suites Jest et le scénario PostgreSQL sur la base isolée. Le suivi des vérifications sur appareil et de l’accès Figma se trouve dans `docs/ui-migration/progress.md`.
+
+## 2026-12-04 — Réinitialisation du mot de passe
+
+J’ai corrigé l’affichage du message lorsqu’un lien de réinitialisation ne contient pas de jeton : l’utilisatrice voit désormais que le lien est invalide. J’ai ajouté un test UI ciblé et vérifié le circuit API sur une base de test isolée, avec interception locale de l’envoi e-mail. L’ouverture du lien dans un build natif et la livraison e-mail restent à vérifier.
+
+## 18 décembre 2026 - Migration de l'interface Figma vers Expo
+
+J'ai repris la migration `TECH-DESIGN-002` et appliqué les composants, la typographie et les couleurs du design system Maïa aux parcours de compte, d'accueil, de cycle, de séance, de publication, de ressenti et aux écrans secondaires. J'ai ajouté un anneau et un calendrier de cycle à partir des données réelles de l'API et conservé les six onglets, selon les décisions validées par l'utilisateur. J'ai également reçu confirmation des droits de diffusion des photos des maquettes.
+
+**Vérifications :** le lint, les 75 tests frontend et l'export Android passent. Sur Pixel 7 et la base isolée `maia_e2e`, j'ai rejoué l'inscription réelle, la connexion, la récupération du compte, la navigation, la modification du cycle, les symptômes, le démarrage et l'arrêt de séance, la sauvegarde du ressenti et la publication privée. Les captures et les points restant à valider sur iOS et pour le lien natif sont recensés dans `docs/ui-migration/progress.md`.
+
+J'ai versionné la migration (`a2dc0e7`), créé le ticket #143 et ouvert la PR #144 en brouillon après intégration des dernières modifications de `develop`.
+
+La première CI de la PR a détecté neuf versions hors de la matrice compatible SDK 58. J'ai aligné Expo sur 58.1.4, React Native sur 0.88.2 et les modules concernés sur les versions attendues par Expo. Expo Doctor repasse ses 20 contrôles et les 75 tests frontend réussissent après cette mise à jour.
+
+J'ai vérifié les écrans secondaires sur le nouvel Expo Go 58.0.7 et harmonisé le champ d'objectif des statistiques. SonarCloud comptait les lignes du script de préparation de compte Maestro dans la couverture backend. J'ai exclu ce seul script de la mesure de couverture, puisqu'il est exercé par les validations Android, tout en conservant son analyse statique.
+
+### 18 décembre 2026 — Deuxième passe UI, socle et compte (`TECH-DESIGN-002`)
+
+J'ai lancé la deuxième passe sur la branche de migration et synchronisé le Project avec l'Issue #143 en cours. J'ai corrigé les états actifs de la navigation, repris les teintes roses du design system, aligné les champs et ajouté des transitions et des retours contextuels. J'ai simplifié le profil en suivant la composition de la maquette et regroupé les paramètres dans un écran dédié. Les préférences initiales de confidentialité sont proposées avec des choix privés explicites, et chaque groupe de réglages peut être chargé et réessayé indépendamment. Les sauvegardes du profil reviennent à l'accueil depuis la configuration et au profil depuis l'édition.
+
+J'ai validé les parcours sur l'émulateur Android Pixel 7 avec l'API et la base isolées. J'ai utilisé un second Metro sur le port 8082 pour éviter de remplacer la configuration LAN du téléphone. J'ai vérifié la sélection des six onglets, le geste latéral, l'accès au profil d'un compte neuf, l'enregistrement de sa confidentialité, la persistance des informations personnelles et les retours après sauvegarde. Les vérifications unitaires et UI, le lint et l'export Android ont également réussi. Les prochaines adaptations sont suivies dans `docs/ui-migration/progress.md`.
+
+J’ai également corrigé le traitement du HTTP 204 lors de la suppression d’une séance planifiée et vérifié la persistance sur l’API de test ainsi que les erreurs 400/404. L’inscription complète a réussi sur Android avec les transitions et champs revus.
+
+### 18 décembre 2026 — Deuxième passe UI, lots 3 à 8 (`TECH-DESIGN-002`, `US-COMMUNITY-004`)
+
+J'ai recentré l'accueil sur la séance du jour, repris les écrans de course, pause, récapitulatif, partage et ressenti, et conservé les actions de suivi GPS. J'ai refait l'anneau du cycle avec les phases réelles, mutualisé le calendrier avec le planning mois/semaine/jour et mis l'objectif hebdomadaire au premier plan des progrès. L'utilisateur a confirmé que les séances planifiées restent générées selon le type.
+
+J'ai simplifié le fil de la communauté et créé l'Issue #147 pour permettre les messages avec séance facultative, les commentaires lisibles et le retrait des likes. J'ai fait évoluer le contrat API et la base avec la migration `0013_community_text_posts`, conservé l'unicité des séances associées et contrôlé la visibilité et les blocages.
+
+J'ai rejoué sur Android avec `maia_e2e` le parcours de séance, la création, le déplacement et la suppression d'une séance du planning, ainsi que la publication privée, le détail, le commentaire et les likes. Les 99 tests frontend, les 150 tests backend, le scénario PostgreSQL, le lint, le format et l'export Android ont réussi. L'iOS et le lien de réinitialisation dans un build natif restent à valider.
+
+## 18 décembre 2026 — Intégration de la migration et revue des PR
+
+J’ai fusionné les PR #139 (action SonarQube épinglée) et #113 (contenus pédagogiques du cycle). J’ai intégré l’accès à ces contenus dans le nouveau parcours Cycle et adapté les tests au bouton animé de la migration. J’ai remplacé les mots de passe fixes du scénario PostgreSQL par des valeurs générées pour corriger l’alerte Sonar. J’ai également repris dans le dépôt le backlog des quinze nouvelles US et le mode de travail allégé pour les US à venir.
+
+J’ai fermé la PR #114 devenue incompatible avec le schéma et le nouveau profil, en conservant l’US #51 au backlog. Les tests UI ciblés de Cycle et des contenus pédagogiques passent (8 tests).

@@ -5,14 +5,14 @@ import { colors, fonts, spacing, type } from '../theme';
 export function SessionMetric({ label, spokenValue, value }) {
   return (
     <View accessibilityLabel={`${label} ${spokenValue ?? value}`} accessible style={styles.metric}>
-      <Text style={styles.label}>{label}</Text>
       <Text style={styles.value}>{value}</Text>
+      <Text style={styles.label}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  metric: { borderTopColor: 'rgba(15, 15, 15, 0.18)', borderTopWidth: 1, paddingTop: spacing.md },
-  label: { ...type.eyebrow, color: colors.ink, textTransform: 'uppercase' },
-  value: { color: colors.ink, fontFamily: fonts.heading, fontSize: 32, lineHeight: 38 }
+  metric: { flex: 1, gap: spacing.xs, paddingVertical: spacing.sm },
+  label: { ...type.figmaBody, color: colors.muted },
+  value: { color: colors.figmaText, fontFamily: fonts.mediumHeading, fontSize: 30, lineHeight: 36 }
 });

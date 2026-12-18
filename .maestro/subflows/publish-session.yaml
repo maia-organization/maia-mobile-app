@@ -1,0 +1,29 @@
+appId: host.exp.exponent
+---
+- tapOn: Aller à Accueil
+- scrollUntilVisible:
+    element: { text: 'Lancer ma séance|Lancer une nouvelle séance' }
+    direction: DOWN
+- tapOn: 'Lancer ma séance|Lancer une nouvelle séance'
+- tapOn:
+    text: 'While using the app|Only this time|Allow'
+    optional: true
+- assertVisible: SÉANCE EN COURS
+- takeScreenshot: session-active-final
+- tapOn: Arrêter la séance
+- extendedWaitUntil:
+    visible: Belle séance !
+    timeout: 30000
+- tapOn: Valider ma séance
+- assertVisible: Partager ma course
+- tapOn: 'Un mot pour la communauté \?'
+- inputText: Sortie de validation Maia
+- hideKeyboard
+- scrollUntilVisible:
+    element: { text: Privée }
+    direction: DOWN
+- tapOn: Privée
+- tapOn: Publier ma course
+- extendedWaitUntil:
+    visible: La communauté.
+    timeout: 30000

@@ -82,6 +82,25 @@ describe('StatsScreen UI', () => {
     expect(view.getByText('4,3 km')).toBeTruthy();
   });
 
+  it('ouvre le détail réel d’une séance de l’historique', async () => {
+    getSessionHistory.mockResolvedValueOnce({
+      sessions: [
+        {
+          id: 'session-1',
+          start_time: '2026-01-03T10:00:00Z',
+          duration: 1800,
+          distance: 5,
+          average_pace: 6,
+          status: 'completed'
+        }
+      ]
+    });
+    const view = await render(<StatsScreen />);
+
+    await fireEvent.press(await view.findByRole('button', { name: /3 janvier 2026.*terminée/ }));
+    expect(view.getByLabelText('Allure moyenne : 6\'00" /km')).toBeTruthy();
+  });
+
   it('affiche une erreur réseau et permet de relancer le chargement', async () => {
     getStats
       .mockRejectedValueOnce(new Error("Impossible de joindre l'API Maïa."))

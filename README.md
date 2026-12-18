@@ -75,9 +75,11 @@ docker-compose logs -f frontend backend
 docker-compose down
 ```
 
-For Expo Go on an iPhone, use Expo Go for SDK 58 and connect both devices to
-the same Wi-Fi network. Start PostgreSQL in Docker Compose v2 and use the
-isolated test database from the host:
+### Expo Go on a physical iPhone
+
+Use Expo Go for SDK 58 and connect the iPhone and the computer to the same
+Wi-Fi network. Start PostgreSQL in Docker Compose v2 and use the isolated test
+database from the host:
 
 ```bash
 nvm use
@@ -89,16 +91,33 @@ npm --prefix backend run db:migrate
 npm --prefix backend run start
 ```
 
-In a second terminal, start Expo from the repository root:
+Find the computer's Wi-Fi IPv4 address with `ip -br -4 addr`. Before starting
+Metro, set `EXPO_PUBLIC_API_URL` directly in the local `frontend/.env` file.
+Use the computer's current address in place of the example below. Update this
+line whenever the Wi-Fi address changes, then restart Metro so Expo Go receives
+the updated bundle.
+
+```dotenv
+EXPO_PUBLIC_API_URL=http://172.20.10.6:3000
+```
+
+In a second terminal, sign in to the Expo CLI if needed and start Expo from
+the repository root. Use the same Expo account in the Expo Go profile on the
+iPhone.
 
 ```bash
 nvm use
+npm --prefix frontend exec -- expo whoami
+# Run if whoami reports Not logged in.
+npm --prefix frontend exec -- expo login
 npm --prefix frontend run start -- --go --lan
 ```
 
-Scan the QR code with the iPhone camera. If the app opens but cannot reach the
-API, open `http://<computer-lan-ip>:3000/health` in Safari. With the default
-local API URL and a LAN bundle, Maïa uses the bundle host for native API calls.
+Scan the QR code printed by Metro with the iPhone camera. If Maïa reports
+that it cannot reach the API, open `http://<computer-lan-ip>:3000/health` in
+Safari on the iPhone. The expected response contains `"status":"ok"`. If
+Safari shows that response, check the address in `frontend/.env`, restart
+Metro, and open the project again with its current QR code.
 
 For emulators, press `a` for Android or `i` for the iOS Simulator (macOS only).
 If the Android emulator cannot reach the host API, restart Expo with
