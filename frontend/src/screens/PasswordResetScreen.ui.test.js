@@ -57,4 +57,12 @@ describe('PasswordResetScreen UI', () => {
 
     expect(await view.findByText('Ce lien est expiré.')).toBeTruthy();
   });
+  it('explique qu’un lien sans jeton est invalide', async () => {
+    const view = await render(
+      <PasswordResetScreen navigation={{ navigate: jest.fn() }} route={{ params: {} }} />
+    );
+    await fireEvent.press(view.getByRole('button', { name: 'Réinitialiser le mot de passe' }));
+    expect(view.getByText('Ce lien de réinitialisation est invalide ou expiré.')).toBeTruthy();
+    expect(confirmPasswordReset).not.toHaveBeenCalled();
+  });
 });
