@@ -431,7 +431,8 @@
       "title": "US - Comprendre l'impact du cycle sur le sport",
       "priority": "P1",
       "estimate": 8,
-      "status": "Backlog",
+      "status": "Done",
+      "completedOn": "2026-12-18",
       "areas": ["frontend"]
     },
 
@@ -442,7 +443,7 @@
       "title": "US - Recevoir un rappel d'entraînement",
       "priority": "P1",
       "estimate": 5,
-      "status": "Review",
+      "status": "Backlog",
       "areas": ["frontend", "backend"],
       "technicalRef": "5.1"
     },

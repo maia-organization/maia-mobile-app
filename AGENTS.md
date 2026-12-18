@@ -253,3 +253,8 @@ Pendant l'implémentation, privilégier les tests ciblés. Exécuter une validat
 - Pour cette migration, les règles frontend sont assouplies : tests ciblés si comportement modifié, aperçu mobile rapide si accessible. Grouper la validation globale en fin de passe selon `docs/ui-migration/visual-validation.md`. Les règles d’isolation des données restent applicables.
 - Suivi GitHub groupé sur la branche et PR #144 existantes (`TECH-DESIGN-002`, #143 In Progress). Pas de recherche ou synchronisation répétée par lot visuel. Grouper commits, push, journal et revue. Le workflow habituel s’applique aux nouveaux besoins métier nécessitant une Issue.
 - Actualiser brièvement `progress.md` et avancer. Ne consulter l’historique qu’en cas de besoin concret.
+
+## US après la migration Figma
+
+- Utiliser les critères de l’Issue, `docs/spec.md` et le plan de `docs/ui-migration/things_to_fix.md` comme référence. Réutiliser le design system et les composants migrés. Consulter une référence Figma ciblée uniquement lorsqu’un détail nécessaire manque au plan ou aux captures locales.
+- Éviter de refaire un audit visuel complet à chaque US. Vérifier les parcours modifiés et les erreurs concernées, puis regrouper les revues visuelles sur mobile.

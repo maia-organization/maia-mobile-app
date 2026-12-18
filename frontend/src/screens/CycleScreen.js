@@ -107,6 +107,9 @@ export function CycleScreen({ navigation }) {
           <BrandButton onPress={loadCycle} variant="secondary">
             Réessayer
           </BrandButton>
+          <BrandButton onPress={() => navigation.navigate('CycleEducation')} variant="secondary">
+            Comprendre mon cycle
+          </BrandButton>
           <BrandButton onPress={() => navigation.goBack()} variant="ghost">
             Retour
           </BrandButton>
@@ -163,12 +166,31 @@ export function CycleScreen({ navigation }) {
             />
           </>
         ) : null}
+        <View style={styles.educationCard}>
+          <Text style={styles.educationTitle}>Comprendre mon cycle</Text>
+          <Text style={styles.educationText}>
+            Retrouve des repères sur chaque phase et son impact sur ta pratique.
+          </Text>
+          <BrandButton onPress={() => navigation.navigate('CycleEducation')} variant="secondary">
+            Découvrir les contenus
+          </BrandButton>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  educationCard: {
+    backgroundColor: colors.surface,
+    borderColor: colors.figmaBorder,
+    borderRadius: 16,
+    borderWidth: 1,
+    gap: spacing.md,
+    padding: spacing.lg
+  },
+  educationText: { ...type.figmaBody, color: colors.figmaText },
+  educationTitle: { ...type.subtitle, color: colors.figmaText },
   errorScreen: { flex: 1, gap: spacing.lg, justifyContent: 'center', padding: spacing.xl },
   error: { ...type.figmaBody, color: colors.roseLight, textAlign: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

@@ -53,6 +53,8 @@ describe('CycleScreen UI', () => {
     expect(view.getByLabelText('3 janvier 2026, Phase menstruelle, aujourd’hui')).toBeTruthy();
     await fireEvent.press(view.getByRole('button', { name: 'Ajouter des symptômes' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Symptoms');
+    await fireEvent.press(view.getByRole('button', { name: 'Découvrir les contenus' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('CycleEducation');
   });
 
   it('enregistre les modifications du cycle et affiche la confirmation', async () => {
@@ -73,6 +75,8 @@ describe('CycleScreen UI', () => {
     getCycleView.mockRejectedValueOnce(new Error('Serveur indisponible'));
     const view = await render(<CycleScreen navigation={navigation} />);
     await view.findByText('Serveur indisponible');
+    await fireEvent.press(view.getByRole('button', { name: 'Comprendre mon cycle' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('CycleEducation');
     await fireEvent.press(view.getByRole('button', { name: 'Réessayer' }));
     expect(await view.findByLabelText('Jour 3')).toBeTruthy();
   });

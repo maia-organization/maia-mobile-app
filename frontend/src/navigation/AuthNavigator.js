@@ -3,6 +3,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { CycleEducationScreen } from '../screens/CycleEducationScreen';
 import { FeedbackScreen } from '../screens/FeedbackScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { MessagingScreen } from '../screens/MessagingScreen';
@@ -134,6 +135,7 @@ export function AuthNavigator() {
         <Stack.Screen component={PasswordResetRequestScreen} name="PasswordResetRequest" />
         <Stack.Screen component={PasswordResetScreen} name="PasswordReset" />
         <Stack.Screen component={MainTabsNavigator} name="MainTabs" />
+        <Stack.Screen component={CycleEducationScreen} name="CycleEducation" />
         <Stack.Screen component={SessionScreen} name="Session" />
         <Stack.Screen component={SessionSummaryScreen} name="SessionSummary" />
         <Stack.Screen component={FeedbackScreen} name="Feedback" />

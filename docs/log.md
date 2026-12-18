@@ -935,6 +935,17 @@ au démarrage.
 **Vérifications :** installation propre sous Node 24, 131 tests backend
 réussis et audit npm des dépendances de production du backend.
 
+## 4 décembre 2026 - Comprendre son cycle
+
+J'ai repris l'écran pédagogique du cycle et remplacé les textes provisoires
+par des repères sourcés sur les phases et l'effort. J'ai ajouté la phase
+estimée de l'utilisatrice et conservé les favoris sur l'appareil, par compte.
+
+**Fonctionnalité concernée :** `US-CONTENT-001`.
+
+**Vérifications :** tests UI du parcours, de la persistance des favoris et
+de l'affichage en cas d'erreur réseau.
+
 ## 4 décembre 2026 - Préparation de la migration de l’interface Figma
 
 J’ai isolé la préparation sur une branche locale et constitué une référence de l’interface Expo avant la refonte. J’ai configuré le MCP Figma distant, installé les skills et préparé un outillage Android avec Agent Device, Maestro, une base PostgreSQL de test et un script de comparaison visuelle. J’ai regroupé les procédures et les contrats à préserver dans `docs/ui-migration/`.
@@ -972,3 +983,9 @@ J'ai recentré l'accueil sur la séance du jour, repris les écrans de course, p
 J'ai simplifié le fil de la communauté et créé l'Issue #147 pour permettre les messages avec séance facultative, les commentaires lisibles et le retrait des likes. J'ai fait évoluer le contrat API et la base avec la migration `0013_community_text_posts`, conservé l'unicité des séances associées et contrôlé la visibilité et les blocages.
 
 J'ai rejoué sur Android avec `maia_e2e` le parcours de séance, la création, le déplacement et la suppression d'une séance du planning, ainsi que la publication privée, le détail, le commentaire et les likes. Les 99 tests frontend, les 150 tests backend, le scénario PostgreSQL, le lint, le format et l'export Android ont réussi. L'iOS et le lien de réinitialisation dans un build natif restent à valider.
+
+## 18 décembre 2026 — Intégration de la migration et revue des PR
+
+J’ai fusionné les PR #139 (action SonarQube épinglée) et #113 (contenus pédagogiques du cycle). J’ai intégré l’accès à ces contenus dans le nouveau parcours Cycle et adapté les tests au bouton animé de la migration. J’ai remplacé les mots de passe fixes du scénario PostgreSQL par des valeurs générées pour corriger l’alerte Sonar. J’ai également repris dans le dépôt le backlog des quinze nouvelles US et le mode de travail allégé pour les US à venir.
+
+J’ai fermé la PR #114 devenue incompatible avec le schéma et le nouveau profil, en conservant l’US #51 au backlog. Les tests UI ciblés de Cycle et des contenus pédagogiques passent (8 tests).
