@@ -21,7 +21,13 @@ export function FeedbackScreen({ navigation, route }) {
   const [feedback, setFeedback] = useState({});
   const [isSaving, setIsSaving] = useState(false);
 
-  const finish = () => navigation.popToTop();
+  const finish = () => {
+    if (route.params.returnToCommunity) {
+      navigation.replace('MainTabs', { screen: 'Community' });
+    } else {
+      navigation.popToTop();
+    }
+  };
 
   const handleSave = async () => {
     if (Object.keys(feedback).length === 0) {

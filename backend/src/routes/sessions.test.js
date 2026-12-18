@@ -1,4 +1,5 @@
 const mockDb = {
+  delete: jest.fn(),
   insert: jest.fn(),
   select: jest.fn(),
   update: jest.fn()
@@ -256,6 +257,68 @@ describe('session completion route', () => {
       data: { session: storedCompletedSessionResponse },
       success: true
     });
+  });
+
+  test('stops a session in pending status and returns the same metrics on retry', async () => {
+    const pending = { ...storedCompletedSession, status: 'pending' };
+    const pendingResponse = { ...storedCompletedSessionResponse, status: 'pending' };
+    mockDb.select
+      .mockReturnValueOnce(sessionLookup([activeSession(pending.startTime)]))
+      .mockReturnValueOnce(sessionLookup([pending]));
+    const set = mockSessionUpdate([pendingResponse]);
+    const stop = () =>
+      app.inject({
+        headers: { authorization },
+        method: 'POST',
+        payload: { session_id: sessionId, coordinates: [] },
+        url: '/sessions/stop'
+      });
+
+    expect((await stop()).json().data.session).toEqual(pendingResponse);
+    expect(set).toHaveBeenCalledWith(expect.objectContaining({ status: 'pending' }));
+    expect((await stop()).json().data.session).toEqual(pendingResponse);
+    expect(mockDb.update).toHaveBeenCalledTimes(1);
+  });
+
+  test('saves a pending session without recalculating its metrics', async () => {
+    mockDb.select.mockReturnValueOnce(
+      sessionLookup([{ ...storedCompletedSession, status: 'pending' }])
+    );
+    const set = mockSessionUpdate([storedCompletedSessionResponse]);
+
+    expect((await completeSession()).json().data.session).toEqual(storedCompletedSessionResponse);
+    expect(set).toHaveBeenCalledWith({ status: 'completed' });
+  });
+
+  test('discards a pending session and accepts retry after deletion', async () => {
+    mockDb.delete
+      .mockReturnValueOnce({
+        where: () => ({ returning: jest.fn().mockResolvedValue([{ id: sessionId }]) })
+      })
+      .mockReturnValueOnce({
+        where: () => ({ returning: jest.fn().mockResolvedValue([]) })
+      });
+    mockDb.select.mockReturnValueOnce(sessionLookup([]));
+    const discard = () =>
+      app.inject({ headers: { authorization }, method: 'DELETE', url: `/sessions/${sessionId}` });
+
+    expect((await discard()).statusCode).toBe(200);
+    expect((await discard()).statusCode).toBe(200);
+    mockDb.select.mockReturnValueOnce(sessionLookup([]));
+    expect((await completeSession()).statusCode).toBe(404);
+  });
+
+  test('rejects discarding a saved session', async () => {
+    mockDb.delete.mockReturnValueOnce({
+      where: () => ({ returning: jest.fn().mockResolvedValue([]) })
+    });
+    mockDb.select.mockReturnValueOnce(sessionLookup([storedCompletedSession]));
+    const response = await app.inject({
+      headers: { authorization },
+      method: 'DELETE',
+      url: `/sessions/${sessionId}`
+    });
+    expect(response.statusCode).toBe(409);
   });
 });
 

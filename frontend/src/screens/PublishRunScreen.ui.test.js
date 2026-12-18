@@ -33,7 +33,10 @@ describe('PublishRunScreen UI', () => {
         visibility: 'public'
       })
     );
-    expect(navigation.replace).toHaveBeenCalledWith('MainTabs', { screen: 'Community' });
+    expect(navigation.replace).toHaveBeenCalledWith('Feedback', {
+      sessionId: 'session-1',
+      returnToCommunity: true
+    });
   });
 
   it('affiche une erreur lorsque la publication échoue', async () => {

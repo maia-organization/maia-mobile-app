@@ -21,7 +21,7 @@ export function PublishRunScreen({ navigation, route }) {
     setIsPublishing(true);
     try {
       await createCommunityPost({ message, session_id: sessionId, visibility });
-      navigation.replace('MainTabs', { screen: 'Community' });
+      navigation.replace('Feedback', { sessionId, returnToCommunity: true });
     } catch (nextError) {
       setError(nextError.message);
     } finally {

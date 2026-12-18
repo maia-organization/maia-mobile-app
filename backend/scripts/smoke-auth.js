@@ -175,7 +175,7 @@ async function run() {
       url: '/sessions/stop'
     });
     assert.equal(sessionStopResponse.statusCode, 200, sessionStopResponse.body);
-    assert.equal(sessionStopResponse.json().data.session.status, 'completed');
+    assert.equal(sessionStopResponse.json().data.session.status, 'pending');
     assert.ok(sessionStopResponse.json().data.session.distance > 0.9);
 
     const stoppedSessionCompleteResponse = await app.inject({
@@ -190,7 +190,7 @@ async function run() {
     );
     assert.deepEqual(
       stoppedSessionCompleteResponse.json().data.session,
-      sessionStopResponse.json().data.session,
+      { ...sessionStopResponse.json().data.session, status: 'completed' },
       'Validating a stopped session changed its final statistics.'
     );
 
@@ -220,6 +220,34 @@ async function run() {
       .from(workoutRecommendations)
       .where(eq(workoutRecommendations.userId, user.id));
     assert.equal(recommendations.length, 1);
+
+    const abandonedStart = await app.inject({
+      headers: authorization,
+      method: 'POST',
+      payload: { type: 'run', intensity: 'low' },
+      url: '/sessions/start'
+    });
+    assert.equal(abandonedStart.statusCode, 201, abandonedStart.body);
+    const abandonedId = abandonedStart.json().data.session_id;
+    const abandonedStop = await app.inject({
+      headers: authorization,
+      method: 'POST',
+      payload: { session_id: abandonedId, coordinates: [] },
+      url: '/sessions/stop'
+    });
+    assert.equal(abandonedStop.json().data.session.status, 'pending');
+    const pendingHistory = await app.inject({
+      headers: authorization,
+      method: 'GET',
+      url: '/sessions'
+    });
+    assert.ok(pendingHistory.json().data.sessions.every((session) => session.id !== abandonedId));
+    const abandoned = await app.inject({
+      headers: authorization,
+      method: 'DELETE',
+      url: `/sessions/${abandonedId}`
+    });
+    assert.equal(abandoned.statusCode, 200, abandoned.body);
 
     const untrackedSessionStartResponse = await app.inject({
       headers: authorization,
@@ -269,7 +297,7 @@ async function run() {
     assert.equal(history[0].intensity, 'low');
     assert.deepEqual(
       history.find((session) => session.id === sessionId),
-      sessionStopResponse.json().data.session
+      stoppedSessionCompleteResponse.json().data.session
     );
     assert.equal(history[1].type, 'run');
     assert.equal(history[1].intensity, 'high');

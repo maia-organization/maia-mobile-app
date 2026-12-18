@@ -1,28 +1,40 @@
-import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandButton } from '../components/BrandButton';
 import { SessionMetric } from '../components/SessionMetric';
-import { completeSession } from '../services/userApi';
+import { completeSession, discardSession } from '../services/userApi';
 import { colors, fonts, spacing, type } from '../theme';
 import { getPostSessionEncouragement } from '../utils/encouragement';
 import { describePace, formatDistance, formatDuration, formatPace } from '../utils/sessionFormat';
 
 export function SessionSummaryScreen({ navigation, route }) {
   const { session, sessionId } = route.params;
-  const [isCompleting, setIsCompleting] = useState(false);
+  const [isConfirmingDiscard, setIsConfirmingDiscard] = useState(false);
+  const [decision, setDecision] = useState(null);
+  const [error, setError] = useState('');
+  const submitting = useRef(false);
 
-  const handleComplete = async () => {
-    setIsCompleting(true);
+  const handleDecision = async (discard) => {
+    if (submitting.current) return;
+    submitting.current = true;
+    setDecision(discard ? 'discard' : 'save');
+    setError('');
     try {
-      await completeSession(sessionId);
-      navigation.replace('PublishRun', { session, sessionId });
-    } catch (error) {
-      Alert.alert('Impossible de valider la séance', error.message);
+      if (discard) {
+        await discardSession(sessionId);
+        navigation.popToTop();
+      } else {
+        const { session: savedSession } = await completeSession(sessionId);
+        navigation.replace('PublishRun', { session: savedSession, sessionId });
+      }
+    } catch (nextError) {
+      setError(nextError.message);
     } finally {
-      setIsCompleting(false);
+      submitting.current = false;
+      setDecision(null);
     }
   };
 
@@ -52,15 +64,59 @@ export function SessionSummaryScreen({ navigation, route }) {
               value={formatPace(session.average_pace)}
             />
           </View>
-          <Text style={styles.subtitle}>Vérifie ton récapitulatif puis valide ta séance.</Text>
+          <Text style={styles.subtitle}>
+            Souhaites-tu conserver cette séance dans ton historique ?
+          </Text>
         </View>
-        <BrandButton
-          disabled={isCompleting}
-          onPress={() => void handleComplete()}
-          variant="figmaPrimary"
-        >
-          {isCompleting ? 'Validation…' : 'Valider ma séance'}
-        </BrandButton>
+        {!!error && (
+          <Text accessibilityLiveRegion="polite" style={styles.error}>
+            {error}
+          </Text>
+        )}
+        {isConfirmingDiscard ? (
+          <View style={styles.actions}>
+            <Text style={styles.subtitle}>
+              Abandonner cette séance ? Elle sera supprimée de ton suivi et de tes objectifs.
+            </Text>
+            <BrandButton
+              disabled={Boolean(decision)}
+              onPress={() => void handleDecision(true)}
+              variant="figmaPrimary"
+            >
+              {decision === 'discard' ? 'Abandon…' : 'Confirmer l’abandon'}
+            </BrandButton>
+            <BrandButton
+              disabled={Boolean(decision)}
+              onPress={() => {
+                setIsConfirmingDiscard(false);
+                setError('');
+              }}
+              variant="ghost"
+            >
+              Annuler
+            </BrandButton>
+          </View>
+        ) : (
+          <View style={styles.actions}>
+            <BrandButton
+              disabled={Boolean(decision)}
+              onPress={() => void handleDecision(false)}
+              variant="figmaPrimary"
+            >
+              {decision === 'save' ? 'Enregistrement…' : 'Enregistrer ma séance'}
+            </BrandButton>
+            <BrandButton
+              disabled={Boolean(decision)}
+              onPress={() => {
+                setError('');
+                setIsConfirmingDiscard(true);
+              }}
+              variant="ghost"
+            >
+              Abandonner la séance
+            </BrandButton>
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -97,6 +153,8 @@ const styles = StyleSheet.create({
   },
   title: { ...type.figmaTitle, color: colors.figmaText },
   subtitle: { ...type.figmaBody, color: colors.figmaText },
+  actions: { gap: spacing.sm },
+  error: { ...type.figmaBody, color: colors.roseLight },
   encouragement: {
     color: colors.figmaYellow,
     fontFamily: fonts.strong,

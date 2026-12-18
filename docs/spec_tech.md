@@ -138,7 +138,7 @@ float
 min/km
 status
 enum
-active / completed
+active / pending / completed
 
 type
 string
@@ -433,8 +433,8 @@ Payload : liste de coordonnées GPS collectées côté mobile
 Traitements backend
 Calcul distance via formule Haversine (ou service externe)
 Calcul durée et allure moyenne
-Mise à jour status → completed
-Enregistrement final uniquement en fin de session
+Mise à jour status → pending, avec les métriques calculées
+Un nouvel appel d'arrêt renvoie les métriques déjà enregistrées si la séance est en attente.
 Tracking GPS mobile
 Update de position toutes les 2 à 5 secondes (expo-location / Core Location)
 Perte GPS → pause du tracking distance, reprise automatique
@@ -448,10 +448,10 @@ Navigation vers SessionSummary à la fin
 Endpoint : PUT /sessions/{id}/complete 🔒
 Traitements
 Mise à jour status → completed
-Calcul des statistiques finales
+Conservation des statistiques calculées à l'arrêt. Un appel répété renvoie la séance déjà enregistrée.
 Frontend mobile
 Écran SessionSummary avec récapitulatif
-Bouton de validation fin de séance
+Bouton d'enregistrement de la séance
 Refresh des stats après validation (invalidation du cache stats)
 4.4 Consultation des statistiques
 Endpoint : GET /stats/me 🔒
@@ -471,7 +471,7 @@ Rafraîchissement après chaque session terminée
 4.5 Historique des entraînements
 Endpoint : GET /sessions?user_id=me&limit=50&offset=0 🔒
 Pagination : 50 sessions par page (défaut)
-Réponse : liste des sessions avec date, durée, distance, statut, type et intensité. Les champs `type` et `intensity` sont également retournés à l’arrêt et à la validation.
+Réponse : liste des sessions avec date, durée, distance, statut, type et intensité. Les séances en attente de décision sont exclues. Les champs `type` et `intensity` sont également retournés à l’arrêt et à la validation.
 Frontend mobile (MainTabNavigator → Stats)
 Liste scrollable
 Détail par session au tap
@@ -479,6 +479,10 @@ Détail par session au tap
 4.10 Choisir l’intensité de chaque nouvelle séance
 
 Avant la première séance, l’adaptation manuelle via `PUT /workouts/today` reste prise en compte dans les recommandations futures. Après une séance terminée, les choix de la prochaine séance sont transmis directement à `POST /sessions/start`. La recommandation du jour conserve son statut `completed` et ses valeurs. La contrainte PostgreSQL d’unicité des séances actives protège les démarrages simultanés.
+
+4.11 Choisir de conserver ou d’abandonner une séance
+
+Le récapitulatif propose l’enregistrement via `PUT /sessions/{id}/complete` et l’abandon avec confirmation via `DELETE /sessions/{id}` 🔒. La suppression est limitée aux séances en attente appartenant à l’utilisatrice. Un nouvel appel de suppression renvoie un succès si la séance a déjà disparu, et une séance conservée renvoie une erreur 409. Seules les séances au statut `completed` contribuent aux statistiques, aux objectifs et aux publications. Le partage et le ressenti restent facultatifs.
 
 EPIC 5 - Notifications
 5.1 Notifications d'entraînement
