@@ -21,7 +21,7 @@ import {
 } from '../services/userApi';
 import { syncWeeklyGoalReminder } from '../services/weeklyGoalReminder';
 import { colors, fonts, radius, spacing, type } from '../theme';
-import { formatPace } from '../utils/sessionFormat';
+import { formatPace, intensityLabels, workoutTypeLabels } from '../utils/sessionFormat';
 
 function formatDistance(value) {
   const distance = Math.round(Number(value || 0) * 10) / 10;
@@ -302,17 +302,25 @@ export function StatsScreen({ navigation }) {
                 <View style={styles.sessionList}>
                   {sortedSessions.map((session) => {
                     const expanded = expandedSession === session.id;
+                    const selection = [
+                      workoutTypeLabels[session.type],
+                      intensityLabels[session.intensity]
+                    ]
+                      .filter(Boolean)
+                      .join(' · ');
                     return (
                       <View key={session.id} style={styles.sessionCard}>
                         <Pressable
                           accessibilityRole="button"
-                          accessibilityLabel={`${formatDate(session.start_time)}, ${formatDuration(session.duration)}, ${session.status === 'completed' ? 'terminée' : 'en cours'}`}
+                          accessibilityLabel={`${formatDate(session.start_time)}, ${formatDuration(session.duration)}, ${session.status === 'completed' ? 'terminée' : 'en cours'}${selection ? `, ${selection}` : ''}`}
+
                           accessibilityState={{ expanded }}
                           onPress={() => setExpandedSession(expanded ? null : session.id)}
                           style={styles.sessionRow}
                         >
                           <View style={styles.sessionIdentity}>
                             <Text style={styles.sessionDate}>{formatDate(session.start_time)}</Text>
+                            {!!selection && <Text style={styles.sessionType}>{selection}</Text>}
                             <Text style={styles.sessionType}>
                               {session.status === 'completed' ? 'Séance terminée' : 'En cours'}
                             </Text>

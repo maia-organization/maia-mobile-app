@@ -995,3 +995,9 @@ J’ai fusionné la PR #144 sur `develop` (`74a02fe`) après réussite de la CI 
 J’ai relancé les contrôles des PR Renovate sur la base de la migration, puis fusionné #133 (Testing Library 14.1.1), #136 (Nginx 1.31.11), #138 (PostgreSQL 18.7), #163 (Babel 7.29.21) et #164 (Fastify 5.12.10) après réussite de leurs CI. J’ai fermé #142, déjà intégrée par l’alignement Expo, et #134, #135, #140 et #141, incompatibles avec les versions retenues pour Expo SDK 58. La PR #137 reste ouverte car Sonar signale l’exécution en root des images Docker de développement.
 
 J’ai synchronisé les 74 tickets du Project après un dry-run sans nouvel identifiant à créer, puis vérifié les statuts Done de #50, #143 et #147 et Backlog de #51 et #155.
+
+## 18 décembre 2026 — Choix de chaque séance (`US-SESSION-003`, #155)
+
+J’ai ajouté le choix indépendant du type et de l’intensité sur l’accueil avant chaque départ. Après une première sortie, je conserve la recommandation du jour terminée et j’enregistre les choix de la prochaine sortie directement sur sa séance via la migration `0014_session_workout_choices`. Les anciennes séances gardent leurs données, et l’historique affiche les nouveaux choix. J’ai conservé la protection PostgreSQL des séances actives et ajouté un verrou de démarrage à l’écran avec un message d’erreur permettant de réessayer.
+
+**Vérifications** — 106 tests frontend, 158 tests backend, lint, format et scénario PostgreSQL sur `maia_e2e`, y compris deux démarrages concurrents. J’ai effectué deux sorties successives depuis la preview web sur un viewport 390 × 844 et vérifié la persistance des choix dans l’historique. L’émulateur Android n’a pas démarré par manque d’espace disque.

@@ -556,7 +556,7 @@
       "title": "US - Choisir l’intensité de chaque nouvelle séance",
       "priority": "P1",
       "estimate": 5,
-      "status": "Backlog",
+      "status": "Review",
       "areas": ["frontend", "backend"]
     },
     {

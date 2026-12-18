@@ -220,8 +220,8 @@ export function deletePlannedWorkout(id) {
   return requestUser(`/planning/${id}`, { method: 'DELETE' });
 }
 
-export function startSession() {
-  return requestUser('/sessions/start', { method: 'POST' });
+export function startSession(selection) {
+  return requestUser('/sessions/start', { body: JSON.stringify(selection), method: 'POST' });
 }
 
 export function stopSession(sessionId, coordinates) {

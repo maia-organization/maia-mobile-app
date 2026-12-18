@@ -91,13 +91,16 @@ describe('StatsScreen UI', () => {
           duration: 1800,
           distance: 5,
           average_pace: 6,
-          status: 'completed'
+          status: 'completed',
+          type: 'run',
+          intensity: 'moderate'
         }
       ]
     });
     const view = await render(<StatsScreen />);
 
     await fireEvent.press(await view.findByRole('button', { name: /3 janvier 2026.*terminée/ }));
+    expect(view.getByText('Course · Modérée')).toBeTruthy();
     expect(view.getByLabelText('Allure moyenne : 6\'00" /km')).toBeTruthy();
   });
 

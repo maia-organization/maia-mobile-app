@@ -140,19 +140,25 @@ async function run() {
       'A session completed on another day marked the daily workout as completed.'
     );
 
-    const sessionStartResponse = await app.inject({
-      headers: authorization,
-      method: 'POST',
-      url: '/sessions/start'
-    });
+    const startResults = await Promise.all(
+      [0, 1].map(() =>
+        app.inject({
+          headers: authorization,
+          method: 'POST',
+          payload: { type: 'run', intensity: 'high' },
+          url: '/sessions/start'
+        })
+      )
+    );
+    const sessionStartResponse = startResults.find((result) => result.statusCode === 201);
+    const duplicateStartResponse = startResults.find((result) => result.statusCode === 400);
+    assert.ok(
+      sessionStartResponse && duplicateStartResponse,
+      'Only one concurrent start should succeed.'
+    );
     assert.equal(sessionStartResponse.statusCode, 201, sessionStartResponse.body);
     const sessionId = sessionStartResponse.json().data.session_id;
 
-    const duplicateStartResponse = await app.inject({
-      headers: authorization,
-      method: 'POST',
-      url: '/sessions/start'
-    });
     assert.equal(duplicateStartResponse.statusCode, 400, duplicateStartResponse.body);
     assert.equal(duplicateStartResponse.json().error.code, 'SESSION_ALREADY_ACTIVE');
 
@@ -218,6 +224,7 @@ async function run() {
     const untrackedSessionStartResponse = await app.inject({
       headers: authorization,
       method: 'POST',
+      payload: { type: 'walk', intensity: 'low' },
       url: '/sessions/start'
     });
     assert.equal(untrackedSessionStartResponse.statusCode, 201, untrackedSessionStartResponse.body);
@@ -258,6 +265,22 @@ async function run() {
     assert.equal(history.length, 3);
     assert.equal(history[0].id, untrackedSessionId);
     assert.ok(history.every((session) => session.status === 'completed'));
+    assert.equal(history[0].type, 'walk');
+    assert.equal(history[0].intensity, 'low');
+    assert.deepEqual(
+      history.find((session) => session.id === sessionId),
+      sessionStopResponse.json().data.session
+    );
+    assert.equal(history[1].type, 'run');
+    assert.equal(history[1].intensity, 'high');
+    assert.equal(history[2].type, null);
+    assert.equal(history[2].intensity, null);
+    const workoutAfterSecondSession = await app.inject({
+      headers: authorization,
+      method: 'GET',
+      url: '/workouts/today'
+    });
+    assert.deepEqual(workoutAfterSecondSession.json().data, repeatedWorkoutResponse.json().data);
 
     const statsResponse = await app.inject({
       headers: authorization,

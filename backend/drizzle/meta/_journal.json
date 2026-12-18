@@ -99,6 +99,13 @@
       "when": 1797603900874,
       "tag": "0013_community_text_posts",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797633270570,
+      "tag": "0014_session_workout_choices",
+      "breakpoints": true
     }
   ]
 }

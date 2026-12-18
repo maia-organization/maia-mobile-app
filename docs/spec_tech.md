@@ -140,6 +140,13 @@ status
 enum
 active / completed
 
+type
+string
+run / walk, nullable pour les anciennes séances
+intensity
+string
+low / moderate / progressive / high, nullable pour les anciennes séances
+
 Table cycle
 Champ
 Type
@@ -404,6 +411,9 @@ Bouton démarrer séance → navigation vers WorkoutStack → RunningSession
 4.2 Lancer une séance de running
 Endpoints : POST /sessions/start 🔒 · POST /sessions/stop 🔒
 Démarrage — POST /sessions/start
+Le client mobile transmet `type` (`run` ou `walk`) et `intensity` (`low`, `moderate`, `progressive` ou `high`). Les deux champs sont validés ensemble et enregistrés sur la séance à sa création. Un appel historique sans corps reste accepté, avec deux champs nuls.
+
+Réponse de démarrage
 {
 "success": true,
 "data": { "session_id": "uuid" }
@@ -461,10 +471,15 @@ Rafraîchissement après chaque session terminée
 4.5 Historique des entraînements
 Endpoint : GET /sessions?user_id=me&limit=50&offset=0 🔒
 Pagination : 50 sessions par page (défaut)
-Réponse : liste des sessions avec date, durée, distance, statut
+Réponse : liste des sessions avec date, durée, distance, statut, type et intensité. Les champs `type` et `intensity` sont également retournés à l’arrêt et à la validation.
 Frontend mobile (MainTabNavigator → Stats)
 Liste scrollable
 Détail par session au tap
+
+4.10 Choisir l’intensité de chaque nouvelle séance
+
+Avant la première séance, l’adaptation manuelle via `PUT /workouts/today` reste prise en compte dans les recommandations futures. Après une séance terminée, les choix de la prochaine séance sont transmis directement à `POST /sessions/start`. La recommandation du jour conserve son statut `completed` et ses valeurs. La contrainte PostgreSQL d’unicité des séances actives protège les démarrages simultanés.
+
 EPIC 5 - Notifications
 5.1 Notifications d'entraînement
 Service : Firebase Cloud Messaging (FCM)
