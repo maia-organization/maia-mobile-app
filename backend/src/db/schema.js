@@ -103,6 +103,8 @@ const plannedWorkouts = pgTable(
     plannedDate: date('planned_date').notNull(),
     type: varchar('type', { length: 32 }).notNull(),
     title: varchar('title', { length: 128 }).notNull(),
+    description: varchar('description', { length: 2000 }),
+    objectives: varchar('objectives', { length: 1000 }),
     duration: integer('duration').notNull(),
     intensity: varchar('intensity', { length: 32 }).notNull(),
     phase: varchar('phase', { length: 32 }).notNull(),

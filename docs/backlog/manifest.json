@@ -576,7 +576,7 @@
       "title": "US - Personnaliser les séances planifiées",
       "priority": "P2",
       "estimate": 5,
-      "status": "Backlog",
+      "status": "Review",
       "areas": ["frontend", "backend"]
     },
     {

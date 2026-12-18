@@ -1007,3 +1007,8 @@ J’ai vérifié le parcours de sélection, de prévisualisation, d’enregistre
 J’ai ajouté la sélection de trois photos au maximum dans le composeur communautaire et le partage d’une course, avec prise de photo native, aperçu, retrait et conservation du brouillon en cas d’erreur. Les JPEG sont redimensionnés puis validés et réencodés sans métadonnées par l’API avant l’enregistrement atomique de la publication. La migration `0015_community_post_photos` conserve les médias avec leur post. Les images du fil et du détail respectent la visibilité et les blocages, peuvent être signalées avec leur publication et sont retirables individuellement par l’autrice.
 
 J’ai vérifié la sélection multiple, le retrait avant publication, le post privé, l’affichage dans le fil et le retrait après publication avec Chromium à 390 × 844. Les 112 tests frontend et 162 tests backend passent, ainsi que les trois scénarios d’intégration PostgreSQL sur `maia_e2e` et l’export Android. La prise de photo est couverte par les tests UI avec simulation de permission, y compris le refus. Il reste à vérifier les sélecteurs et l’appareil photo sur un appareil Android et iOS. La branche réutilise les dépendances de la PR #167, encore en revue.
+
+
+### 2026-12-19 — US-PLANNING-002 (#157)
+
+J’ai ajouté la personnalisation du titre, de la description, des objectifs, de la durée et de l’intensité dans le planning. Je conserve les contrôles de date et l’adaptation au cycle. Une migration ajoute les deux champs textuels manquants. Je vérifie les routes planning et le formulaire avec les tests ciblés ; la migration et la revue mobile restent à valider sur une base isolée.
