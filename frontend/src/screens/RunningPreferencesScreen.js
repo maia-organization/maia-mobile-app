@@ -6,7 +6,7 @@ import { TextField } from '../components/TextField';
 import { getRunningPreferences, saveRunningPreferences } from '../services/userApi';
 import { colors, spacing, type } from '../theme';
 const days = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
-export function RunningPreferencesScreen({ navigation }) {
+export function RunningPreferencesScreen({ navigation, route }) {
   const [values, setValues] = useState({
     days: [1, 3, 6],
     frequency: '3',
@@ -96,7 +96,13 @@ export function RunningPreferencesScreen({ navigation }) {
                 {new Date(`${date}T12:00:00Z`).toLocaleDateString('fr-FR')}
               </Text>
             ))}
-            <BrandButton onPress={() => navigation.popTo('MainTabs', { screen: 'Home' })}>
+            <BrandButton
+              onPress={() =>
+                route?.params?.onboarding
+                  ? navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] })
+                  : navigation.popTo('MainTabs', { screen: 'Home' })
+              }
+            >
               Accéder à mes séances
             </BrandButton>
           </>
@@ -156,13 +162,15 @@ export function RunningPreferencesScreen({ navigation }) {
             {error}
           </Text>
         )}
-        <BrandButton
-          variant="ghost"
-          disabled={stage === 'preparing'}
-          onPress={() => navigation.goBack()}
-        >
-          Retour
-        </BrandButton>
+        {!route?.params?.onboarding && (
+          <BrandButton
+            variant="ghost"
+            disabled={stage === 'preparing'}
+            onPress={() => navigation.goBack()}
+          >
+            Retour
+          </BrandButton>
+        )}
       </ScrollView>
     </SafeAreaView>
   );

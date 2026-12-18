@@ -41,3 +41,17 @@ it('retries failed loading', async () => {
   await fireEvent.press(await view.findByText('Réessayer'));
   expect(await view.findByText('Préparer mon programme')).toBeTruthy();
 });
+
+it('confirms the ready program before leaving registration', async () => {
+  saveRunningPreferences.mockResolvedValue({ program: ['2026-12-21'] });
+  const navigation = { reset: jest.fn() };
+  const view = await render(
+    <RunningPreferencesScreen navigation={navigation} route={{ params: { onboarding: true } }} />
+  );
+  expect(view.queryByText('Retour')).toBeNull();
+  await fireEvent.press(await view.findByText('Préparer mon programme'));
+  await view.findByText('Ton programme est prêt');
+  expect(navigation.reset).not.toHaveBeenCalled();
+  await fireEvent.press(view.getByText('Accéder à mes séances'));
+  expect(navigation.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'MainTabs' }] });
+});
