@@ -952,3 +952,5 @@ J'ai repris la migration `TECH-DESIGN-002` et appliqué les composants, la typog
 **Vérifications :** le lint, les 75 tests frontend et l'export Android passent. Sur Pixel 7 et la base isolée `maia_e2e`, j'ai rejoué l'inscription réelle, la connexion, la récupération du compte, la navigation, la modification du cycle, les symptômes, le démarrage et l'arrêt de séance, la sauvegarde du ressenti et la publication privée. Les captures et les points restant à valider sur iOS et pour le lien natif sont recensés dans `docs/ui-migration/progress.md`.
 
 J'ai versionné la migration (`a2dc0e7`), créé le ticket #143 et ouvert la PR #144 en brouillon après intégration des dernières modifications de `develop`.
+
+La première CI de la PR a détecté neuf versions hors de la matrice compatible SDK 58. J'ai aligné Expo sur 58.1.4, React Native sur 0.88.2 et les modules concernés sur les versions attendues par Expo. Expo Doctor repasse ses 20 contrôles et les 75 tests frontend réussissent après cette mise à jour.

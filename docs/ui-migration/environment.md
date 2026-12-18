@@ -6,6 +6,8 @@ Le protocole de l’App Server a confirmé 56 outils Figma après OAuth, dont `g
 
 Le dépôt utilise npm, ses trois fichiers de verrouillage et Node 24 (`.nvmrc`). L’hôte démarre avec Node 20 sur le PATH et j’ai utilisé Node 24.22.3/npm 11.19.1. Expo 58.1.1, React Native 0.88.1, React 19.3, React Navigation 7, Fastify 5.12.7, Drizzle 0.45.2 et PostgreSQL 18. Le code est en JavaScript et aucun script de typage TypeScript n’est déclaré. Le lint vérifie la syntaxe et les règles, et l’export Metro vérifie le bundle Android.
 
+Le 18 décembre, la branche a intégré `develop` et les versions recommandées par Expo Doctor pour le SDK 58, dont Expo 58.1.4, React Native 0.88.2 et `react-native-screens` 4.31.0. Expo Go 58.0.7 a été installé sur l'émulateur et Expo Doctor passe 20/20 vérifications.
+
 Skills globales installées pour Codex : `figma-implement-design` (catalogue OpenAI), `figma-design-to-code` (Figma) et `expo-native-ui` (Expo). La skill Maïa est versionnée sous `.agents/skills/`. Les skills globales peuvent être découvertes à la prochaine session. React Navigation reste le routeur du projet.
 
 ## Base et API isolées
