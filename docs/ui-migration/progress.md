@@ -1,6 +1,6 @@
 # Suivi de la migration UI
 
-**Deuxième passe terminée sur Android.** Revue sur la branche `feat/tech-design-002-migration-ui`, PR #144, tickets #143 (`TECH-DESIGN-002`) et #147 (`US-COMMUNITY-004`). Validation iOS et lien natif à compléter sur un appareil compatible.
+**Deuxième passe terminée sur Android ; retours du test Expo Go à traiter.** Revue sur la branche `feat/tech-design-002-migration-ui`, PR #144, tickets #143 (`TECH-DESIGN-002`) et #147 (`US-COMMUNITY-004`). Validation iOS et lien natif à compléter sur un appareil compatible.
 
 | Lot                        | État                                 |
 | -------------------------- | ------------------------------------ |
@@ -15,6 +15,7 @@
 
 ## Reprendre avec peu de contexte
 
+- Test utilisateur Expo Go du 18 décembre : corrections et comparaison fonctionnelle Figma/implémentation/backlog dans [things_to_fix.md](things_to_fix.md). Les 15 nouvelles US #148 à #162 sont enregistrées dans le Project au statut Backlog.
 - Lire seulement le [plan allégé](second-pass-plan.md), puis les références et le code du lot courant. La skill locale `maia-figma-expo` et les consignes de migration d’`AGENTS.md` définissent le workflow simplifié.
 - Bilan des lots 1 et 2 : 90 tests frontend, lint, format, export Android, navigation, inscription et profil réel validés. Profil et confidentialité séparés, Planning corrigé pour HTTP 204.
 - Lot 3 : accueil centré sur la séance du jour, commande de pause circulaire, récapitulatif, partage et ressenti revus. 15 tests UI ciblés et lint passent. Sur Android (base `maia_e2e`), démarrage, pause, arrêt, validation, ouverture du partage, enregistrement du ressenti et retour à l'accueil vérifiés. Les étapes détaillées, distances cibles, calories et carte de la séance nécessitent des données dédiées et restent différées.

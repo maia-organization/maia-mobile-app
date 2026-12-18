@@ -476,6 +476,156 @@
       "status": "Done",
       "areas": ["frontend"],
       "completedOn": "2026-10-22"
+    },
+    {
+      "id": "US-PROFILE-003",
+      "source": "1.11",
+      "epic": "EPIC-PROFILE",
+      "title": "US - Ajouter une photo de profil",
+      "priority": "P2",
+      "estimate": 5,
+      "status": "Backlog",
+      "areas": ["frontend", "backend"]
+    },
+    {
+      "id": "US-AUTH-006",
+      "source": "1.12",
+      "epic": "EPIC-PROFILE",
+      "title": "US - S’inscrire et se connecter avec Apple ou Google",
+      "priority": "P3",
+      "estimate": 8,
+      "status": "Backlog",
+      "areas": ["frontend", "backend"]
+    },
+    {
+      "id": "US-ONBOARDING-002",
+      "source": "1.13",
+      "epic": "EPIC-PROFILE",
+      "title": "US - Personnaliser ses préférences de course",
+      "priority": "P2",
+      "estimate": 8,
+      "status": "Backlog",
+      "areas": ["frontend", "backend"]
+    },
+    {
+      "id": "US-CYCLE-004",
+      "source": "2.8",
+      "epic": "EPIC-CYCLE",
+      "title": "US - Préciser les caractéristiques de son cycle",
+      "priority": "P2",
+      "estimate": 8,
+      "status": "Backlog",
+      "areas": ["frontend", "backend"]
+    },
+    {
+      "id": "US-CYCLE-005",
+      "source": "2.9",
+      "epic": "EPIC-CYCLE",
+      "title": "US - Tenir un journal quotidien d’humeur",
+      "priority": "P2",
+      "estimate": 5,
+      "status": "Backlog",
+      "areas": ["frontend", "backend"]
+    },
+    {
+      "id": "US-FEEDBACK-002",
+      "source": "2.10",
+      "epic": "EPIC-CYCLE",
+      "title": "US - Renseigner son ressenti avant la course",
+      "priority": "P2",
+      "estimate": 5,
+      "status": "Backlog",
+      "areas": ["frontend", "backend"]
+    },
+    {
+      "id": "US-COMMUNITY-005",
+      "source": "3.8",
+      "epic": "EPIC-COMMUNITY",
+      "title": "US - Ajouter des photos à une publication",
+      "priority": "P2",
+      "estimate": 8,
+      "status": "Backlog",
+      "areas": ["frontend", "backend"]
+    },
+    {
+      "id": "US-SESSION-003",
+      "source": "4.10",
+      "epic": "EPIC-TRAINING",
+      "title": "US - Choisir l’intensité de chaque nouvelle séance",
+      "priority": "P1",
+      "estimate": 5,
+      "status": "Backlog",
+      "areas": ["frontend", "backend"]
+    },
+    {
+      "id": "US-SESSION-004",
+      "source": "4.11",
+      "epic": "EPIC-TRAINING",
+      "title": "US - Choisir de conserver ou d’abandonner une séance",
+      "priority": "P1",
+      "estimate": 5,
+      "status": "Backlog",
+      "areas": ["frontend", "backend"]
+    },
+    {
+      "id": "US-PLANNING-002",
+      "source": "4.12",
+      "epic": "EPIC-TRAINING",
+      "title": "US - Personnaliser les séances planifiées",
+      "priority": "P2",
+      "estimate": 5,
+      "status": "Backlog",
+      "areas": ["frontend", "backend"]
+    },
+    {
+      "id": "US-WORKOUT-002",
+      "source": "4.13",
+      "epic": "EPIC-TRAINING",
+      "title": "US - Suivre une séance structurée par étapes",
+      "priority": "P2",
+      "estimate": 8,
+      "status": "Backlog",
+      "areas": ["frontend", "backend"]
+    },
+    {
+      "id": "US-SESSION-005",
+      "source": "4.14",
+      "epic": "EPIC-TRAINING",
+      "title": "US - Visualiser le tracé GPS de sa course",
+      "priority": "P2",
+      "estimate": 8,
+      "status": "Backlog",
+      "areas": ["frontend", "backend"]
+    },
+    {
+      "id": "US-GOAL-002",
+      "source": "4.15",
+      "epic": "EPIC-TRAINING",
+      "title": "US - Préparer un objectif de course daté",
+      "priority": "P2",
+      "estimate": 8,
+      "status": "Backlog",
+      "areas": ["frontend", "backend"]
+    },
+    {
+      "id": "US-STATS-002",
+      "source": "4.16",
+      "epic": "EPIC-TRAINING",
+      "title": "US - Consulter ses progrès et records détaillés",
+      "priority": "P2",
+      "estimate": 8,
+      "status": "Backlog",
+      "areas": ["frontend", "backend"]
+    },
+    {
+      "id": "US-HISTORY-002",
+      "source": "4.17",
+      "epic": "EPIC-TRAINING",
+      "title": "US - Supprimer une séance de son historique",
+      "priority": "P2",
+      "estimate": 5,
+      "status": "Backlog",
+      "areas": ["frontend", "backend"]
     }
   ],
   "technical": [

@@ -30,7 +30,7 @@ async function run() {
         goal: 'regularite',
         level: 'debutante',
         name: 'Test Maïa',
-        password: 'Course2026!'
+        password: `Aa1!${randomUUID()}`
       }
     });
 
@@ -278,7 +278,7 @@ async function run() {
         goal: 'regularite',
         level: 'debutante',
         name: 'Autre test',
-        password: 'Course2026!'
+        password: `Aa1!${randomUUID()}`
       }
     });
     assert.equal(other.statusCode, 201, other.body);
