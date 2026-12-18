@@ -17,6 +17,7 @@ async function run() {
   const app = buildApp();
   const email = `auth-smoke-${Date.now()}@example.com`;
   let createdUserId;
+  let otherUserId;
 
   try {
     const response = await app.inject({
@@ -29,7 +30,7 @@ async function run() {
         goal: 'regularite',
         level: 'debutante',
         name: 'Test Maïa',
-        password: 'Course2026!'
+        password: `Aa1!${randomUUID()}`
       }
     });
 
@@ -267,8 +268,115 @@ async function run() {
     assert.equal(statsResponse.json().data.total_sessions, 3);
     assert.ok(statsResponse.json().data.total_distance > 3.9);
 
+    const other = await app.inject({
+      method: 'POST',
+      url: '/auth/register',
+      payload: {
+        cycle_length: 28,
+        cycle_start_date: new Date().toISOString().slice(0, 10),
+        email: `community-smoke-${Date.now()}@example.com`,
+        goal: 'regularite',
+        level: 'debutante',
+        name: 'Autre test',
+        password: `Aa1!${randomUUID()}`
+      }
+    });
+    assert.equal(other.statusCode, 201, other.body);
+    const otherToken = other.json().data.token;
+    otherUserId = app.jwt.verify(otherToken).sub;
+    const otherHeaders = { authorization: `Bearer ${otherToken}` };
+    const callCommunity = (headers, method, url, payload) =>
+      app.inject({ headers, method, url: `/community${url}`, payload });
+
+    const textPostResponse = await callCommunity(authorization, 'POST', '/posts', {
+      message: 'Une belle journée',
+      visibility: 'public'
+    });
+    assert.equal(textPostResponse.statusCode, 201, textPostResponse.body);
+    const textPost = textPostResponse.json().data.post;
+    assert.equal(textPost.sessionId, null);
+    const privatePostResponse = await callCommunity(authorization, 'POST', '/posts', {
+      message: 'Privé',
+      visibility: 'private'
+    });
+    assert.equal(privatePostResponse.statusCode, 201, privatePostResponse.body);
+    const privatePost = privatePostResponse.json().data.post;
+    const runPostResponse = await callCommunity(authorization, 'POST', '/posts', {
+      session_id: untrackedSessionId,
+      visibility: 'public'
+    });
+    assert.equal(runPostResponse.statusCode, 201, runPostResponse.body);
+    const duplicate = await callCommunity(authorization, 'POST', '/posts', {
+      session_id: untrackedSessionId,
+      visibility: 'public'
+    });
+    assert.equal(duplicate.statusCode, 409, duplicate.body);
+    const foreignSession = await callCommunity(otherHeaders, 'POST', '/posts', {
+      session_id: untrackedSessionId,
+      visibility: 'public'
+    });
+    assert.equal(foreignSession.statusCode, 404, foreignSession.body);
+
+    const otherFeed = await callCommunity(otherHeaders, 'GET', '/feed');
+    assert.equal(otherFeed.statusCode, 200, otherFeed.body);
+    const foundText = otherFeed.json().data.posts.find((post) => post.id === textPost.id);
+    assert.equal(foundText.distance, null);
+    assert.equal(foundText.session_id, null);
+    assert.ok(!otherFeed.json().data.posts.some((post) => post.id === privatePost.id));
+    const ownFeed = await callCommunity(authorization, 'GET', '/feed');
+    assert.ok(ownFeed.json().data.posts.some((post) => post.id === privatePost.id));
+    const privateReport = await app.inject({
+      headers: otherHeaders,
+      method: 'POST',
+      url: '/moderation/reports',
+      payload: { post_id: privatePost.id, reason: 'Autre' }
+    });
+    assert.equal(privateReport.statusCode, 404, privateReport.body);
+    for (const [method, suffix, payload] of [
+      ['GET', 'comments'],
+      ['POST', 'comments', { message: 'Hello' }],
+      ['POST', 'likes'],
+      ['DELETE', 'likes']
+    ]) {
+      const denied = await callCommunity(
+        otherHeaders,
+        method,
+        `/posts/${privatePost.id}/${suffix}`,
+        payload
+      );
+      assert.equal(denied.statusCode, 404, denied.body);
+    }
+    const commentPath = `/posts/${textPost.id}/comments`;
+    const likePath = `/posts/${textPost.id}/likes`;
+    const commentResponse = await callCommunity(otherHeaders, 'POST', commentPath, {
+      message: 'Bravo !'
+    });
+    assert.equal(commentResponse.statusCode, 201, commentResponse.body);
+    const comments = await callCommunity(authorization, 'GET', commentPath);
+    assert.equal(comments.statusCode, 200, comments.body);
+    assert.equal(comments.json().data.comments[0].message, 'Bravo !');
+    for (const method of ['POST', 'POST', 'DELETE', 'DELETE']) {
+      const like = await callCommunity(otherHeaders, method, likePath);
+      assert.equal(like.statusCode, 200, like.body);
+      assert.equal(like.json().data.liked, method === 'POST');
+    }
+    const block = await app.inject({
+      headers: authorization,
+      method: 'POST',
+      url: `/moderation/blocks/${otherUserId}`
+    });
+    assert.equal(block.statusCode, 200, block.body);
+    const blockedFeed = await callCommunity(otherHeaders, 'GET', '/feed');
+    assert.ok(!blockedFeed.json().data.posts.some((post) => post.id === textPost.id));
+    const blockedComments = await callCommunity(otherHeaders, 'GET', commentPath);
+    assert.equal(blockedComments.statusCode, 404, blockedComments.body);
+    const filteredComments = await callCommunity(authorization, 'GET', commentPath);
+    assert.equal(filteredComments.statusCode, 200, filteredComments.body);
+    assert.equal(filteredComments.json().data.comments.length, 0);
+
     process.stdout.write('Backend database smoke test passed.\n');
   } finally {
+    if (otherUserId) await db.delete(users).where(eq(users.id, otherUserId));
     if (createdUserId) {
       await db.delete(users).where(eq(users.id, createdUserId));
     }

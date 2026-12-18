@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Text } from 'react-native';
 
+import { BackButton } from '../components/BackButton';
 import { BrandButton } from '../components/BrandButton';
 import { TextField } from '../components/TextField';
 import { requestPasswordReset } from '../services/authApi';
@@ -35,16 +36,19 @@ export function PasswordResetRequestScreen({ navigation }) {
 
   return (
     <AuthScreenLayout
-      eyebrow="Mot de passe oublié"
-      footer={
-        <BrandButton onPress={() => navigation.navigate('Login')} variant="ghost">
-          Retour à la connexion
-        </BrandButton>
+      background={require('../../assets/figma/password-reset-background.jpg')}
+      topAccessory={
+        <BackButton
+          label="Retour à la connexion"
+          onPress={() => navigation.navigate('Login')}
+          disabled={isSubmitting}
+        />
       }
       subtitle="Entre ton adresse e-mail : nous t’enverrons un lien valable une heure."
       title="Retrouve ton accès."
     >
       <TextField
+        variant="figma"
         autoComplete="email"
         error={error && !emailIsValid ? error : ''}
         keyboardType="email-address"
@@ -65,7 +69,11 @@ export function PasswordResetRequestScreen({ navigation }) {
         </Text>
       ) : null}
       {error && emailIsValid ? <Text style={styles.error}>{error}</Text> : null}
-      <BrandButton disabled={isSubmitting || submitted} onPress={handleSubmit}>
+      <BrandButton
+        disabled={isSubmitting || submitted}
+        onPress={handleSubmit}
+        variant="figmaPrimary"
+      >
         {isSubmitting ? 'Envoi en cours...' : 'Envoyer le lien'}
       </BrandButton>
     </AuthScreenLayout>

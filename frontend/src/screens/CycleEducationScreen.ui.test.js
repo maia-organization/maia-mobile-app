@@ -15,7 +15,7 @@ const addMenstrual = { name: 'Ajouter aux favoris · Phase menstruelle' };
 const removeMenstrual = { name: 'Retirer des favoris · Phase menstruelle' };
 
 beforeEach(() => {
-  jest.resetAllMocks();
+  jest.clearAllMocks();
   getProfile.mockResolvedValue({ user: { id: 'user-1' } });
   getCycleView.mockResolvedValue({
     cycle_day: 16,

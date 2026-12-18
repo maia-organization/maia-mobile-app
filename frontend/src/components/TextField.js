@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image } from 'expo-image';
 
 import { colors, fonts, radius, spacing } from '../theme';
+
+const mailIcon = require('../../assets/figma/icon-mail.png');
+const lockIcon = require('../../assets/figma/icon-lock.png');
+const eyeOffIcon = require('../../assets/figma/icon-eye-off.png');
 
 export function TextField({
   autoCapitalize = 'none',
@@ -12,6 +17,7 @@ export function TextField({
   helperText,
   keyboardType = 'default',
   label,
+  leadingIcon,
   maxLength,
   onBlur,
   onChangeText,
@@ -21,18 +27,32 @@ export function TextField({
   returnKeyType,
   secureTextEntry = false,
   textContentType,
-  value
+  value,
+  variant = 'figma'
 }) {
   const [isFocused, setIsFocused] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+  const fieldIcon =
+    leadingIcon ||
+    (secureTextEntry ? lockIcon : keyboardType === 'email-address' ? mailIcon : null);
 
   return (
     <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, variant === 'figma' && styles.figmaLabel]}>{label}</Text>
       <View
-        style={[styles.inputShell, isFocused && styles.inputFocused, error && styles.inputError]}
+        style={[
+          styles.inputShell,
+          variant === 'figma' && styles.figmaShell,
+          isFocused && styles.inputFocused,
+          isFocused && variant === 'figma' && styles.figmaFocused,
+          error && styles.inputError
+        ]}
       >
+        {variant === 'figma' && fieldIcon ? (
+          <Image source={fieldIcon} style={styles.figmaIcon} accessible={false} />
+        ) : null}
         <TextInput
+          accessibilityLabel={label}
           autoCapitalize={autoCapitalize}
           autoComplete={autoComplete}
           blurOnSubmit={blurOnSubmit}
@@ -50,10 +70,10 @@ export function TextField({
           }}
           onSubmitEditing={onSubmitEditing}
           placeholder={placeholder}
-          placeholderTextColor={colors.muted}
+          placeholderTextColor={variant === 'figma' ? colors.figmaMuted : colors.muted}
           returnKeyType={returnKeyType}
           secureTextEntry={secureTextEntry && !isPasswordVisible}
-          style={styles.input}
+          style={[styles.input, variant === 'figma' && styles.figmaInput]}
           textContentType={textContentType}
           value={value}
         />
@@ -67,7 +87,13 @@ export function TextField({
             onPress={() => setIsPasswordVisible((visible) => !visible)}
             style={styles.visibilityButton}
           >
-            <Text style={styles.visibilityText}>{isPasswordVisible ? 'Masquer' : 'Afficher'}</Text>
+            {variant === 'figma' && !isPasswordVisible ? (
+              <Image source={eyeOffIcon} style={styles.eyeIcon} accessible={false} />
+            ) : (
+              <Text style={styles.visibilityText}>
+                {isPasswordVisible ? 'Masquer' : 'Afficher'}
+              </Text>
+            )}
           </Pressable>
         ) : null}
       </View>
@@ -83,6 +109,22 @@ export function TextField({
 }
 
 const styles = StyleSheet.create({
+  figmaIcon: { width: 20, height: 20, marginLeft: 16 },
+  eyeIcon: { width: 20, height: 20 },
+  figmaLabel: {
+    color: colors.figmaText,
+    fontFamily: fonts.body,
+    fontSize: 14,
+    lineHeight: 22.4,
+    letterSpacing: 0.28
+  },
+  figmaShell: {
+    backgroundColor: colors.ink,
+    borderColor: colors.figmaBorder,
+    borderWidth: 0.5,
+    borderRadius: 8
+  },
+  figmaInput: { fontSize: 14 },
   field: {
     gap: spacing.sm
   },
@@ -106,8 +148,10 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     fontSize: 16,
     minHeight: 52,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md
+    paddingVertical: spacing.sm
   },
   inputShell: {
     alignItems: 'center',
@@ -122,8 +166,9 @@ const styles = StyleSheet.create({
   inputFocused: {
     backgroundColor: colors.surface,
     borderColor: colors.honey,
-    borderWidth: 2
+    borderWidth: 1
   },
+  figmaFocused: { backgroundColor: colors.ink },
   inputError: {
     borderColor: colors.roseLight
   },

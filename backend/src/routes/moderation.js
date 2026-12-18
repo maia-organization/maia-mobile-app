@@ -1,6 +1,7 @@
 const { eq } = require('drizzle-orm');
 const { db } = require('../db');
-const { blockedUsers, communityPosts, contentReports, users } = require('../db/schema');
+const { blockedUsers, contentReports, users } = require('../db/schema');
+const { postExists } = require('../services/community');
 const { errorResponse, successResponse } = require('../utils/response');
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -19,7 +20,7 @@ module.exports = async function moderationRoutes(app) {
       reason.trim().length > 255
     )
       return reply.status(400).send(errorResponse('VALIDATION_ERROR', 'Signalement invalide.'));
-    if (!(await exists(communityPosts, postId)))
+    if (!(await postExists(postId, request.user.sub)))
       return reply.status(404).send(errorResponse('POST_NOT_FOUND', 'Publication introuvable.'));
     await db
       .insert(contentReports)

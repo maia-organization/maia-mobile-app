@@ -43,7 +43,7 @@ export function PasswordResetScreen({ navigation, route }) {
 
   return (
     <AuthScreenLayout
-      eyebrow="Nouveau mot de passe"
+      background={require('../../assets/figma/password-reset-background.jpg')}
       footer={
         completed ? (
           <BrandButton onPress={() => navigation.navigate('Login')} variant="ghost">
@@ -55,6 +55,7 @@ export function PasswordResetScreen({ navigation, route }) {
       title="Crée ton nouveau mot de passe."
     >
       <TextField
+        variant="figma"
         autoComplete="new-password"
         error={
           error && !validPassword ? 'Le mot de passe ne respecte pas encore toutes les règles.' : ''
@@ -71,6 +72,7 @@ export function PasswordResetScreen({ navigation, route }) {
       />
       <PasswordRequirements password={password} />
       <TextField
+        variant="figma"
         autoComplete="new-password"
         error={error && !matchingPasswords ? 'Les mots de passe ne correspondent pas.' : ''}
         label="Confirme le mot de passe"
@@ -84,10 +86,14 @@ export function PasswordResetScreen({ navigation, route }) {
         value={confirmation}
       />
       {completed ? <Text style={styles.success}>Ton mot de passe a été réinitialisé.</Text> : null}
-      {error && validPassword && matchingPasswords ? (
+      {error && (!token || (validPassword && matchingPasswords)) ? (
         <Text style={styles.error}>{error}</Text>
       ) : null}
-      <BrandButton disabled={isSubmitting || completed} onPress={handleSubmit}>
+      <BrandButton
+        disabled={isSubmitting || completed}
+        onPress={handleSubmit}
+        variant="figmaPrimary"
+      >
         {isSubmitting ? 'Réinitialisation...' : 'Réinitialiser le mot de passe'}
       </BrandButton>
     </AuthScreenLayout>

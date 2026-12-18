@@ -1,13 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, fonts, radius, spacing, type } from '../theme';
-
-const phaseColors = {
-  follicular: colors.honey,
-  luteal: colors.roseLight,
-  menstrual: colors.rose,
-  ovulatory: colors.success
-};
+import { colors, cyclePhaseColors, fonts, radius, spacing, type } from '../theme';
 
 function formatDate(date) {
   return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(
@@ -28,7 +21,7 @@ export function CycleTimeline({ currentPhase, projections }) {
 
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>Ton cycle en un regard</Text>
+      <Text style={styles.title}>Les phases de ton cycle</Text>
       <View
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
@@ -43,7 +36,7 @@ export function CycleTimeline({ currentPhase, projections }) {
               style={[
                 styles.segment,
                 {
-                  backgroundColor: phaseColors[projection.phase],
+                  backgroundColor: cyclePhaseColors[projection.phase],
                   flex: durationInDays(projection)
                 },
                 isCurrent && styles.currentSegment
@@ -59,7 +52,7 @@ export function CycleTimeline({ currentPhase, projections }) {
 
           return (
             <View key={projection.phase} style={styles.phaseRow}>
-              <View style={[styles.dot, { backgroundColor: phaseColors[projection.phase] }]} />
+              <View style={[styles.dot, { backgroundColor: cyclePhaseColors[projection.phase] }]} />
               <View style={styles.phaseContent}>
                 <Text style={styles.phaseLabel}>{projection.label}</Text>
                 <Text style={styles.dates}>
@@ -85,8 +78,8 @@ export function CycleTimeline({ currentPhase, projections }) {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
-    borderColor: colors.borderLight,
-    borderRadius: radius.md,
+    borderColor: colors.figmaBorder,
+    borderRadius: 16,
     borderWidth: 1,
     gap: spacing.lg,
     padding: spacing.lg
@@ -108,5 +101,5 @@ const styles = StyleSheet.create({
   phases: { gap: spacing.md },
   segment: { flex: 1, height: 14 },
   timeline: { borderRadius: radius.round, flexDirection: 'row', overflow: 'hidden' },
-  title: { color: colors.white, fontFamily: fonts.strong, fontSize: 18, lineHeight: 24 }
+  title: { color: colors.figmaText, fontFamily: fonts.mediumHeading, fontSize: 22, lineHeight: 28 }
 });

@@ -114,6 +114,36 @@ Les données sensibles (cycle, stats) peuvent être masquées
 Les paramètres sont facilement accessibles
 Les préférences sont enregistrées immédiatement
 
+1.11 : Ajouter une photo de profil
+En tant que une runneuse
+Je veux choisir une photo pour mon profil
+Afin de personnaliser mon identité dans Maïa et dans la communauté
+Critères d’acceptation :
+Choisir, remplacer ou retirer une photo depuis le profil, avec aperçu avant enregistrement
+Retrouver la photo après reconnexion et dans les emplacements communautaires autorisés
+Afficher les initiales si aucune photo n’est renseignée et gérer les erreurs de sélection ou de transfert
+Respecter les règles de visibilité du profil et supprimer les médias associés lors de la suppression du compte
+
+1.12 : S’inscrire et se connecter avec Apple ou Google
+En tant que une nouvelle utilisatrice
+Je veux créer un compte ou me connecter avec Apple ou Google
+Afin de accéder plus facilement à Maïa
+Critères d’acceptation :
+Proposer les fournisseurs disponibles sur la plateforme et conserver la connexion par e-mail
+Relier une identité vérifiée au bon compte et éviter les doublons
+Poursuivre les étapes de personnalisation et de consentement requises
+Gérer un refus, une annulation ou une erreur du fournisseur
+
+1.13 : Personnaliser ses préférences de course
+En tant que une nouvelle runneuse
+Je veux indiquer ma fréquence, mes jours, mes durées et mes chronos de référence
+Afin de obtenir un programme réaliste selon mes disponibilités
+Critères d’acceptation :
+Renseigner les jours, la fréquence et la durée souhaitée des séances ainsi que des chronos facultatifs
+Pouvoir modifier ces préférences après l’inscription
+Les préférences renseignées influencent la planification et les recommandations
+Présenter la préparation du programme et sa disponibilité avant l’accès aux séances
+
 2 : Gestion du Cycle et Personnalisation
 2.1 : Gestion du cycle menstruel
 Permettre à l’utilisatrice de saisir, suivre et ajuster ses informations sur son cycle pour personnaliser les entraînements et conseils.
@@ -207,6 +237,34 @@ Le contenu bloqué n’est plus visible
 Une confirmation est affichée après signalement
 Le système garantit la confidentialité du signalement
 
+2.8 : Préciser les caractéristiques de son cycle
+En tant que une utilisatrice
+Je veux renseigner facultativement les caractéristiques de mon cycle et mon contexte
+Afin de affiner les projections et les séances proposées
+Critères d’acceptation :
+Définir les informations utiles parmi régularité, durée des règles, symptômes, situation et contraception, selon les règles produit validées
+Rendre les champs de santé facultatifs, modifiables et soumis aux règles de confidentialité et de consentement
+Adapter les projections lorsque les données disponibles le permettent et indiquer les incertitudes
+Réutiliser la saisie des symptômes existante
+
+2.9 : Tenir un journal quotidien d’humeur
+En tant que une utilisatrice
+Je veux renseigner mon humeur sur une échelle simple
+Afin de observer son évolution au cours de mon cycle
+Critères d’acceptation :
+Choisir une des cinq humeurs sur l’écran Cycle et la modifier pour le jour concerné
+Retrouver les humeurs enregistrées avec les dates dans un historique personnel
+Respecter la confidentialité et permettre de retirer une entrée
+
+2.10 : Renseigner son ressenti avant la course
+En tant que une runneuse
+Je veux indiquer mon état avant ma séance
+Afin de adapter mon entraînement à mon état du moment
+Critères d’acceptation :
+Proposer une saisie facultative avant le démarrage et permettre de la passer
+Utiliser la saisie pour proposer une adaptation explicite que l’utilisatrice peut choisir
+Conserver le ressenti avant séance séparément du ressenti après séance
+
 3 : Communauté
 3.1 : Accéder à l’onglet Communauté
 Permettre à l’utilisatrice d’accéder facilement à un espace d’échange entre runneuses.
@@ -298,6 +356,29 @@ Les publications des personnes suivies apparaissent en priorité
 Une liste des abonnements est accessible
 Une notification peut être envoyée lors d’un nouvel abonné
 
+3.7 : Publier et échanger dans la communauté
+Permettre les échanges directs dans le fil de la communauté.
+En tant que utilisatrice
+Je veux publier un message avec une séance terminée facultative et consulter les commentaires d’une publication
+Afin de partager mes expériences et d’échanger avec les autres runneuses
+
+Critères d’acceptation :
+L’utilisatrice peut créer une publication depuis le fil, avec un texte obligatoire si aucune séance n’est associée
+Une séance associée appartient à l’utilisatrice, est terminée et ne peut être publiée qu’une fois
+Le détail d’une publication affiche les commentaires accessibles et permet de commenter
+L’utilisatrice peut ajouter ou retirer son propre like
+La visibilité privée, les blocages et les actions de modération sont respectés
+
+3.8 : Ajouter des photos à une publication
+En tant que une runneuse
+Je veux ajouter une ou plusieurs photos à mon post ou à ma course partagée
+Afin de illustrer mes expériences
+Critères d’acceptation :
+Sélectionner des images depuis le téléphone et proposer la prise de photo si disponible
+Prévisualiser et retirer les images avant publication, avec ou sans séance associée
+Afficher les images dans le fil et le détail du post selon les droits de visibilité
+Gérer les limites, erreurs de transfert, retrait et modération des médias
+
 4 : Entrainements et Suivi des performances
 4.1 : Voir l’entraînement du jour
 Permettre à l’utilisatrice de consulter facilement sa séance quotidienne.
@@ -388,6 +469,81 @@ Des messages apparaissent avant/après séance
 Le contenu est adapté au contexte (cycle, performance)
 Les messages sont positifs et personnalisés
 Ils ne sont pas intrusifs
+4.10 : Choisir l’intensité de chaque nouvelle séance
+En tant que une runneuse
+Je veux choisir le type et l’intensité de ma prochaine séance même après une première course
+Afin de effectuer plusieurs séances adaptées dans une journée
+Critères d’acceptation :
+Accéder au choix d’intensité et de type avant la première séance comme avant les suivantes
+Enregistrer les choix propres à la séance démarrée et les retrouver dans son historique
+Conserver les données de la séance précédente et distinguer le statut de la recommandation du jour
+Gérer les erreurs et empêcher les démarrages concurrents
+
+4.11 : Choisir de conserver ou d’abandonner une séance
+En tant que une runneuse
+Je veux décider au récapitulatif si je garde la séance ou si je l’abandonne
+Afin de éviter de compter un départ accidentel ou une activité que je ne souhaite pas garder
+Critères d’acceptation :
+Proposer une action explicite pour enregistrer la séance et une action pour l’abandonner avec confirmation
+Une séance abandonnée ne compte ni dans l’historique ni dans les objectifs et ne peut pas être publiée
+Une séance conservée reste accessible, avec le partage et le ressenti facultatifs
+Permettre de redémarrer une séance après abandon et gérer les échecs sans doublon
+
+4.12 : Personnaliser les séances planifiées
+En tant que une runneuse
+Je veux définir le titre, la description, la durée, l’intensité et les objectifs d’une séance planifiée
+Afin de organiser précisément mes entraînements
+Critères d’acceptation :
+Créer ou modifier une séance avec les champs personnalisés utiles
+Retrouver les valeurs dans le calendrier après déplacement et reconnexion
+Conserver l’adaptation au cycle et les contrôles des dates existants
+
+4.13 : Suivre une séance structurée par étapes
+En tant que une runneuse
+Je veux voir les étapes de ma séance et leurs objectifs
+Afin de suivre mon échauffement, mes efforts et ma récupération
+Critères d’acceptation :
+Afficher les étapes prévues et leurs cibles de durée ou distance lorsqu’elles existent
+Indiquer l’étape en cours et les transitions pendant la séance
+Conserver les résultats par étape dans le récapitulatif et l’historique
+
+4.14 : Visualiser le tracé GPS de sa course
+En tant que une runneuse
+Je veux voir ma position et mon trajet pendant et après une course
+Afin de me repérer et retrouver mon parcours
+Critères d’acceptation :
+Afficher la carte pendant la course avec le tracé disponible et une alternative si le GPS est indisponible
+Restituer le tracé dans le détail de la séance en respectant les pauses
+Permettre de choisir si le tracé est inclus dans une publication en respectant sa visibilité
+Définir et respecter la conservation et la suppression du trajet personnel
+
+4.15 : Préparer un objectif de course daté
+En tant que une runneuse
+Je veux définir une course cible, une distance, une date et éventuellement un temps cible
+Afin de suivre une préparation adaptée jusqu’à mon objectif
+Critères d’acceptation :
+Créer, modifier ou retirer un objectif de course et conserver l’objectif hebdomadaire existant
+Voir la progression et les étapes d’un plan adapté à l’objectif et aux disponibilités
+Afficher une estimation seulement lorsque les données nécessaires sont disponibles et expliquer son caractère estimatif
+
+4.16 : Consulter ses progrès et records détaillés
+En tant que une runneuse
+Je veux consulter ma régularité, mes records et l’évolution de mes performances
+Afin de comprendre mes progrès au fil du temps
+Critères d’acceptation :
+Afficher les tendances, records et graphiques à partir des séances réelles disponibles
+Présenter des états adaptés aux nouvelles utilisatrices ou à l’absence de données
+Enrichir le détail des séances avec les métriques et le contexte disponibles, sans inventer des mesures
+
+4.17 : Supprimer une séance de son historique
+En tant que une runneuse
+Je veux retirer une ancienne séance de mon historique
+Afin de garder un suivi fidèle aux activités que je souhaite conserver
+Critères d’acceptation :
+Permettre de supprimer sa propre séance depuis le détail après confirmation
+Expliquer et traiter les conséquences sur les statistiques, objectifs, ressenti et publications associées
+Gérer les erreurs et mettre à jour l’historique et les totaux après succès
+
 5 : Contenu et Education
 5.1 : Informations sur les menstruations
 Fournir à l’utilisatrice des informations claires et pédagogiques sur les menstruations et leur impact sur la pratique sportive.
