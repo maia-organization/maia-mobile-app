@@ -49,7 +49,7 @@ describe('CycleScreen UI', () => {
 
   it('affiche le cycle réel et ouvre la saisie des symptômes', async () => {
     const view = await render(<CycleScreen navigation={navigation} />);
-    expect(await view.findByText('Jour 3')).toBeTruthy();
+    expect(await view.findByLabelText('Jour 3')).toBeTruthy();
     expect(view.getByLabelText('3 janvier 2026, Phase menstruelle, aujourd’hui')).toBeTruthy();
     await fireEvent.press(view.getByRole('button', { name: 'Ajouter des symptômes' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Symptoms');
@@ -58,7 +58,8 @@ describe('CycleScreen UI', () => {
   it('enregistre les modifications du cycle et affiche la confirmation', async () => {
     updateCycle.mockResolvedValue(cycle);
     const view = await render(<CycleScreen navigation={navigation} />);
-    await view.findByText('Modifier le cycle');
+    await view.findByLabelText('Jour 3');
+    await fireEvent.press(view.getByRole('button', { name: 'Modifier le cycle' }));
     await fireEvent.press(view.getByRole('button', { name: 'Mettre à jour mon cycle' }));
     await waitFor(() =>
       expect(updateCycle).toHaveBeenCalledWith({ cycle_length: 28, cycle_start_date: '2026-01-01' })
@@ -73,15 +74,16 @@ describe('CycleScreen UI', () => {
     const view = await render(<CycleScreen navigation={navigation} />);
     await view.findByText('Serveur indisponible');
     await fireEvent.press(view.getByRole('button', { name: 'Réessayer' }));
-    expect(await view.findByText('Jour 3')).toBeTruthy();
+    expect(await view.findByLabelText('Jour 3')).toBeTruthy();
   });
 
   it('conserve les informations de cycle en cas d’erreur de sauvegarde', async () => {
     updateCycle.mockRejectedValueOnce(new Error('Sauvegarde impossible'));
     const view = await render(<CycleScreen navigation={navigation} />);
-    await view.findByText('Modifier le cycle');
+    await view.findByLabelText('Jour 3');
+    await fireEvent.press(view.getByRole('button', { name: 'Modifier le cycle' }));
     await fireEvent.press(view.getByRole('button', { name: 'Mettre à jour mon cycle' }));
     expect(await view.findByText('Sauvegarde impossible')).toBeTruthy();
-    expect(view.getByText('Jour 3')).toBeTruthy();
+    expect(view.getByLabelText('Jour 3')).toBeTruthy();
   });
 });

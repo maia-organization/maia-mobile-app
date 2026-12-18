@@ -133,9 +133,7 @@ export function AuthNavigator() {
         </Stack.Screen>
         <Stack.Screen component={PasswordResetRequestScreen} name="PasswordResetRequest" />
         <Stack.Screen component={PasswordResetScreen} name="PasswordReset" />
-        <Stack.Screen name="MainTabs">
-          {(props) => <MainTabsNavigator {...props} onLogout={handleLogout} />}
-        </Stack.Screen>
+        <Stack.Screen component={MainTabsNavigator} name="MainTabs" />
         <Stack.Screen component={SessionScreen} name="Session" />
         <Stack.Screen component={SessionSummaryScreen} name="SessionSummary" />
         <Stack.Screen component={FeedbackScreen} name="Feedback" />

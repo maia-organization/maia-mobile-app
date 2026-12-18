@@ -298,6 +298,19 @@ Les publications des personnes suivies apparaissent en priorité
 Une liste des abonnements est accessible
 Une notification peut être envoyée lors d’un nouvel abonné
 
+3.7 : Publier et échanger dans la communauté
+Permettre les échanges directs dans le fil de la communauté.
+En tant que utilisatrice
+Je veux publier un message avec une séance terminée facultative et consulter les commentaires d’une publication
+Afin de partager mes expériences et d’échanger avec les autres runneuses
+
+Critères d’acceptation :
+L’utilisatrice peut créer une publication depuis le fil, avec un texte obligatoire si aucune séance n’est associée
+Une séance associée appartient à l’utilisatrice, est terminée et ne peut être publiée qu’une fois
+Le détail d’une publication affiche les commentaires accessibles et permet de commenter
+L’utilisatrice peut ajouter ou retirer son propre like
+La visibilité privée, les blocages et les actions de modération sont respectés
+
 4 : Entrainements et Suivi des performances
 4.1 : Voir l’entraînement du jour
 Permettre à l’utilisatrice de consulter facilement sa séance quotidienne.

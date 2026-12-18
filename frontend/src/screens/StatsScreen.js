@@ -21,6 +21,7 @@ import {
 } from '../services/userApi';
 import { syncWeeklyGoalReminder } from '../services/weeklyGoalReminder';
 import { colors, fonts, radius, spacing, type } from '../theme';
+import { formatPace } from '../utils/sessionFormat';
 
 function formatDistance(value) {
   const distance = Math.round(Number(value || 0) * 10) / 10;
@@ -111,14 +112,11 @@ function WeeklyGoal({ goal, onSave }) {
   return (
     <View style={styles.goalCard}>
       <View style={styles.goalHeading}>
-        <View>
+        <View style={styles.goalHeadingText}>
           <Text style={styles.goalTitle}>Ton objectif de la semaine</Text>
-          <Text style={styles.goalSubtitle}>
-            Une intention souple, à ajuster selon ton énergie.
-          </Text>
         </View>
         {goal && !isEditing ? (
-          <Pressable accessibilityRole="button" onPress={startEditing}>
+          <Pressable accessibilityRole="button" onPress={startEditing} style={styles.editAction}>
             <Text style={styles.goalEdit}>Ajuster</Text>
           </Pressable>
         ) : null}
@@ -193,13 +191,14 @@ function WeeklyGoal({ goal, onSave }) {
   );
 }
 
-export function StatsScreen() {
+export function StatsScreen({ navigation }) {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [sessions, setSessions] = useState([]);
   const [stats, setStats] = useState(null);
   const [weeklyGoal, setWeeklyGoal] = useState(null);
   const [sortDirection, setSortDirection] = useState('desc');
+  const [expandedSession, setExpandedSession] = useState(null);
 
   const loadStats = useCallback(() => {
     let isActive = true;
@@ -236,13 +235,7 @@ export function StatsScreen() {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.screen} showsVerticalScrollIndicator={false}>
-        <View style={styles.heading}>
-          <Text style={styles.eyebrow}>TES PROGRÈS</Text>
-          <Text style={styles.title}>Tes statistiques.</Text>
-          <Text style={styles.subtitle}>
-            Chaque séance compte. Observe ta régularité à ton rythme.
-          </Text>
-        </View>
+        <Text style={styles.title}>Tes progrès</Text>
 
         {isLoading ? (
           <View style={styles.loadingCard}>
@@ -264,20 +257,21 @@ export function StatsScreen() {
 
         {stats ? (
           <>
-            <View style={styles.stats}>
-              <StatCard label="Séances effectuées" value={String(stats.total_sessions)} />
-              <StatCard label="Distance totale" value={formatDistance(stats.total_distance)} />
-              <StatCard
-                label="Distance moyenne par séance"
-                value={formatDistance(stats.average_distance)}
-              />
-            </View>
             <WeeklyGoal goal={weeklyGoal} onSave={setWeeklyGoal} />
-
+            {stats.total_sessions === 0 && navigation ? (
+              <BrandButton onPress={() => navigation.navigate('MainTabs', { screen: 'Home' })}>
+                Lancer ma première séance
+              </BrandButton>
+            ) : null}
+            <Text style={styles.historyTitle}>Tes statistiques</Text>
+            <View style={styles.stats}>
+              <StatCard label="Séances" value={String(stats.total_sessions)} />
+              <StatCard label="Distance totale" value={formatDistance(stats.total_distance)} />
+              <StatCard label="Distance moyenne" value={formatDistance(stats.average_distance)} />
+            </View>
             <View style={styles.history}>
               <View style={styles.historyHeading}>
-                <Text style={styles.historyTitle}>Ton historique</Text>
-                <Text style={styles.historySubtitle}>Chaque sortie nourrit ta régularité.</Text>
+                <Text style={styles.historyTitle}>Tes séances</Text>
               </View>
               <View accessibilityLabel="Trier l'historique par date" style={styles.sortControls}>
                 <Pressable
@@ -306,32 +300,50 @@ export function StatsScreen() {
 
               {sortedSessions.length ? (
                 <View style={styles.sessionList}>
-                  {sortedSessions.map((session) => (
-                    <View
-                      accessibilityLabel={`${formatDate(session.start_time)}, Course à pied, ${formatDuration(session.duration)}, ${session.status === 'completed' ? 'terminée' : 'en cours'}`}
-                      accessible
-                      key={session.id}
-                      style={styles.sessionCard}
-                    >
-                      <View>
-                        <Text style={styles.sessionDate}>{formatDate(session.start_time)}</Text>
-                        <Text style={styles.sessionType}>Course à pied</Text>
+                  {sortedSessions.map((session) => {
+                    const expanded = expandedSession === session.id;
+                    return (
+                      <View key={session.id} style={styles.sessionCard}>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`${formatDate(session.start_time)}, ${formatDuration(session.duration)}, ${session.status === 'completed' ? 'terminée' : 'en cours'}`}
+                          accessibilityState={{ expanded }}
+                          onPress={() => setExpandedSession(expanded ? null : session.id)}
+                          style={styles.sessionRow}
+                        >
+                          <View style={styles.sessionIdentity}>
+                            <Text style={styles.sessionDate}>{formatDate(session.start_time)}</Text>
+                            <Text style={styles.sessionType}>
+                              {session.status === 'completed' ? 'Séance terminée' : 'En cours'}
+                            </Text>
+                          </View>
+                          <View style={styles.sessionDetails}>
+                            <Text style={styles.sessionDuration}>
+                              {formatDistance(session.distance)}
+                            </Text>
+                            <Text style={styles.sessionType}>
+                              {formatDuration(session.duration)} {expanded ? '⌃' : '⌄'}
+                            </Text>
+                          </View>
+                        </Pressable>
+                        {expanded ? (
+                          <View style={styles.sessionExpanded}>
+                            <StatCard label="Distance" value={formatDistance(session.distance)} />
+                            <StatCard label="Durée" value={formatDuration(session.duration)} />
+                            <StatCard
+                              label="Allure moyenne"
+                              value={formatPace(session.average_pace)}
+                            />
+                          </View>
+                        ) : null}
                       </View>
-                      <View style={styles.sessionDetails}>
-                        <Text style={styles.sessionDuration}>
-                          {formatDuration(session.duration)}
-                        </Text>
-                        <Text style={styles.sessionStatus}>
-                          {session.status === 'completed' ? '✓ Terminée' : 'En cours'}
-                        </Text>
-                      </View>
-                    </View>
-                  ))}
+                    );
+                  })}
                 </View>
               ) : (
                 <View style={styles.emptyHistory}>
                   <Text style={styles.emptyHistoryText}>
-                    Tes prochaines séances apparaîtront ici, à ton rythme.
+                    Tes séances apparaîtront ici après ta première sortie.
                   </Text>
                 </View>
               )}
@@ -346,11 +358,8 @@ export function StatsScreen() {
 const styles = StyleSheet.create({
   safeArea: { backgroundColor: colors.ink, flex: 1 },
   screen: { flexGrow: 1, gap: spacing.xl, padding: spacing.xl },
-  heading: { gap: spacing.md },
-  eyebrow: { ...type.eyebrow, color: colors.figmaYellow },
   title: { ...type.title, color: colors.figmaText },
-  subtitle: { ...type.figmaBody, color: colors.figmaText },
-  stats: { gap: spacing.md },
+  stats: { flexDirection: 'row', gap: spacing.sm },
   goalCard: {
     backgroundColor: colors.surface,
     borderRadius: radius.md,
@@ -361,15 +370,10 @@ const styles = StyleSheet.create({
   },
   goalHeading: { flexDirection: 'row', gap: spacing.md, justifyContent: 'space-between' },
   goalTitle: { ...type.subtitle, color: colors.white },
-  goalSubtitle: {
-    color: colors.cream,
-    fontFamily: fonts.body,
-    fontSize: 14,
-    lineHeight: 20,
-    maxWidth: 230
-  },
+  goalHeadingText: { flex: 1 },
+  editAction: { minHeight: 44, justifyContent: 'center' },
   goalEdit: { color: colors.honey, fontFamily: fonts.strong, fontSize: 14 },
-  goalValue: { color: colors.white, fontFamily: fonts.heading, fontSize: 27 },
+  goalValue: { color: colors.figmaYellow, fontFamily: fonts.mediumHeading, fontSize: 34 },
   progressTrack: {
     backgroundColor: colors.ink,
     borderRadius: radius.sm,
@@ -384,10 +388,11 @@ const styles = StyleSheet.create({
   goalTypes: { flexDirection: 'row', gap: spacing.sm },
   goalType: {
     borderColor: colors.cream,
-    borderRadius: radius.sm,
+    borderRadius: radius.round,
     borderWidth: 1,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm
+    minHeight: 44,
+    justifyContent: 'center'
   },
   goalTypeActive: { backgroundColor: colors.honey, borderColor: colors.honey },
   goalTypeText: { color: colors.cream, fontFamily: fonts.strong },
@@ -415,32 +420,44 @@ const styles = StyleSheet.create({
   history: { gap: spacing.md },
   historyHeading: { gap: spacing.xs },
   historyTitle: { ...type.subtitle, color: colors.white },
-  historySubtitle: { color: colors.cream, fontFamily: fonts.body, fontSize: 15, lineHeight: 21 },
   sortControls: { flexDirection: 'row', gap: spacing.sm },
   sortButton: {
     borderColor: colors.cream,
-    borderRadius: radius.sm,
+    borderRadius: radius.round,
     borderWidth: 1,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm
+    minHeight: 44,
+    justifyContent: 'center'
   },
-  sortButtonActive: { backgroundColor: colors.rose, borderColor: colors.rose },
+  sortButtonActive: { backgroundColor: colors.figmaYellow, borderColor: colors.figmaYellow },
   sortText: { color: colors.cream, fontFamily: fonts.strong, fontSize: 14 },
-  sortTextActive: { color: colors.white },
+  sortTextActive: { color: colors.ink },
   sessionList: { gap: spacing.sm },
   sessionCard: {
-    alignItems: 'center',
     backgroundColor: colors.surface,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
+    padding: spacing.md
+  },
+  sessionRow: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    padding: spacing.lg
+    gap: spacing.sm,
+    minHeight: 44
+  },
+  sessionIdentity: { flex: 1, gap: spacing.xs },
+  sessionExpanded: {
+    flexDirection: 'row',
+    borderTopWidth: 1,
+    borderColor: colors.figmaBorder,
+    marginTop: spacing.md,
+    paddingTop: spacing.md,
+    gap: spacing.xs
   },
   sessionDate: { color: colors.white, fontFamily: fonts.strong, fontSize: 16, lineHeight: 22 },
   sessionType: { color: colors.cream, fontFamily: fonts.body, fontSize: 14, lineHeight: 20 },
   sessionDetails: { alignItems: 'flex-end', gap: spacing.xs },
   sessionDuration: { color: colors.honey, fontFamily: fonts.strong, fontSize: 15 },
-  sessionStatus: { color: colors.rose, fontFamily: fonts.strong, fontSize: 13 },
   emptyHistory: {
     borderColor: colors.cream,
     borderRadius: radius.sm,
@@ -448,21 +465,14 @@ const styles = StyleSheet.create({
     padding: spacing.lg
   },
   emptyHistoryText: { color: colors.cream, fontFamily: fonts.body, fontSize: 15, lineHeight: 21 },
-  statCard: {
-    backgroundColor: colors.surface,
-    borderColor: colors.figmaBorder,
-    borderWidth: 1,
-    borderRadius: radius.md,
-    gap: spacing.xs,
-    padding: spacing.lg
-  },
+  statCard: { flex: 1, gap: spacing.xs },
   statValue: {
     color: colors.figmaYellow,
     fontFamily: fonts.mediumHeading,
-    fontSize: 35,
-    lineHeight: 42
+    fontSize: 22,
+    lineHeight: 28
   },
-  statLabel: { ...type.figmaBody, color: colors.figmaText },
+  statLabel: { ...type.figmaBody, color: colors.muted, fontSize: 12, lineHeight: 17 },
   loadingCard: {
     alignItems: 'center',
     backgroundColor: colors.surface,

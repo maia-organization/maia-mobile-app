@@ -964,3 +964,11 @@ J'ai lancé la deuxième passe sur la branche de migration et synchronisé le Pr
 J'ai validé les parcours sur l'émulateur Android Pixel 7 avec l'API et la base isolées. J'ai utilisé un second Metro sur le port 8082 pour éviter de remplacer la configuration LAN du téléphone. J'ai vérifié la sélection des six onglets, le geste latéral, l'accès au profil d'un compte neuf, l'enregistrement de sa confidentialité, la persistance des informations personnelles et les retours après sauvegarde. Les vérifications unitaires et UI, le lint et l'export Android ont également réussi. Les prochaines adaptations sont suivies dans `docs/ui-migration/progress.md`.
 
 J’ai également corrigé le traitement du HTTP 204 lors de la suppression d’une séance planifiée et vérifié la persistance sur l’API de test ainsi que les erreurs 400/404. L’inscription complète a réussi sur Android avec les transitions et champs revus.
+
+### 18 décembre 2026 — Deuxième passe UI, lots 3 à 8 (`TECH-DESIGN-002`, `US-COMMUNITY-004`)
+
+J'ai recentré l'accueil sur la séance du jour, repris les écrans de course, pause, récapitulatif, partage et ressenti, et conservé les actions de suivi GPS. J'ai refait l'anneau du cycle avec les phases réelles, mutualisé le calendrier avec le planning mois/semaine/jour et mis l'objectif hebdomadaire au premier plan des progrès. L'utilisateur a confirmé que les séances planifiées restent générées selon le type.
+
+J'ai simplifié le fil de la communauté et créé l'Issue #147 pour permettre les messages avec séance facultative, les commentaires lisibles et le retrait des likes. J'ai fait évoluer le contrat API et la base avec la migration `0013_community_text_posts`, conservé l'unicité des séances associées et contrôlé la visibilité et les blocages.
+
+J'ai rejoué sur Android avec `maia_e2e` le parcours de séance, la création, le déplacement et la suppression d'une séance du planning, ainsi que la publication privée, le détail, le commentaire et les likes. Les 99 tests frontend, les 150 tests backend, le scénario PostgreSQL, le lint, le format et l'export Android ont réussi. L'iOS et le lien de réinitialisation dans un build natif restent à valider.

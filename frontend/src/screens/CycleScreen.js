@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -8,11 +8,12 @@ import { CycleCalendar, CycleRing } from '../components/CycleOverview';
 import { CycleSettingsForm } from '../components/CycleSettingsForm';
 import { CycleTimeline } from '../components/CycleTimeline';
 import { getCycleView, updateCycle } from '../services/userApi';
-import { colors, fonts, spacing, type } from '../theme';
+import { colors, spacing, type } from '../theme';
 import { isNumberInRange, isValidIsoDate } from '../utils/validation';
 
 export function CycleScreen({ navigation }) {
   const [cycle, setCycle] = useState(null);
+  const [showSettings, setShowSettings] = useState(false);
   const [cycleStartDate, setCycleStartDate] = useState('');
   const [cycleLength, setCycleLength] = useState('28');
   const [error, setError] = useState('');
@@ -118,46 +119,50 @@ export function CycleScreen({ navigation }) {
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
-          <Text style={styles.title}>Mon cycle</Text>
-          <Text style={styles.subtitle}>
-            Tes informations permettent à Maïa de mieux ajuster tes conseils et tes runs.
-          </Text>
+          <Text style={styles.title}>Ton cycle</Text>
+          <Pressable
+            accessibilityLabel="Modifier le cycle"
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showSettings }}
+            onPress={() => setShowSettings((value) => !value)}
+            style={styles.settings}
+          >
+            <Text style={styles.settingsIcon}>⚙︎</Text>
+          </Pressable>
         </View>
 
+        {showSettings ? (
+          <CycleSettingsForm
+            cycleLength={cycleLength}
+            cycleStartDate={cycleStartDate}
+            error={error}
+            isSaving={isSaving}
+            onCycleLengthChange={updateField(setCycleLength)}
+            onCycleStartDateChange={updateField(setCycleStartDate)}
+            onSave={handleSave}
+            onSecondaryAction={() => navigation.navigate('Profile')}
+            primaryLabel="Mettre à jour mon cycle"
+            savingLabel="Mise à jour…"
+            secondaryLabel="Retour au profil"
+            showValidation={showValidation}
+            success={success}
+            title="Modifier le cycle"
+            variant="figma"
+          />
+        ) : null}
         {cycle ? (
           <>
-            <View style={styles.symptomsCard}>
-              <Text style={styles.sectionTitle}>Comment te sens-tu ?</Text>
-              <BrandButton onPress={() => navigation.navigate('Symptoms')} variant="figmaPrimary">
-                Ajouter des symptômes
-              </BrandButton>
-            </View>
             <CycleRing cycle={cycle} />
+            <BrandButton onPress={() => navigation.navigate('Symptoms')} variant="figmaPrimary">
+              Ajouter des symptômes
+            </BrandButton>
+            <CycleCalendar cycle={cycle} />
             <CycleTimeline
               currentPhase={cycle.current_phase}
               projections={cycle.phase_projections}
             />
-            <CycleCalendar cycle={cycle} />
           </>
         ) : null}
-
-        <CycleSettingsForm
-          cycleLength={cycleLength}
-          cycleStartDate={cycleStartDate}
-          error={error}
-          isSaving={isSaving}
-          onCycleLengthChange={updateField(setCycleLength)}
-          onCycleStartDateChange={updateField(setCycleStartDate)}
-          onSave={handleSave}
-          onSecondaryAction={() => navigation.navigate('Profile')}
-          primaryLabel="Mettre à jour mon cycle"
-          savingLabel="Mise à jour…"
-          secondaryLabel="Retour au profil"
-          showValidation={showValidation}
-          success={success}
-          title="Modifier le cycle"
-          variant="figma"
-        />
       </ScrollView>
     </SafeAreaView>
   );
@@ -166,24 +171,19 @@ export function CycleScreen({ navigation }) {
 const styles = StyleSheet.create({
   errorScreen: { flex: 1, gap: spacing.lg, justifyContent: 'center', padding: spacing.xl },
   error: { ...type.figmaBody, color: colors.roseLight, textAlign: 'center' },
-  header: { gap: spacing.sm },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   loading: { alignItems: 'center', flex: 1, justifyContent: 'center' },
-  symptomsCard: {
-    backgroundColor: colors.surface,
-    borderColor: colors.figmaBorder,
-    borderRadius: 16,
+  settings: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 22,
     borderWidth: 1,
-    gap: spacing.sm,
-    padding: spacing.lg
+    borderColor: colors.figmaBorder
   },
-  sectionTitle: {
-    color: colors.figmaText,
-    fontFamily: fonts.mediumHeading,
-    fontSize: 20,
-    lineHeight: 26
-  },
+  settingsIcon: { color: colors.figmaYellow, fontSize: 24 },
   safeArea: { backgroundColor: colors.ink, flex: 1 },
   screen: { gap: spacing.xxl, padding: spacing.xl },
-  subtitle: { ...type.figmaBody, color: colors.figmaText },
   title: { ...type.figmaTitle, color: colors.figmaText }
 });

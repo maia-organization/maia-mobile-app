@@ -21,20 +21,31 @@ describe('PlanningScreen UI', () => {
     getPlanning.mockImplementation(async (week_start) => ({ week_start, sessions: [] }));
   });
 
+  it('charge les semaines du mois puis permet la vue jour', async () => {
+    const view = await render(<PlanningScreen />);
+    await view.findByRole('button', { name: '+ Ajouter une séance' });
+    expect(getPlanning.mock.calls.length).toBeGreaterThanOrEqual(4);
+    await fireEvent.press(view.getByRole('radio', { name: 'Jour' }));
+    await view.findByRole('button', { name: '+ Ajouter une séance' });
+    expect(view.getByRole('radio', { name: 'Jour', selected: true })).toBeTruthy();
+  });
+
   it('planifie une séance du type sélectionné la semaine suivante', async () => {
     createPlannedWorkout.mockResolvedValueOnce({});
     const view = await render(<PlanningScreen />);
-    await waitFor(() => expect(getPlanning).toHaveBeenCalledTimes(1));
+    await view.findByRole('button', { name: '+ Ajouter une séance' });
+    await fireEvent.press(view.getByRole('radio', { name: 'Semaine' }));
+    await view.findByRole('button', { name: '+ Ajouter une séance' });
     await fireEvent.press(view.getByRole('button', { name: 'Semaine suivante' }));
-    await waitFor(() => expect(getPlanning).toHaveBeenCalledTimes(2));
+    await view.findByRole('button', { name: '+ Ajouter une séance' });
+    const targetDate = getPlanning.mock.calls.at(-1)[0];
+    await fireEvent.press(view.getByRole('button', { name: '+ Ajouter une séance' }));
     await fireEvent.press(view.getByRole('radio', { name: 'Douce' }));
     expect(view.getByRole('radio', { name: 'Douce', selected: true })).toBeTruthy();
-    await fireEvent.press(
-      view.getAllByRole('button', { name: '+ Ajouter une séance', disabled: false })[0]
-    );
+    await fireEvent.press(view.getByRole('button', { name: 'Planifier la séance' }));
     await waitFor(() =>
       expect(createPlannedWorkout).toHaveBeenCalledWith({
-        planned_date: getPlanning.mock.calls[1][0],
+        planned_date: targetDate,
         type: 'gentle'
       })
     );
@@ -44,10 +55,8 @@ describe('PlanningScreen UI', () => {
     createPlannedWorkout.mockRejectedValueOnce(new Error('Serveur indisponible'));
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     const view = await render(<PlanningScreen />);
-    await waitFor(() => expect(getPlanning).toHaveBeenCalledTimes(1));
-    await fireEvent.press(
-      view.getAllByRole('button', { name: '+ Ajouter une séance', disabled: false })[0]
-    );
+    await fireEvent.press(await view.findByRole('button', { name: '+ Ajouter une séance' }));
+    await fireEvent.press(view.getByRole('button', { name: 'Planifier la séance' }));
     await waitFor(() =>
       expect(alert).toHaveBeenCalledWith(
         'Impossible de planifier la séance',
@@ -63,7 +72,7 @@ describe('PlanningScreen UI', () => {
       sessions: [
         {
           id: 'planned-1',
-          date: week_start,
+          date: new Date().toISOString().slice(0, 10),
           title: 'Séance douce',
           duration: 20,
           intensity: 'low',
@@ -80,7 +89,7 @@ describe('PlanningScreen UI', () => {
     await act(async () => confirm.onPress());
     await waitFor(() => expect(view.queryByLabelText('Modifier Séance douce')).toBeNull());
     expect(deletePlannedWorkout).toHaveBeenCalledWith('planned-1');
-    expect(getPlanning).toHaveBeenCalledTimes(2);
+    expect(getPlanning.mock.calls.length).toBeGreaterThan(5);
     alert.mockRestore();
   });
 
@@ -90,7 +99,7 @@ describe('PlanningScreen UI', () => {
       sessions: [
         {
           id: 'planned-1',
-          date: week_start,
+          date: new Date().toISOString().slice(0, 10),
           title: 'Séance douce',
           duration: 20,
           intensity: 'low',

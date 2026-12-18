@@ -74,6 +74,14 @@ export function likeCommunityPost(postId) {
   return requestUser(`/community/posts/${postId}/likes`, { method: 'POST' });
 }
 
+export function unlikeCommunityPost(postId) {
+  return requestUser(`/community/posts/${postId}/likes`, { method: 'DELETE' });
+}
+
+export function getCommunityComments(postId) {
+  return requestUser(`/community/posts/${postId}/comments`);
+}
+
 export function commentCommunityPost(postId, message) {
   return requestUser(`/community/posts/${postId}/comments`, {
     body: JSON.stringify({ message }),

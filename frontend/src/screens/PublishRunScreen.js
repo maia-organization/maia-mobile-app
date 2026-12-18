@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandButton } from '../components/BrandButton';
 import { SessionMetric } from '../components/SessionMetric';
 import { createCommunityPost } from '../services/userApi';
-import { colors, spacing, type } from '../theme';
+import { colors, fonts, spacing, type } from '../theme';
 import { describePace, formatDistance, formatDuration, formatPace } from '../utils/sessionFormat';
 
 export function PublishRunScreen({ navigation, route }) {
@@ -31,18 +32,27 @@ export function PublishRunScreen({ navigation, route }) {
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>Partager ma course</Text>
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Une belle sortie à célébrer.</Text>
-          <View style={styles.metrics}>
-            <SessionMetric label="Distance" value={formatDistance(session.distance)} />
-            <SessionMetric label="Durée" value={formatDuration(session.duration)} />
+        <LinearGradient colors={['#302522', colors.surface, colors.ink]} style={styles.card}>
+          <View style={styles.cardHeading}>
+            <View style={styles.dot} />
+            <Text style={styles.cardTitle}>Séance terminée</Text>
           </View>
-          <SessionMetric
-            label="Allure moyenne"
-            value={formatPace(session.average_pace)}
-            spokenValue={describePace(session.average_pace)}
-          />
-        </View>
+          <Text
+            accessibilityLabel={`Distance ${formatDistance(session.distance)}`}
+            style={styles.distance}
+          >
+            {session.distance.toFixed(2)} <Text style={styles.distanceUnit}>km</Text>
+          </Text>
+          <Text style={styles.distanceLabel}>Distance</Text>
+          <View style={styles.metrics}>
+            <SessionMetric label="Durée" value={formatDuration(session.duration)} />
+            <SessionMetric
+              label="Allure moyenne"
+              value={formatPace(session.average_pace)}
+              spokenValue={describePace(session.average_pace)}
+            />
+          </View>
+        </LinearGradient>
         <Text style={styles.label}>Ton ressenti</Text>
         <TextInput
           accessibilityLabel="Mon ressenti"
@@ -88,19 +98,39 @@ export function PublishRunScreen({ navigation, route }) {
 }
 const styles = StyleSheet.create({
   safeArea: { backgroundColor: colors.ink, flex: 1 },
-  screen: { gap: spacing.lg, padding: spacing.xl },
+  screen: { flexGrow: 1, gap: spacing.lg, padding: spacing.xl },
   title: { ...type.figmaTitle, color: colors.figmaText },
   card: {
     backgroundColor: colors.surface,
     borderRadius: 24,
     borderWidth: 1,
-    borderTopColor: colors.figmaYellow,
     borderColor: colors.figmaBorder,
     padding: spacing.xl,
-    gap: spacing.md
+    gap: spacing.xs
   },
-  cardTitle: { ...type.figmaTitle, color: colors.figmaText, fontSize: 24, lineHeight: 30 },
-  metrics: { flexDirection: 'row', gap: spacing.md },
+  cardHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing.md
+  },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.rose },
+  cardTitle: { ...type.body, fontFamily: fonts.strong, color: colors.roseLight },
+  distance: {
+    color: colors.figmaYellow,
+    fontFamily: fonts.mediumHeading,
+    fontSize: 50,
+    lineHeight: 60
+  },
+  distanceUnit: { fontSize: 24, lineHeight: 30 },
+  distanceLabel: { ...type.body, color: colors.muted },
+  metrics: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    marginTop: spacing.md,
+    borderTopColor: colors.figmaBorder,
+    borderTopWidth: 1
+  },
   label: { ...type.figmaBody, color: colors.figmaText },
   input: {
     backgroundColor: colors.surface,
@@ -109,7 +139,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     color: colors.white,
     ...type.figmaBody,
-    minHeight: 120,
+    minHeight: 100,
     padding: spacing.md,
     textAlignVertical: 'top'
   },

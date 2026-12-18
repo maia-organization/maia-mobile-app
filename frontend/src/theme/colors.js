@@ -24,8 +24,8 @@ export const colors = {
 };
 
 export const cyclePhaseColors = {
-  follicular: colors.honey,
-  luteal: colors.roseLight,
+  follicular: colors.rose40,
+  luteal: colors.muted,
   menstrual: colors.rose,
-  ovulatory: colors.success
+  ovulatory: colors.figmaYellow
 };

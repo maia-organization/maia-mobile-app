@@ -246,10 +246,10 @@ Pendant l'implémentation, privilégier les tests ciblés. Exécuter une validat
 - les vérifications effectuées ;
 - les risques ou travaux restant éventuellement à réaliser.
 
-## Migration de l’interface Figma vers Expo
+## Migration de l’interface Figma vers Expo — workflow allégé
 
-- La préparation est validée. Reprendre par `docs/ui-migration/progress.md` et suivre la skill `maia-figma-expo`, par parcours utilisateur.
-- Utiliser Figma pour le rendu et le code Maïa pour le comportement. Préserver les actions, validations, états, routes, liens profonds, permissions et données réelles. Toute fonction absente de Figma reste accessible jusqu’à décision produit. Demander l'avis de l'utilisateur avant de s'écarter d'une maquette jugée peu conventionnelle ou problématique pour l'ergonomie, ou de modifier un parcours fonctionnel.
-- Limiter les changements à la présentation frontend et aux composants, assets, dépendances et tests nécessaires. Préserver le backend, les contrats API, les schémas, les règles métier, les services, les hooks métier et le stockage. Conserver React Navigation, JavaScript et `StyleSheet`. Mutualiser les valeurs de design dans le thème et les composants partagés.
-- Utiliser les références locales en priorité et le MCP Figma officiel en lecture pour les informations manquantes ou modifiées, dans les pages `UI` et `Guide Line` hors archive. Cibler les nodes utiles et réutiliser les données déjà obtenues.
-- Effectuer les tests ciblés et les contrôles visuels sur mobile pendant l'implémentation. Regrouper lint, bundle, captures et Maestro de fin de parcours sur l'environnement isolé, selon `docs/ui-migration/visual-validation.md`. La mesure des écarts de pixels est facultative. Mettre à jour uniquement les lignes et décisions utiles de `progress.md`.
+- Lire `docs/ui-migration/progress.md` puis `second-pass-plan.md`. Suivre la skill locale `maia-figma-expo`, travailler par lot et limiter les lectures et sorties d’outils au nécessaire. Références locales en priorité.
+- Préserver les parcours, données, validations, permissions et routes. Conserver React Navigation, JavaScript et `StyleSheet`. Réutiliser les composants et le thème. Ajustements visuels libres, décision utilisateur uniquement pour les ambiguïtés métier importantes. Les évolutions de contrat nécessaires suivent les règles backend.
+- Pour cette migration, les règles frontend sont assouplies : tests ciblés si comportement modifié, aperçu mobile rapide si accessible. Grouper la validation globale en fin de passe selon `docs/ui-migration/visual-validation.md`. Les règles d’isolation des données restent applicables.
+- Suivi GitHub groupé sur la branche et PR #144 existantes (`TECH-DESIGN-002`, #143 In Progress). Pas de recherche ou synchronisation répétée par lot visuel. Grouper commits, push, journal et revue. Le workflow habituel s’applique aux nouveaux besoins métier nécessitant une Issue.
+- Actualiser brièvement `progress.md` et avancer. Ne consulter l’historique qu’en cas de besoin concret.

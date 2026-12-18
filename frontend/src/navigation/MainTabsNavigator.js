@@ -156,10 +156,10 @@ function SwipeableTabScreen({ children, navigation, route }) {
   );
 }
 
-function HomeTab({ onLogout, ...props }) {
+function HomeTab(props) {
   return (
     <SwipeableTabScreen {...props}>
-      <HomeScreen {...props} onLogout={onLogout} />
+      <HomeScreen {...props} />
     </SwipeableTabScreen>
   );
 }
@@ -204,7 +204,7 @@ function ProfileTab(props) {
   );
 }
 
-export function MainTabsNavigator({ onLogout }) {
+export function MainTabsNavigator() {
   const reduceMotion = useReducedMotion();
 
   return (
@@ -216,9 +216,7 @@ export function MainTabsNavigator({ onLogout }) {
       }}
       tabBar={(props) => <BottomNavigation {...props} />}
     >
-      <Tab.Screen name="Home" options={{ tabBarLabel: 'Accueil' }}>
-        {(props) => <HomeTab {...props} onLogout={onLogout} />}
-      </Tab.Screen>
+      <Tab.Screen component={HomeTab} name="Home" options={{ tabBarLabel: 'Accueil' }} />
       <Tab.Screen component={CycleTab} name="Cycle" options={{ tabBarLabel: 'Cycle' }} />
       <Tab.Screen
         component={CommunityTab}

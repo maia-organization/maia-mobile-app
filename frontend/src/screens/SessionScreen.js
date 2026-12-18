@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as Location from 'expo-location';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -159,13 +160,13 @@ export function SessionScreen({ navigation, route }) {
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.screen}>
-        <View style={styles.distanceCard}>
+        <LinearGradient colors={[colors.figmaYellow, '#D8CE8F']} style={styles.distanceCard}>
           <Text style={styles.eyebrow}>{isPaused ? 'SÉANCE EN PAUSE' : 'SÉANCE EN COURS'}</Text>
           <Text accessibilityLabel={`Distance ${formatDistance(distance)}`} style={styles.distance}>
             {distance.toFixed(2)} <Text style={styles.distanceUnit}>km</Text>
           </Text>
           <Text style={styles.distanceLabel}>Distance</Text>
-        </View>
+        </LinearGradient>
         <View style={styles.content}>
           <View style={styles.metrics}>
             <SessionMetric
@@ -178,16 +179,27 @@ export function SessionScreen({ navigation, route }) {
           <Text accessibilityLiveRegion="polite" style={styles.locationStatus}>
             {locationStatus}
           </Text>
-          <Text style={styles.title}>Cours à ton rythme.</Text>
-          <Text style={styles.subtitle}>
-            Écoute ton corps. Tes données sont enregistrées quand tu termines.
-          </Text>
         </View>
         <View style={styles.actions}>
-          <BrandButton disabled={isStopping} onPress={handlePause} variant="figmaPrimary">
-            {isPaused ? 'Reprendre' : 'Mettre en pause'}
-          </BrandButton>
-          <BrandButton disabled={isStopping} onPress={() => void handleStop()} variant="ghost">
+          <Pressable
+            accessibilityLabel={isPaused ? 'Reprendre' : 'Mettre en pause'}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: isStopping }}
+            disabled={isStopping}
+            onPress={handlePause}
+            style={({ pressed }) => [
+              styles.playControl,
+              (pressed || isStopping) && styles.controlPressed
+            ]}
+          >
+            <Text style={styles.playIcon}>{isPaused ? '▶' : 'Ⅱ'}</Text>
+          </Pressable>
+          <Text style={styles.controlLabel}>{isPaused ? 'Reprendre' : 'Mettre en pause'}</Text>
+          <BrandButton
+            disabled={isStopping}
+            onPress={() => void handleStop()}
+            variant={isPaused ? 'figmaPrimary' : 'ghost'}
+          >
             {isStopping ? 'Enregistrement…' : 'Arrêter la séance'}
           </BrandButton>
         </View>
@@ -198,7 +210,7 @@ export function SessionScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   safeArea: { backgroundColor: colors.ink, flex: 1 },
-  screen: { flexGrow: 1, gap: spacing.xl },
+  screen: { flexGrow: 1, gap: spacing.xxl },
   eyebrow: { ...type.eyebrow, color: colors.ink },
   distanceCard: {
     backgroundColor: colors.figmaYellow,
@@ -206,7 +218,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 40,
     alignItems: 'center',
     paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.xxl,
+    paddingVertical: 54,
     gap: spacing.sm
   },
   distance: {
@@ -218,13 +230,34 @@ const styles = StyleSheet.create({
   },
   distanceLabel: { ...type.figmaBody, color: colors.ink },
   distanceUnit: { fontSize: 32, lineHeight: 40 },
-  metrics: { flexDirection: 'row', gap: spacing.md },
+  metrics: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    borderBottomWidth: 1,
+    borderColor: colors.figmaBorder,
+    paddingBottom: spacing.lg
+  },
   content: {
     gap: spacing.md,
     paddingHorizontal: spacing.xl
   },
   actions: { gap: spacing.md, marginTop: 'auto', padding: spacing.xl },
-  locationStatus: { ...type.figmaBody, color: colors.muted, marginBottom: spacing.xl },
-  title: { ...type.figmaTitle, color: colors.figmaText },
-  subtitle: { ...type.figmaBody, color: colors.figmaText }
+  locationStatus: { ...type.figmaBody, color: colors.muted },
+  playControl: {
+    alignSelf: 'center',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.figmaYellow,
+    borderRadius: 44,
+    width: 88,
+    height: 88
+  },
+  playIcon: { color: colors.ink, fontSize: 36, fontWeight: '700' },
+  controlLabel: {
+    ...type.body,
+    color: colors.figmaText,
+    textAlign: 'center',
+    marginBottom: spacing.md
+  },
+  controlPressed: { opacity: 0.6 }
 });
