@@ -2,10 +2,11 @@ import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { BackButton } from '../components/BackButton';
 import { BrandButton } from '../components/BrandButton';
 import { followUser, getFollows, getMessageMembers, unfollowUser } from '../services/userApi';
 import { colors, radius, spacing, type } from '../theme';
-export function FollowsScreen() {
+export function FollowsScreen({ navigation }) {
   const [members, setMembers] = useState([]);
   const [following, setFollowing] = useState([]);
   const [error, setError] = useState('');
@@ -36,6 +37,7 @@ export function FollowsScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.screen}>
+        <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.eyebrow}>COMMUNAUTÉ</Text>
         <Text style={styles.title}>Mes abonnements.</Text>
         <Text style={styles.subtitle}>

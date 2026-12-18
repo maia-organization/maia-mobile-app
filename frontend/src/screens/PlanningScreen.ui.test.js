@@ -1,8 +1,8 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
 import { PlanningScreen } from './PlanningScreen';
-import { createPlannedWorkout, getPlanning } from '../services/userApi';
+import { createPlannedWorkout, deletePlannedWorkout, getPlanning } from '../services/userApi';
 
 jest.mock('../services/userApi', () => ({
   createPlannedWorkout: jest.fn(),
@@ -54,6 +54,60 @@ describe('PlanningScreen UI', () => {
         'Serveur indisponible'
       )
     );
+    alert.mockRestore();
+  });
+
+  it('retire la séance après confirmation et rafraîchit la semaine', async () => {
+    getPlanning.mockImplementationOnce(async (week_start) => ({
+      week_start,
+      sessions: [
+        {
+          id: 'planned-1',
+          date: week_start,
+          title: 'Séance douce',
+          duration: 20,
+          intensity: 'low',
+          phase: 'follicular'
+        }
+      ]
+    }));
+    deletePlannedWorkout.mockResolvedValueOnce(undefined);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const view = await render(<PlanningScreen />);
+    await fireEvent.press(await view.findByLabelText('Modifier Séance douce'));
+    const confirm = alert.mock.lastCall[2].find(({ text }) => text === 'Retirer');
+    expect(deletePlannedWorkout).not.toHaveBeenCalled();
+    await act(async () => confirm.onPress());
+    await waitFor(() => expect(view.queryByLabelText('Modifier Séance douce')).toBeNull());
+    expect(deletePlannedWorkout).toHaveBeenCalledWith('planned-1');
+    expect(getPlanning).toHaveBeenCalledTimes(2);
+    alert.mockRestore();
+  });
+
+  it('conserve la séance si sa suppression échoue', async () => {
+    getPlanning.mockImplementationOnce(async (week_start) => ({
+      week_start,
+      sessions: [
+        {
+          id: 'planned-1',
+          date: week_start,
+          title: 'Séance douce',
+          duration: 20,
+          intensity: 'low',
+          phase: 'follicular'
+        }
+      ]
+    }));
+    deletePlannedWorkout.mockRejectedValueOnce(new Error('Serveur indisponible'));
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const view = await render(<PlanningScreen />);
+    await fireEvent.press(await view.findByLabelText('Modifier Séance douce'));
+    const confirm = alert.mock.lastCall[2].find(({ text }) => text === 'Retirer');
+    await act(async () => confirm.onPress());
+    await waitFor(() =>
+      expect(alert).toHaveBeenCalledWith('Impossible de retirer la séance', 'Serveur indisponible')
+    );
+    expect(view.getByLabelText('Modifier Séance douce')).toBeTruthy();
     alert.mockRestore();
   });
 });

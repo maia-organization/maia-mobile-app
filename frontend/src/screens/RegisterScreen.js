@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { BackButton } from '../components/BackButton';
 import { BrandButton } from '../components/BrandButton';
 import { PasswordRequirements } from '../components/PasswordRequirements';
 import { TextField } from '../components/TextField';
@@ -91,7 +92,8 @@ export function RegisterScreen({ navigation, onAuthenticated }) {
 
   const goBack = () => {
     setError('');
-    setStep((currentStep) => Math.max(currentStep - 1, 0));
+    if (step === 0) navigation.goBack();
+    else setStep((currentStep) => currentStep - 1);
   };
 
   const handleSubmit = async () => {
@@ -138,20 +140,32 @@ export function RegisterScreen({ navigation, onAuthenticated }) {
     <AuthScreenLayout
       background={require('../../assets/figma/password-reset-background.jpg')}
       footer={
-        <BrandButton onPress={() => navigation.navigate('Login')} variant="ghost">
-          Déjà un compte ? Connecte-toi
-        </BrandButton>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Déjà un compte ? Connecte-toi"
+          onPress={() => navigation.navigate('Login')}
+          style={styles.loginLink}
+        >
+          <Text style={styles.loginText}>
+            Déjà un compte ? <Text style={styles.loginAccent}>Connecte-toi</Text>
+          </Text>
+        </Pressable>
       }
+      step={step}
       subtitle={steps[step].subtitle}
       title={steps[step].title}
       topAccessory={
-        <View accessibilityLabel={`Étape ${step + 1} sur ${steps.length}`} style={styles.stepper}>
-          {steps.map((item, index) => (
-            <View
-              key={item.title}
-              style={[styles.stepDot, index <= step && styles.stepDotActive]}
-            />
-          ))}
+        <View style={styles.topBar}>
+          <BackButton onPress={goBack} disabled={isSubmitting} />
+          <View accessibilityLabel={`Étape ${step + 1} sur ${steps.length}`} style={styles.stepper}>
+            {steps.map((item, index) => (
+              <View
+                key={item.title}
+                style={[styles.stepDot, index <= step && styles.stepDotActive]}
+              />
+            ))}
+          </View>
+          <View style={styles.stepperBalance} />
         </View>
       }
     >
@@ -301,26 +315,13 @@ export function RegisterScreen({ navigation, onAuthenticated }) {
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       <View style={styles.actions}>
-        {step > 0 ? (
-          <View style={styles.actionsWithBack}>
-            <BrandButton compact disabled={isSubmitting} onPress={goBack} variant="ghost">
-              Retour
-            </BrandButton>
-            <View style={styles.primaryAction}>
-              {step < steps.length - 1 ? (
-                <BrandButton onPress={goNext} variant="figmaPrimary">
-                  Continuer
-                </BrandButton>
-              ) : (
-                <BrandButton disabled={isSubmitting} onPress={handleSubmit} variant="figmaPrimary">
-                  {isSubmitting ? 'Création...' : 'Créer le compte'}
-                </BrandButton>
-              )}
-            </View>
-          </View>
-        ) : (
+        {step < steps.length - 1 ? (
           <BrandButton onPress={goNext} variant="figmaPrimary">
             Continuer
+          </BrandButton>
+        ) : (
+          <BrandButton disabled={isSubmitting} onPress={handleSubmit} variant="figmaPrimary">
+            {isSubmitting ? 'Création...' : 'Créer le compte'}
           </BrandButton>
         )}
       </View>
@@ -343,10 +344,15 @@ function ProfileOption({ label, selected, onPress }) {
 }
 
 const styles = StyleSheet.create({
-  stepper: { flexDirection: 'row', gap: spacing.xs, alignSelf: 'center', width: '65%' },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  stepper: { flexDirection: 'row', gap: spacing.xs, flex: 1 },
+  stepperBalance: { width: 44 },
   stepDot: { flex: 1, height: 4, borderRadius: radius.round, backgroundColor: colors.figmaBorder },
   stepDotActive: { backgroundColor: colors.figmaYellow },
   stepContent: { gap: spacing.md },
+  loginLink: { minHeight: 44, justifyContent: 'center' },
+  loginText: { ...type.body, color: colors.figmaText },
+  loginAccent: { color: colors.figmaYellow, textDecorationLine: 'underline' },
   optionGroup: { gap: spacing.sm },
   optionGrid: { gap: spacing.sm },
   option: {
@@ -363,9 +369,6 @@ const styles = StyleSheet.create({
   optionText: { ...type.figmaBody, color: colors.figmaText },
   radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: colors.figmaMuted },
   radioSelected: { borderColor: colors.figmaYellow, borderWidth: 5, backgroundColor: colors.ink },
-  primaryAction: {
-    flex: 1
-  },
   groupLabel: {
     color: colors.cream,
     fontFamily: fonts.strong,
@@ -375,11 +378,6 @@ const styles = StyleSheet.create({
   actions: {
     gap: spacing.md,
     marginTop: spacing.sm
-  },
-  actionsWithBack: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: spacing.sm
   },
   error: {
     color: colors.roseLight,

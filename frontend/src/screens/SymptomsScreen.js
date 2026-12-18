@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BackButton } from '../components/BackButton';
 import { BrandButton } from '../components/BrandButton';
 import { getSymptoms, saveTodaySymptoms } from '../services/userApi';
 import { colors, fonts, radius, spacing, type } from '../theme';
@@ -72,6 +73,7 @@ export function SymptomsScreen({ navigation }) {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
+        <BackButton onPress={() => navigation.goBack()} />
         <View style={styles.header}>
           <Text style={styles.eyebrow}>MON RESSENTI</Text>
           <Text style={styles.title}>Comment te sens-tu ?</Text>

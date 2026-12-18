@@ -53,9 +53,11 @@ export function CycleSettingsForm({
         >
           {isSaving ? savingLabel : primaryLabel}
         </BrandButton>
-        <BrandButton onPress={onSecondaryAction} variant="ghost">
-          {secondaryLabel}
-        </BrandButton>
+        {onSecondaryAction && secondaryLabel ? (
+          <BrandButton onPress={onSecondaryAction} variant="ghost">
+            {secondaryLabel}
+          </BrandButton>
+        ) : null}
       </View>
     </View>
   );

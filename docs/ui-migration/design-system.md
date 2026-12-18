@@ -1,5 +1,7 @@
 # Design system
 
+Pour la deuxième passe, consulter le [relevé actualisé](second-pass-figma.md), notamment les valeurs des styles Rose/100 à Rose/10. Les repères ci-dessous documentent les choix et valeurs de la première passe.
+
 L’existant utilise les valeurs de `frontend/src/theme/` et les polices Montserrat et Space Grotesk. Consulter `docs/charte_graphique.md` pour comprendre l’interface actuelle.
 
 Réutiliser les valeurs confirmées ci-dessous. Compléter les valeurs et variantes manquantes au fil des composants utilisés. Relier les tokens communs au thème et à leur référence Figma. Vérifier la disponibilité et la licence des assets avant diffusion.

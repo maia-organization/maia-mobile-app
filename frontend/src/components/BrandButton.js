@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text } from 'react-native';
 
+import { useReducedMotion } from '../hooks/useReducedMotion';
 import { colors, type } from '../theme';
 
 export function BrandButton({
@@ -12,10 +13,16 @@ export function BrandButton({
   testID,
   variant = 'primary'
 }) {
+  const reduceMotion = useReducedMotion();
   const scale = useRef(new Animated.Value(1)).current;
   const [isPressed, setIsPressed] = useState(false);
 
   const animateTo = (toValue) => {
+    if (reduceMotion) {
+      scale.stopAnimation();
+      scale.setValue(1);
+      return;
+    }
     Animated.spring(scale, {
       damping: 14,
       mass: 0.7,

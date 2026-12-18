@@ -35,7 +35,7 @@ const tabs = [
     active: require('../../assets/figma/nav-community-active.svg')
   },
   { label: 'Planning', name: 'Planning', calendar: require('../../assets/figma/nav-calendar.svg') },
-  { label: 'Stats', name: 'Stats' },
+  { label: 'Objectifs', name: 'Stats' },
   {
     label: 'Profil',
     name: 'Profile',
@@ -56,7 +56,10 @@ export function BottomNavigation({ descriptors, insets, navigation, state }) {
           if (!tab) return null;
 
           const { options } = descriptors[route.key];
-          const isFocused = state.index === index;
+          const isCurrentRoute = state.index === index;
+          const isFocused =
+            isCurrentRoute ||
+            (route.name === 'Cycle' && state.routes[state.index].name === 'Symptoms');
           const label = options.tabBarLabel || options.title || tab.label;
 
           const handlePress = () => {
@@ -66,7 +69,7 @@ export function BottomNavigation({ descriptors, insets, navigation, state }) {
               type: 'tabPress'
             });
 
-            if (!isFocused && !event.defaultPrevented) navigation.navigate(route.name);
+            if (!isCurrentRoute && !event.defaultPrevented) navigation.navigate(route.name);
           };
 
           return (
@@ -89,6 +92,8 @@ export function BottomNavigation({ descriptors, insets, navigation, state }) {
                 <View style={styles.tabIconSlot}>
                   <Image
                     source={tab.calendar}
+                    tintColor={isFocused ? colors.figmaYellow : colors.tabMuted}
+                    testID="planning-tab-icon"
                     style={styles.calendarIcon}
                     contentFit="contain"
                     accessible={false}
@@ -128,8 +133,10 @@ function SwipeableTabScreen({ children, navigation, route }) {
   const panResponder = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponderCapture: (_, gesture) =>
-          Math.abs(gesture.dx) > 18 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.5,
+        onMoveShouldSetPanResponder: (_, gesture) =>
+          gesture.numberActiveTouches === 1 &&
+          Math.abs(gesture.dx) > 18 &&
+          Math.abs(gesture.dx) > Math.abs(gesture.dy) * 2,
         onPanResponderRelease: (_, gesture) => {
           if (Math.abs(gesture.dx) < 72 || Math.abs(gesture.dx) < Math.abs(gesture.dy) * 1.5) {
             return;
@@ -189,10 +196,10 @@ function StatsTab(props) {
   );
 }
 
-function ProfileTab({ onLogout, ...props }) {
+function ProfileTab(props) {
   return (
     <SwipeableTabScreen {...props}>
-      <ProfileScreen {...props} onLogout={onLogout} />
+      <ProfileScreen {...props} />
     </SwipeableTabScreen>
   );
 }
@@ -203,7 +210,7 @@ export function MainTabsNavigator({ onLogout }) {
   return (
     <Tab.Navigator
       screenOptions={{
-        animation: reduceMotion ? 'none' : 'fade',
+        animation: reduceMotion ? 'none' : 'shift',
         headerShown: false,
         tabBarHideOnKeyboard: false
       }}
@@ -219,15 +226,13 @@ export function MainTabsNavigator({ onLogout }) {
         options={{ tabBarLabel: 'Communauté' }}
       />
       <Tab.Screen component={PlanningTab} name="Planning" options={{ tabBarLabel: 'Planning' }} />
-      <Tab.Screen component={StatsTab} name="Stats" options={{ tabBarLabel: 'Stats' }} />
+      <Tab.Screen component={StatsTab} name="Stats" options={{ tabBarLabel: 'Objectifs' }} />
       <Tab.Screen
         component={SymptomsScreen}
         name="Symptoms"
         options={{ tabBarButton: () => null }}
       />
-      <Tab.Screen name="Profile" options={{ tabBarLabel: 'Profil' }}>
-        {(props) => <ProfileTab {...props} onLogout={onLogout} />}
-      </Tab.Screen>
+      <Tab.Screen component={ProfileTab} name="Profile" options={{ tabBarLabel: 'Profil' }} />
     </Tab.Navigator>
   );
 }
@@ -239,7 +244,7 @@ const styles = StyleSheet.create({
     paddingTop: spacing.sm
   },
   tabBarInner: {
-    backgroundColor: '#1C1C1C',
+    backgroundColor: colors.surface,
     borderColor: 'rgba(252,252,252,0.1)',
     borderWidth: 0.5,
     borderRadius: 38,
@@ -258,7 +263,7 @@ const styles = StyleSheet.create({
   },
   tabIcon: { width: 24, height: 24 },
   tabIconSlot: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
-  calendarIcon: { width: 15, height: 16.6667 },
+  calendarIcon: { width: 20, height: 22 },
   statsIcon: {
     width: 24,
     height: 24,
@@ -268,10 +273,10 @@ const styles = StyleSheet.create({
     gap: 2.6,
     paddingBottom: 4
   },
-  statsBar: { width: 3.6, borderRadius: 1.6, backgroundColor: 'rgba(252,252,252,0.6)' },
+  statsBar: { width: 3.6, borderRadius: 1.6, backgroundColor: colors.tabMuted },
   statsBarActive: { backgroundColor: colors.figmaYellow },
   tabLabel: {
-    color: 'rgba(252,252,252,0.7)',
+    color: colors.tabMuted,
     fontFamily: fonts.body,
     fontSize: 10,
     lineHeight: 15,

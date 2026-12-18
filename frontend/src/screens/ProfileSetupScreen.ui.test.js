@@ -27,7 +27,8 @@ describe('ProfileSetupScreen UI', () => {
 
   it('sauvegarde les informations personnelles et les choix de course', async () => {
     updateProfile.mockResolvedValueOnce({});
-    const view = await render(<ProfileSetupScreen navigation={{ popTo: jest.fn() }} />);
+    const navigation = { popTo: jest.fn(), goBack: jest.fn() };
+    const view = await render(<ProfileSetupScreen navigation={navigation} />);
     await view.findByText('Personnalise tes runs.');
     await fireEvent.press(view.getByRole('button', { name: 'Intermédiaire' }));
     await fireEvent.press(view.getByRole('button', { name: 'Sauvegarder mon profil' }));
@@ -42,7 +43,9 @@ describe('ProfileSetupScreen UI', () => {
         weight: 60
       })
     );
-    expect(await view.findByText(/Profil sauvegardé/)).toBeTruthy();
+    await waitFor(() =>
+      expect(navigation.popTo).toHaveBeenCalledWith('MainTabs', { screen: 'Home' })
+    );
   });
 
   it('affiche une erreur de sauvegarde sans effacer le profil', async () => {
@@ -53,4 +56,33 @@ describe('ProfileSetupScreen UI', () => {
     expect(await view.findByText('Serveur indisponible')).toBeTruthy();
     expect(view.getByDisplayValue('60')).toBeTruthy();
   });
+});
+
+it('revient au profil après une édition depuis Profil', async () => {
+  getProfile.mockResolvedValue({ user: profile });
+  updateProfile.mockResolvedValueOnce({});
+  const navigation = { popTo: jest.fn(), goBack: jest.fn() };
+  const view = await render(
+    <ProfileSetupScreen navigation={navigation} route={{ params: { source: 'Profile' } }} />
+  );
+  await view.findByText('Personnalise tes runs.');
+  await fireEvent.press(view.getByRole('button', { name: 'Sauvegarder mon profil' }));
+  await waitFor(() => expect(navigation.goBack).toHaveBeenCalled());
+  expect(navigation.popTo).not.toHaveBeenCalled();
+});
+
+it('ouvre l’accueil après la première configuration depuis Profil', async () => {
+  getProfile.mockResolvedValueOnce({ user: { ...profile, birthdate: null } });
+  updateProfile.mockResolvedValueOnce({});
+  const navigation = { popTo: jest.fn(), goBack: jest.fn() };
+  const view = await render(
+    <ProfileSetupScreen navigation={navigation} route={{ params: { source: 'Profile' } }} />
+  );
+  await view.findByText('Personnalise tes runs.');
+  await fireEvent.changeText(view.getByLabelText('Date de naissance'), profile.birthdate);
+  await fireEvent.press(view.getByRole('button', { name: 'Sauvegarder mon profil' }));
+  await waitFor(() =>
+    expect(navigation.popTo).toHaveBeenCalledWith('MainTabs', { screen: 'Home' })
+  );
+  expect(navigation.goBack).not.toHaveBeenCalled();
 });

@@ -1,5 +1,7 @@
 # Inventaire des références Figma
 
+Inventaire de la première passe. Le [relevé de la deuxième passe](second-pass-figma.md) contient les nouvelles références et la localisation de l'instantané complet du 18 décembre 2026.
+
 Fichier Maïa `ofxOnhfqJppm9ZxhQkesWA`, page `UI` (`30:6397`). Les frames des sections ci-dessous ont été exportées puis découpées depuis leurs planches, sans relecture frame par frame. Résolution native Figma conservée dans `references/visual-audit/figma-screens/`. La frame `3 Cycle WireFrame` `2413:7556` a aussi son export complet.
 
 ## Sections capturées

@@ -11,6 +11,7 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BackButton } from '../components/BackButton';
 import { BrandButton } from '../components/BrandButton';
 import {
   createConversation,
@@ -22,7 +23,7 @@ import {
 } from '../services/userApi';
 import { colors, radius, spacing, type } from '../theme';
 
-export function MessagingScreen() {
+export function MessagingScreen({ navigation }) {
   const [activeConversation, setActiveConversation] = useState(null);
   const [conversations, setConversations] = useState([]);
   const [error, setError] = useState('');
@@ -120,9 +121,10 @@ export function MessagingScreen() {
     return (
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.screen}>
-          <BrandButton onPress={() => setActiveConversation(null)} variant="ghost">
-            Retour aux conversations
-          </BrandButton>
+          <BackButton
+            label="Retour aux conversations"
+            onPress={() => setActiveConversation(null)}
+          />
           <Text style={styles.eyebrow}>MESSAGES</Text>
           <Text style={styles.title}>{activeConversation.recipient_name}</Text>
           <ScrollView contentContainerStyle={styles.messageList}>
@@ -160,6 +162,7 @@ export function MessagingScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.screen}>
+        <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.eyebrow}>ENTRE RUNNEUSES</Text>
         <Text style={styles.title}>Mes messages.</Text>
         <Text style={styles.subtitle}>Échangez conseils et encouragements avec la communauté.</Text>

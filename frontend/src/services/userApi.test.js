@@ -1,4 +1,4 @@
-import { deleteAccount } from './userApi';
+import { deleteAccount, deletePlannedWorkout, getPrivacySettings } from './userApi';
 
 jest.mock('./authStorage', () => ({ getAuthToken: jest.fn().mockResolvedValue('token-test') }));
 
@@ -8,6 +8,40 @@ describe('userApi', () => {
   afterEach(() => {
     global.fetch = originalFetch;
     jest.restoreAllMocks();
+  });
+
+  it('conserve le code métier des préférences manquantes', async () => {
+    global.fetch = jest.fn().mockResolvedValueOnce({
+      ok: false,
+      json: async () => ({
+        success: false,
+        error: { code: 'PRIVACY_SETTINGS_NOT_FOUND', message: 'Préférences introuvables' }
+      })
+    });
+    await expect(getPrivacySettings()).rejects.toMatchObject({
+      code: 'PRIVACY_SETTINGS_NOT_FOUND',
+      message: 'Préférences introuvables'
+    });
+  });
+
+  it('accepte la suppression d’une séance planifiée sans corps JSON', async () => {
+    const json = jest.fn().mockRejectedValue(new SyntaxError('Corps vide'));
+    global.fetch = jest.fn().mockResolvedValueOnce({ ok: true, status: 204, json });
+    await expect(deletePlannedWorkout('session-test')).resolves.toBeUndefined();
+    expect(json).not.toHaveBeenCalled();
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringMatching(/\/planning\/session-test$/),
+      expect.objectContaining({ method: 'DELETE' })
+    );
+  });
+
+  it.each([400, 404])('conserve les erreurs de suppression HTTP %s', async (status) => {
+    global.fetch = jest.fn().mockResolvedValueOnce({
+      ok: false,
+      status,
+      json: async () => ({ success: false, error: { message: 'Suppression refusée' } })
+    });
+    await expect(deletePlannedWorkout('session-test')).rejects.toThrow('Suppression refusée');
   });
 
   it('supprime le compte authentifié sans envoyer de corps JSON', async () => {

@@ -585,7 +585,7 @@
       "areas": ["frontend"],
       "priority": "P1",
       "estimate": 8,
-      "status": "Review",
+      "status": "In Progress",
       "summary": "En tant qu’utilisatrice de Maïa, je veux retrouver tous mes parcours dans l’interface Figma afin de bénéficier du nouveau design et de conserver mes données et mes usages.\n\n- Appliquer le design system Figma aux écrans de compte, d’accueil, de cycle, de séance et aux routes secondaires.\n- Conserver les six destinations existantes, les actions et les données API.\n- Documenter les écarts avec les maquettes, les captures et les décisions produit.\n- Rejouer les parcours sur Android, valider les états de chargement et d’erreur et vérifier iOS sur appareil compatible."
     }
   ]

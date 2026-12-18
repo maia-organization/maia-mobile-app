@@ -956,3 +956,11 @@ J'ai versionné la migration (`a2dc0e7`), créé le ticket #143 et ouvert la PR 
 La première CI de la PR a détecté neuf versions hors de la matrice compatible SDK 58. J'ai aligné Expo sur 58.1.4, React Native sur 0.88.2 et les modules concernés sur les versions attendues par Expo. Expo Doctor repasse ses 20 contrôles et les 75 tests frontend réussissent après cette mise à jour.
 
 J'ai vérifié les écrans secondaires sur le nouvel Expo Go 58.0.7 et harmonisé le champ d'objectif des statistiques. SonarCloud comptait les lignes du script de préparation de compte Maestro dans la couverture backend. J'ai exclu ce seul script de la mesure de couverture, puisqu'il est exercé par les validations Android, tout en conservant son analyse statique.
+
+### 18 décembre 2026 — Deuxième passe UI, socle et compte (`TECH-DESIGN-002`)
+
+J'ai lancé la deuxième passe sur la branche de migration et synchronisé le Project avec l'Issue #143 en cours. J'ai corrigé les états actifs de la navigation, repris les teintes roses du design system, aligné les champs et ajouté des transitions et des retours contextuels. J'ai simplifié le profil en suivant la composition de la maquette et regroupé les paramètres dans un écran dédié. Les préférences initiales de confidentialité sont proposées avec des choix privés explicites, et chaque groupe de réglages peut être chargé et réessayé indépendamment. Les sauvegardes du profil reviennent à l'accueil depuis la configuration et au profil depuis l'édition.
+
+J'ai validé les parcours sur l'émulateur Android Pixel 7 avec l'API et la base isolées. J'ai utilisé un second Metro sur le port 8082 pour éviter de remplacer la configuration LAN du téléphone. J'ai vérifié la sélection des six onglets, le geste latéral, l'accès au profil d'un compte neuf, l'enregistrement de sa confidentialité, la persistance des informations personnelles et les retours après sauvegarde. Les vérifications unitaires et UI, le lint et l'export Android ont également réussi. Les prochaines adaptations sont suivies dans `docs/ui-migration/progress.md`.
+
+J’ai également corrigé le traitement du HTTP 204 lors de la suppression d’une séance planifiée et vérifié la persistance sur l’API de test ainsi que les erreurs 400/404. L’inscription complète a réussi sur Android avec les transitions et champs revus.

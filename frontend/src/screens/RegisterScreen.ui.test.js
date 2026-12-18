@@ -57,3 +57,16 @@ describe('RegisterScreen UI', () => {
     expect(navigation.reset).not.toHaveBeenCalled();
   });
 });
+
+it('revient à l’étape précédente en conservant les saisies', async () => {
+  const navigation = { goBack: jest.fn(), navigate: jest.fn(), reset: jest.fn() };
+  const view = await render(<RegisterScreen navigation={navigation} onAuthenticated={jest.fn()} />);
+  await fireEvent.changeText(view.getByPlaceholderText('Ton prénom'), 'Camille');
+  await fireEvent.changeText(view.getByPlaceholderText('toi@email.com'), 'test@example.invalid');
+  await fireEvent.changeText(view.getByPlaceholderText('Crée un mot de passe solide'), 'Test1234!');
+  await fireEvent.changeText(view.getByPlaceholderText('Saisis-le une seconde fois'), 'Test1234!');
+  await fireEvent.press(view.getByRole('button', { name: 'Continuer' }));
+  await fireEvent.press(view.getByRole('button', { name: 'Retour' }));
+  expect(view.getByDisplayValue('Camille')).toBeTruthy();
+  expect(navigation.goBack).not.toHaveBeenCalled();
+});

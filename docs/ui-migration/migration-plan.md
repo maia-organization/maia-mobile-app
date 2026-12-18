@@ -1,5 +1,7 @@
 # Plan de migration
 
+Ce document décrit la première passe. Pour la suite, utiliser le [plan de deuxième passe](second-pass-plan.md) et les [références Figma actualisées](second-pass-figma.md).
+
 L'inventaire, les références visuelles, l'environnement et la préparation sont validés. Reprendre directement les écrans selon [progress.md](progress.md).
 
 1. Mutualiser couleurs, typographies, champs, boutons, cartes, en-têtes et navigation au fil des besoins des parcours, à partir de `Guide Line` (`30:6398`, hors archive).

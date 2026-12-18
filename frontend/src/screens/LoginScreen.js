@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 
 import { AuthPhotoBackground } from '../components/AuthPhotoBackground';
+import { BackButton } from '../components/BackButton';
 import { BrandButton } from '../components/BrandButton';
 import { TextField } from '../components/TextField';
 import { loginUser } from '../services/authApi';
@@ -67,6 +68,9 @@ export function LoginScreen({ navigation, onAuthenticated }) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <View style={styles.backRow}>
+            <BackButton onPress={() => navigation.goBack()} disabled={isSubmitting} />
+          </View>
           <View style={styles.sheet}>
             <View style={styles.header}>
               <Text style={styles.title}>Se connecter</Text>
@@ -142,8 +146,9 @@ export function LoginScreen({ navigation, onAuthenticated }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   scroll: { flexGrow: 1, justifyContent: 'flex-end' },
+  backRow: { marginHorizontal: 20, marginBottom: 8 },
   sheet: {
-    backgroundColor: 'rgba(15,15,15,0.95)',
+    backgroundColor: 'rgba(15,15,15,0.84)',
     borderColor: colors.figmaYellow,
     borderTopWidth: 1,
     borderTopLeftRadius: 40,

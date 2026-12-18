@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Text } from 'react-native';
 
+import { BackButton } from '../components/BackButton';
 import { BrandButton } from '../components/BrandButton';
 import { TextField } from '../components/TextField';
 import { requestPasswordReset } from '../services/authApi';
@@ -36,10 +37,12 @@ export function PasswordResetRequestScreen({ navigation }) {
   return (
     <AuthScreenLayout
       background={require('../../assets/figma/password-reset-background.jpg')}
-      footer={
-        <BrandButton onPress={() => navigation.navigate('Login')} variant="ghost">
-          Retour à la connexion
-        </BrandButton>
+      topAccessory={
+        <BackButton
+          label="Retour à la connexion"
+          onPress={() => navigation.navigate('Login')}
+          disabled={isSubmitting}
+        />
       }
       subtitle="Entre ton adresse e-mail : nous t’enverrons un lien valable une heure."
       title="Retrouve ton accès."

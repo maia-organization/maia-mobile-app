@@ -3,6 +3,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BackButton } from '../components/BackButton';
 import { BrandButton } from '../components/BrandButton';
 import {
   createRunningGroupPost,
@@ -74,6 +75,7 @@ export function GroupDetailScreen({ navigation, route }) {
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
+        <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.eyebrow}>GROUPE DE RUNNEUSES</Text>
         <Text style={styles.title}>{group.name}</Text>
         <Text style={styles.subtitle}>

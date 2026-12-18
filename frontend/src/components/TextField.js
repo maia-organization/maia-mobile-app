@@ -44,6 +44,7 @@ export function TextField({
           styles.inputShell,
           variant === 'figma' && styles.figmaShell,
           isFocused && styles.inputFocused,
+          isFocused && variant === 'figma' && styles.figmaFocused,
           error && styles.inputError
         ]}
       >
@@ -51,6 +52,7 @@ export function TextField({
           <Image source={fieldIcon} style={styles.figmaIcon} accessible={false} />
         ) : null}
         <TextInput
+          accessibilityLabel={label}
           autoCapitalize={autoCapitalize}
           autoComplete={autoComplete}
           blurOnSubmit={blurOnSubmit}
@@ -122,7 +124,7 @@ const styles = StyleSheet.create({
     borderWidth: 0.5,
     borderRadius: 8
   },
-  figmaInput: { fontSize: 14, lineHeight: 22.4 },
+  figmaInput: { fontSize: 14 },
   field: {
     gap: spacing.sm
   },
@@ -146,8 +148,10 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     fontSize: 16,
     minHeight: 52,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md
+    paddingVertical: spacing.sm
   },
   inputShell: {
     alignItems: 'center',
@@ -162,8 +166,9 @@ const styles = StyleSheet.create({
   inputFocused: {
     backgroundColor: colors.surface,
     borderColor: colors.honey,
-    borderWidth: 2
+    borderWidth: 1
   },
+  figmaFocused: { backgroundColor: colors.ink },
   inputError: {
     borderColor: colors.roseLight
   },

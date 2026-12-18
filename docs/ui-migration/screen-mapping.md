@@ -1,5 +1,7 @@
 # Correspondance Figma / routes Maïa
 
+La deuxième passe dispose de [correspondances et nodes actualisés](second-pass-figma.md). Les associations ci-dessous documentent le périmètre de la première passe.
+
 ## Sources inspectées
 
 - Fichier Figma `ofxOnhfqJppm9ZxhQkesWA`, page `UI` (`30:6397`) : 19 sections exportées et découpées en **71 frames** de parcours. L’export complet Cycle `2413:7556` et dix variantes isolées ont aussi été conservés localement. Voir l’[inventaire Figma](figma-inventory.md) et le [rapport visuel](visual-report.md).

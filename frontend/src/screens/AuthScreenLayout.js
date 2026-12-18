@@ -1,9 +1,44 @@
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import {
+  Animated,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View
+} from 'react-native';
 
 import { AuthPhotoBackground } from '../components/AuthPhotoBackground';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 import { colors, spacing, type } from '../theme';
 
-export function AuthScreenLayout({ children, footer, subtitle, title, topAccessory, background }) {
+export function AuthScreenLayout({
+  children,
+  footer,
+  subtitle,
+  title,
+  topAccessory,
+  background,
+  step
+}) {
+  const reduceMotion = useReducedMotion();
+  const progress = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    if (step === undefined || reduceMotion) {
+      progress.setValue(1);
+      return;
+    }
+    progress.setValue(0);
+    const animation = Animated.timing(progress, {
+      toValue: 1,
+      duration: 180,
+      useNativeDriver: true
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [progress, reduceMotion, step]);
   return (
     <AuthPhotoBackground source={background}>
       <KeyboardAvoidingView
@@ -17,11 +52,20 @@ export function AuthScreenLayout({ children, footer, subtitle, title, topAccesso
         >
           {topAccessory ? <View style={styles.figmaTopAccessory}>{topAccessory}</View> : null}
           <View style={styles.figmaSheet}>
-            <View style={styles.figmaHeader}>
-              <Text style={styles.figmaTitle}>{title}</Text>
-              <Text style={styles.figmaSubtitle}>{subtitle}</Text>
-            </View>
-            <View style={styles.body}>{children}</View>
+            <Animated.View
+              style={{
+                opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }),
+                transform: [
+                  { translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }
+                ]
+              }}
+            >
+              <View style={styles.figmaHeader}>
+                <Text style={styles.figmaTitle}>{title}</Text>
+                <Text style={styles.figmaSubtitle}>{subtitle}</Text>
+              </View>
+              <View style={styles.body}>{children}</View>
+            </Animated.View>
             {footer ? <View style={styles.footer}>{footer}</View> : null}
           </View>
         </ScrollView>
@@ -33,7 +77,7 @@ export function AuthScreenLayout({ children, footer, subtitle, title, topAccesso
 const styles = StyleSheet.create({
   figmaScroll: { flexGrow: 1, justifyContent: 'flex-end' },
   figmaSheet: {
-    backgroundColor: 'rgba(15,15,15,0.95)',
+    backgroundColor: 'rgba(15,15,15,0.84)',
     borderColor: colors.figmaYellow,
     borderTopWidth: 1,
     borderTopLeftRadius: 40,

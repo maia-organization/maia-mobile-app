@@ -10,6 +10,7 @@ import { GroupsScreen } from '../screens/GroupsScreen';
 import { GroupDetailScreen } from '../screens/GroupDetailScreen';
 import { FollowsScreen } from '../screens/FollowsScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
+import { ProfileSettingsScreen } from '../screens/ProfileSettingsScreen';
 import { ProfileSetupScreen } from '../screens/ProfileSetupScreen';
 import { PublishRunScreen } from '../screens/PublishRunScreen';
 import { PasswordResetRequestScreen } from '../screens/PasswordResetRequestScreen';
@@ -115,7 +116,7 @@ export function AuthNavigator() {
       <Stack.Navigator
         initialRouteName={token ? 'MainTabs' : hasSeenOnboarding ? 'Welcome' : 'Onboarding'}
         screenOptions={{
-          animation: reduceMotion ? 'none' : 'fade_from_bottom',
+          animation: reduceMotion ? 'none' : 'slide_from_right',
           contentStyle: { backgroundColor: colors.ink },
           headerShown: false
         }}
@@ -145,6 +146,9 @@ export function AuthNavigator() {
         <Stack.Screen component={PublishRunScreen} name="PublishRun" />
         <Stack.Screen component={StatsScreen} name="Stats" />
         <Stack.Screen component={ProfileSetupScreen} name="ProfileSetup" />
+        <Stack.Screen name="ProfileSettings">
+          {(props) => <ProfileSettingsScreen {...props} onLogout={handleLogout} />}
+        </Stack.Screen>
       </Stack.Navigator>
     </NavigationContainer>
   );
