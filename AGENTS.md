@@ -245,3 +245,16 @@ Pendant l'implémentation, privilégier les tests ciblés. Exécuter une validat
 - le comportement modifié ;
 - les vérifications effectuées ;
 - les risques ou travaux restant éventuellement à réaliser.
+
+## Migration de l’interface Figma vers Expo — workflow allégé
+
+- Lire `docs/ui-migration/progress.md` puis `second-pass-plan.md`. Suivre la skill locale `maia-figma-expo`, travailler par lot et limiter les lectures et sorties d’outils au nécessaire. Références locales en priorité.
+- Préserver les parcours, données, validations, permissions et routes. Conserver React Navigation, JavaScript et `StyleSheet`. Réutiliser les composants et le thème. Ajustements visuels libres, décision utilisateur uniquement pour les ambiguïtés métier importantes. Les évolutions de contrat nécessaires suivent les règles backend.
+- Pour cette migration, les règles frontend sont assouplies : tests ciblés si comportement modifié, aperçu mobile rapide si accessible. Grouper la validation globale en fin de passe selon `docs/ui-migration/visual-validation.md`. Les règles d’isolation des données restent applicables.
+- Suivi GitHub groupé sur la branche et PR #144 existantes (`TECH-DESIGN-002`, #143 In Progress). Pas de recherche ou synchronisation répétée par lot visuel. Grouper commits, push, journal et revue. Le workflow habituel s’applique aux nouveaux besoins métier nécessitant une Issue.
+- Actualiser brièvement `progress.md` et avancer. Ne consulter l’historique qu’en cas de besoin concret.
+
+## US après la migration Figma
+
+- Utiliser les critères de l’Issue, `docs/spec.md` et le plan de `docs/ui-migration/things_to_fix.md` comme référence. Réutiliser le design system et les composants migrés. Consulter une référence Figma ciblée uniquement lorsqu’un détail nécessaire manque au plan ou aux captures locales.
+- Éviter de refaire un audit visuel complet à chaque US. Vérifier les parcours modifiés et les erreurs concernées, puis regrouper les revues visuelles sur mobile.

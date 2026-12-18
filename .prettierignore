@@ -6,6 +6,7 @@ frontend/dist
 coverage
 .git
 .git-local
+secrets/
 backend/drizzle
 docs/*.md
 opencode.json

@@ -29,20 +29,25 @@ export function PasswordRequirements({ password }) {
 
 const styles = StyleSheet.create({
   grid: {
-    gap: spacing.sm
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: spacing.sm,
+    rowGap: spacing.xs
   },
   panel: {
     backgroundColor: colors.surface,
     borderColor: colors.borderLight,
     borderRadius: radius.sm,
     borderWidth: 1,
-    gap: spacing.md,
-    padding: spacing.md
+    gap: spacing.sm,
+    padding: spacing.sm
   },
   rule: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: spacing.sm
+    gap: spacing.xs,
+    flexBasis: '47%',
+    flexGrow: 1
   },
   ruleText: {
     color: colors.muted,

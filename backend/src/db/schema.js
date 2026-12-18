@@ -162,7 +162,6 @@ const communityPosts = pgTable('community_posts', {
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),
   sessionId: uuid('session_id')
-    .notNull()
     .unique()
     .references(() => sessions.id, { onDelete: 'cascade' }),
   message: varchar('message', { length: 500 }),

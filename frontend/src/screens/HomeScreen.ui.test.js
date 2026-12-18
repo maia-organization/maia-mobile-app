@@ -67,6 +67,25 @@ describe('HomeScreen UI', () => {
 
     expect(adaptTodayWorkout).toHaveBeenCalledWith({ intensity: 'low', type: 'walk' });
     expect(view.getByText('Marche adaptée')).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Passer à la marche', selected: true })).toBeTruthy();
+  });
+
+  it('conserve les accès aux symptômes et à la configuration du profil', async () => {
+    const view = await render(<HomeScreen navigation={navigation} />);
+
+    await view.findByText(workout.encouragement);
+    await fireEvent.press(view.getByRole('button', { name: /Renseigner mes symptômes/ }));
+    expect(navigation.navigate).toHaveBeenCalledWith('Symptoms');
+    await fireEvent.press(view.getByRole('button', { name: 'Configurer mon profil' }));
+    expect(navigation.navigate).toHaveBeenCalledWith('ProfileSetup');
+  });
+
+  it('propose une nouvelle séance après avoir terminé celle du jour', async () => {
+    getTodayWorkout.mockResolvedValue({ ...workout, completed: true });
+    const view = await render(<HomeScreen navigation={navigation} />);
+
+    expect(await view.findByRole('button', { name: 'Lancer une nouvelle séance' })).toBeTruthy();
+    expect(view.queryByRole('button', { name: 'Alléger' })).toBeNull();
   });
 
   it('affiche l’erreur de l’adaptation impossible', async () => {

@@ -1,0 +1,43 @@
+appId: host.exp.exponent
+---
+- runFlow: subflows/open-welcome.yaml
+- tapOn: Commencer
+- assertVisible: S’inscrire
+- takeScreenshot: registration-account
+- tapOn: Ton prénom
+- inputText: Camille
+- hideKeyboard
+- tapOn: toi@email.com
+- inputText: ${MAIA_REGISTER_EMAIL}
+- hideKeyboard
+- scrollUntilVisible:
+    element: { text: Crée un mot de passe solide }
+    direction: DOWN
+- tapOn: Crée un mot de passe solide
+- inputText: ${MAIA_E2E_PASSWORD}
+- hideKeyboard
+- scrollUntilVisible:
+    element: { text: Saisis-le une seconde fois }
+    direction: DOWN
+- tapOn: Saisis-le une seconde fois
+- inputText: ${MAIA_E2E_PASSWORD}
+- hideKeyboard
+- scrollUntilVisible:
+    element: { text: Continuer }
+    direction: DOWN
+- tapOn: Continuer
+- assertVisible: Ton profil de runneuse
+- takeScreenshot: registration-profile
+- tapOn: Intermédiaire
+- tapOn: Endurance
+- scrollUntilVisible:
+    element: { text: Continuer }
+    direction: DOWN
+- tapOn: Continuer
+- assertVisible: Ton cycle
+- takeScreenshot: registration-cycle
+- tapOn: Créer le compte
+- extendedWaitUntil:
+    visible: Aller à Accueil
+    timeout: 30000
+- takeScreenshot: registration-home

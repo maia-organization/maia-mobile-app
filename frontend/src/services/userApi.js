@@ -20,6 +20,8 @@ async function requestUser(path, options = {}) {
     throw new Error("Impossible de joindre l'API Maïa. Vérifie que la preview est bien lancée.");
   }
 
+  if (response.ok && response.status === 204) return undefined;
+
   let result;
 
   try {
@@ -29,7 +31,9 @@ async function requestUser(path, options = {}) {
   }
 
   if (!response.ok || !result.success) {
-    throw new Error(result.error?.message || 'Une erreur est survenue.');
+    const error = new Error(result.error?.message || 'Une erreur est survenue.');
+    error.code = result.error?.code;
+    throw error;
   }
 
   return result.data;
@@ -68,6 +72,14 @@ export function createCommunityPost(payload) {
 
 export function likeCommunityPost(postId) {
   return requestUser(`/community/posts/${postId}/likes`, { method: 'POST' });
+}
+
+export function unlikeCommunityPost(postId) {
+  return requestUser(`/community/posts/${postId}/likes`, { method: 'DELETE' });
+}
+
+export function getCommunityComments(postId) {
+  return requestUser(`/community/posts/${postId}/comments`);
 }
 
 export function commentCommunityPost(postId, message) {

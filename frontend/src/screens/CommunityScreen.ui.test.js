@@ -1,7 +1,17 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import { CommunityScreen } from './CommunityScreen';
-import { blockCommunityUser, getCommunityFeed, reportCommunityPost } from '../services/userApi';
+import {
+  blockCommunityUser,
+  commentCommunityPost,
+  createCommunityPost,
+  getCommunityComments,
+  getCommunityFeed,
+  getSessionHistory,
+  likeCommunityPost,
+  reportCommunityPost,
+  unlikeCommunityPost
+} from '../services/userApi';
 
 jest.mock('@react-navigation/native', () => ({
   useFocusEffect: (effect) => require('react').useEffect(effect, [effect])
@@ -10,9 +20,13 @@ jest.mock('@react-navigation/native', () => ({
 jest.mock('../services/userApi', () => ({
   blockCommunityUser: jest.fn(),
   commentCommunityPost: jest.fn(),
+  createCommunityPost: jest.fn(),
+  getCommunityComments: jest.fn(),
+  getSessionHistory: jest.fn(),
   getCommunityFeed: jest.fn(),
   likeCommunityPost: jest.fn(),
-  reportCommunityPost: jest.fn()
+  reportCommunityPost: jest.fn(),
+  unlikeCommunityPost: jest.fn()
 }));
 
 describe('CommunityScreen UI', () => {
@@ -31,13 +45,18 @@ describe('CommunityScreen UI', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     getCommunityFeed.mockResolvedValue({ posts: [post] });
+    getCommunityComments.mockResolvedValue({ comments: [] });
+    getSessionHistory.mockResolvedValue({ sessions: [] });
   });
 
   it('affiche le fil d’actualité avec ses interactions', async () => {
     const view = await render(<CommunityScreen />);
 
     expect(await view.findByText('Une sortie douce qui fait du bien.')).toBeTruthy();
-    expect(view.getByText('4 j’aime · 2 commentaires')).toBeTruthy();
+    expect(view.getByRole('button', { name: 'J’aime' })).toBeTruthy();
+    expect(
+      view.getByRole('button', { name: '2 commentaires, ouvrir la publication' })
+    ).toBeTruthy();
     expect(view.getByText('5.40 km · 31 min · 5.7 min/km')).toBeTruthy();
   });
 
@@ -46,6 +65,7 @@ describe('CommunityScreen UI', () => {
     const view = await render(<CommunityScreen />);
 
     await view.findByText(post.message);
+    await fireEvent.press(view.getByRole('button', { name: 'Plus d’actions' }));
     await fireEvent.press(view.getByRole('button', { name: 'Signaler' }));
     await fireEvent.press(view.getByRole('button', { name: 'Motif : Harcèlement' }));
     await fireEvent.press(view.getByRole('button', { name: 'Envoyer le signalement' }));
@@ -61,6 +81,7 @@ describe('CommunityScreen UI', () => {
     const view = await render(<CommunityScreen />);
 
     await view.findByText(post.message);
+    await fireEvent.press(view.getByRole('button', { name: 'Plus d’actions' }));
     await fireEvent.press(view.getByRole('button', { name: 'Signaler' }));
     await fireEvent.press(view.getByRole('button', { name: 'Motif : Autre' }));
     await fireEvent.press(view.getByRole('button', { name: 'Envoyer le signalement' }));
@@ -73,10 +94,84 @@ describe('CommunityScreen UI', () => {
     const view = await render(<CommunityScreen />);
 
     await view.findByText(post.message);
+    await fireEvent.press(view.getByRole('button', { name: 'Plus d’actions' }));
     await fireEvent.press(view.getByRole('button', { name: 'Bloquer' }));
 
     expect(blockCommunityUser).toHaveBeenCalledWith('user-1');
     await waitFor(() => expect(view.queryByText(post.message)).toBeNull());
+  });
+
+  it('ouvre le détail, affiche les commentaires et permet d’en ajouter un', async () => {
+    getCommunityComments.mockResolvedValueOnce({
+      comments: [{ id: 'comment-1', author_name: 'Eva', message: 'Bravo !' }]
+    });
+    const view = await render(<CommunityScreen />);
+    await fireEvent.press(await view.findByRole('button', { name: 'Voir la publication de Lina' }));
+    expect(await view.findByText('Bravo !')).toBeTruthy();
+    await fireEvent.changeText(view.getByLabelText('Commenter Lina'), 'Merci !');
+    await fireEvent.press(view.getByRole('button', { name: 'Envoyer' }));
+    expect(commentCommunityPost).toHaveBeenCalledWith('post-1', 'Merci !');
+  });
+
+  it('permet d’ajouter puis de retirer son like', async () => {
+    getCommunityFeed
+      .mockResolvedValueOnce({ posts: [post] })
+      .mockResolvedValueOnce({ posts: [{ ...post, liked_by_me: true, likes_count: 5 }] });
+    const view = await render(<CommunityScreen />);
+    await fireEvent.press(await view.findByRole('button', { name: 'J’aime' }));
+    expect(likeCommunityPost).toHaveBeenCalledWith('post-1');
+    await fireEvent.press(await view.findByRole('button', { name: 'Retirer mon j’aime' }));
+    expect(unlikeCommunityPost).toHaveBeenCalledWith('post-1');
+  });
+
+  it('publie un texte sans séance depuis la communauté', async () => {
+    createCommunityPost.mockResolvedValue({ post: { id: 'post-2' } });
+    const view = await render(<CommunityScreen />);
+    await fireEvent.press(view.getByRole('button', { name: 'Nouvelle publication' }));
+    expect(view.getByRole('button', { name: 'Publier', disabled: true })).toBeTruthy();
+    await fireEvent.changeText(view.getByLabelText('Message de la publication'), 'Bonjour !');
+    await fireEvent.press(view.getByRole('radio', { name: 'Privée' }));
+    await fireEvent.press(view.getByRole('button', { name: 'Publier' }));
+    expect(createCommunityPost).toHaveBeenCalledWith({
+      message: 'Bonjour !',
+      session_id: null,
+      visibility: 'private'
+    });
+  });
+
+  it('conserve le texte si la publication échoue', async () => {
+    createCommunityPost.mockRejectedValueOnce(new Error('Publication indisponible'));
+    const view = await render(<CommunityScreen />);
+    await fireEvent.press(view.getByRole('button', { name: 'Nouvelle publication' }));
+    await fireEvent.changeText(view.getByLabelText('Message de la publication'), 'Bonjour !');
+    await fireEvent.press(view.getByRole('button', { name: 'Publier' }));
+    expect(await view.findByText('Publication indisponible')).toBeTruthy();
+    expect(view.getByDisplayValue('Bonjour !')).toBeTruthy();
+  });
+
+  it('associe une séance terminée depuis l’historique', async () => {
+    getSessionHistory.mockResolvedValueOnce({
+      sessions: [
+        {
+          id: 'session-1',
+          start_time: '2026-01-03T10:00:00Z',
+          duration: 1800,
+          distance: 5,
+          status: 'completed'
+        }
+      ]
+    });
+    createCommunityPost.mockResolvedValue({ post: { id: 'post-2' } });
+    const view = await render(<CommunityScreen />);
+    await fireEvent.press(view.getByRole('button', { name: 'Nouvelle publication' }));
+    await fireEvent.press(view.getByRole('button', { name: /Associer une séance/ }));
+    await fireEvent.press(await view.findByRole('radio', { name: /03\/01\/2026/ }));
+    await fireEvent.press(view.getByRole('button', { name: 'Publier' }));
+    expect(createCommunityPost).toHaveBeenCalledWith({
+      message: '',
+      session_id: 'session-1',
+      visibility: 'public'
+    });
   });
 
   it('affiche une erreur réseau et recharge le fil', async () => {

@@ -1,7 +1,9 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BackButton } from '../components/BackButton';
 import { BrandButton } from '../components/BrandButton';
 import { CycleSettingsForm } from '../components/CycleSettingsForm';
 import { TextField } from '../components/TextField';
@@ -20,7 +22,7 @@ const goals = [
   { label: 'Performance', value: 'performance' }
 ];
 
-export function ProfileSetupScreen({ navigation }) {
+export function ProfileSetupScreen({ navigation, route }) {
   const [birthdate, setBirthdate] = useState('');
   const [weight, setWeight] = useState('');
   const [height, setHeight] = useState('');
@@ -29,7 +31,9 @@ export function ProfileSetupScreen({ navigation }) {
   const [cycleStartDate, setCycleStartDate] = useState('');
   const [cycleLength, setCycleLength] = useState('28');
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [isInitialSetup, setIsInitialSetup] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [showValidation, setShowValidation] = useState(false);
@@ -45,24 +49,23 @@ export function ProfileSetupScreen({ navigation }) {
   const updateField = (setter) => (value) => {
     setter(value);
     setError('');
-    setSuccess('');
   };
   const selectOption = (setter, value) => {
     setter(value);
     setError('');
-    setSuccess('');
   };
 
   useFocusEffect(
     useCallback(() => {
       let isActive = true;
       setError('');
-      setSuccess('');
+      setLoadError('');
       setIsLoading(true);
 
       getProfile()
         .then(({ user }) => {
           if (!isActive) return;
+          setIsInitialSetup(!user.birthdate || !user.weight || !user.height);
           setBirthdate(user.birthdate || '');
           setWeight(String(user.weight || ''));
           setHeight(String(user.height || ''));
@@ -72,7 +75,7 @@ export function ProfileSetupScreen({ navigation }) {
           setCycleLength(String(user.cycleLength || 28));
         })
         .catch((nextError) => {
-          if (isActive) setError(nextError.message);
+          if (isActive) setLoadError(nextError.message);
         })
         .finally(() => {
           if (isActive) setIsLoading(false);
@@ -81,12 +84,15 @@ export function ProfileSetupScreen({ navigation }) {
       return () => {
         isActive = false;
       };
-    }, [])
+      // Changing the retry counter starts a new cancellable request while the screen is focused.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [loadAttempt])
   );
 
   const handleSave = async () => {
     setError('');
-    setSuccess('');
+
+    if (isSaving || isLoading || loadError) return;
 
     if (!formIsValid) {
       setShowValidation(true);
@@ -106,8 +112,8 @@ export function ProfileSetupScreen({ navigation }) {
         level,
         weight: Number(weight)
       });
-      setSuccess('Profil sauvegardé. Tes prochaines recommandations utiliseront ces informations.');
-      setShowValidation(false);
+      if (route?.params?.source === 'Profile' && !isInitialSetup) navigation.goBack();
+      else navigation.popTo('MainTabs', { screen: 'Home' });
     } catch (nextError) {
       setError(nextError.message);
     } finally {
@@ -128,102 +134,112 @@ export function ProfileSetupScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
+        <BackButton onPress={() => navigation.goBack()} disabled={isSaving} />
         <View style={styles.header}>
-          <Text style={styles.eyebrow}>PROFIL MVP</Text>
           <Text style={styles.title}>Personnalise tes runs.</Text>
           <Text style={styles.subtitle}>
             Maïa utilise ces infos pour ajuster intensité, récupération et rythme.
           </Text>
         </View>
 
-        <View style={styles.form}>
-          <TextField
-            error={
-              showValidation && !birthdateIsValid
-                ? "Entre une date valide qui n'est pas dans le futur."
-                : ''
-            }
-            helperText="Format : AAAA-MM-JJ"
-            keyboardType="numbers-and-punctuation"
-            label="Date de naissance"
-            maxLength={10}
-            onChangeText={updateField(setBirthdate)}
-            placeholder="AAAA-MM-JJ"
-            value={birthdate}
-          />
-          <View style={styles.inlineFields}>
-            <View style={styles.inlineField}>
-              <TextField
-                error={showValidation && !weightIsValid ? 'Saisis un poids de 30 à 300 kg.' : ''}
-                helperText="En kg"
-                keyboardType="decimal-pad"
-                label="Poids"
-                maxLength={6}
-                onChangeText={updateField(setWeight)}
-                placeholder="60"
-                value={weight}
-              />
-            </View>
-            <View style={styles.inlineField}>
-              <TextField
-                error={showValidation && !heightIsValid ? 'Saisis une taille de 120 à 230 cm.' : ''}
-                helperText="En cm"
-                keyboardType="number-pad"
-                label="Taille"
-                maxLength={3}
-                onChangeText={updateField(setHeight)}
-                placeholder="165"
-                value={height}
-              />
-            </View>
+        {loadError ? (
+          <View style={styles.form}>
+            <Text accessibilityLiveRegion="polite" style={styles.error}>
+              {loadError}
+            </Text>
+            <BrandButton onPress={() => setLoadAttempt((value) => value + 1)} variant="ghost">
+              Réessayer
+            </BrandButton>
           </View>
-
-          <View style={styles.optionGroup}>
-            <Text style={styles.groupLabel}>Niveau</Text>
-            <View style={styles.optionGrid}>
-              {levels.map((option) => (
-                <BrandButton
-                  key={option.value}
-                  onPress={() => selectOption(setLevel, option.value)}
-                  variant={level === option.value ? 'secondary' : 'ghost'}
-                >
-                  {option.label}
-                </BrandButton>
-              ))}
+        ) : (
+          <View style={styles.form}>
+            <TextField
+              error={
+                showValidation && !birthdateIsValid
+                  ? "Entre une date valide qui n'est pas dans le futur."
+                  : ''
+              }
+              helperText="Format : AAAA-MM-JJ"
+              keyboardType="numbers-and-punctuation"
+              label="Date de naissance"
+              maxLength={10}
+              onChangeText={updateField(setBirthdate)}
+              placeholder="AAAA-MM-JJ"
+              value={birthdate}
+            />
+            <View style={styles.inlineFields}>
+              <View style={styles.inlineField}>
+                <TextField
+                  error={showValidation && !weightIsValid ? 'Saisis un poids de 30 à 300 kg.' : ''}
+                  helperText="En kg"
+                  keyboardType="decimal-pad"
+                  label="Poids"
+                  maxLength={6}
+                  onChangeText={updateField(setWeight)}
+                  placeholder="60"
+                  value={weight}
+                />
+              </View>
+              <View style={styles.inlineField}>
+                <TextField
+                  error={
+                    showValidation && !heightIsValid ? 'Saisis une taille de 120 à 230 cm.' : ''
+                  }
+                  helperText="En cm"
+                  keyboardType="number-pad"
+                  label="Taille"
+                  maxLength={3}
+                  onChangeText={updateField(setHeight)}
+                  placeholder="165"
+                  value={height}
+                />
+              </View>
             </View>
-          </View>
 
-          <View style={styles.optionGroup}>
-            <Text style={styles.groupLabel}>Objectif</Text>
-            <View style={styles.optionGrid}>
-              {goals.map((option) => (
-                <BrandButton
-                  key={option.value}
-                  onPress={() => selectOption(setGoal, option.value)}
-                  variant={goal === option.value ? 'secondary' : 'ghost'}
-                >
-                  {option.label}
-                </BrandButton>
-              ))}
+            <View style={styles.optionGroup}>
+              <Text style={styles.groupLabel}>Niveau</Text>
+              <View style={styles.optionGrid}>
+                {levels.map((option) => (
+                  <BrandButton
+                    key={option.value}
+                    onPress={() => selectOption(setLevel, option.value)}
+                    variant={level === option.value ? 'secondary' : 'ghost'}
+                  >
+                    {option.label}
+                  </BrandButton>
+                ))}
+              </View>
             </View>
-          </View>
 
-          <CycleSettingsForm
-            cycleLength={cycleLength}
-            cycleStartDate={cycleStartDate}
-            error={error}
-            isSaving={isSaving}
-            onCycleLengthChange={updateField(setCycleLength)}
-            onCycleStartDateChange={updateField(setCycleStartDate)}
-            onSave={handleSave}
-            onSecondaryAction={() => navigation.popTo('MainTabs', { screen: 'Home' })}
-            primaryLabel="Sauvegarder mon profil"
-            savingLabel="Sauvegarde..."
-            secondaryLabel="Retour à l'accueil"
-            showValidation={showValidation}
-            success={success}
-          />
-        </View>
+            <View style={styles.optionGroup}>
+              <Text style={styles.groupLabel}>Objectif</Text>
+              <View style={styles.optionGrid}>
+                {goals.map((option) => (
+                  <BrandButton
+                    key={option.value}
+                    onPress={() => selectOption(setGoal, option.value)}
+                    variant={goal === option.value ? 'secondary' : 'ghost'}
+                  >
+                    {option.label}
+                  </BrandButton>
+                ))}
+              </View>
+            </View>
+
+            <CycleSettingsForm
+              cycleLength={cycleLength}
+              cycleStartDate={cycleStartDate}
+              error={error}
+              isSaving={isSaving}
+              onCycleLengthChange={updateField(setCycleLength)}
+              onCycleStartDateChange={updateField(setCycleStartDate)}
+              onSave={handleSave}
+              primaryLabel="Sauvegarder mon profil"
+              savingLabel="Sauvegarde..."
+              showValidation={showValidation}
+            />
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -246,13 +262,10 @@ const styles = StyleSheet.create({
   header: {
     gap: spacing.md
   },
-  eyebrow: {
-    ...type.eyebrow,
-    color: colors.rose
-  },
+  error: { ...type.body, color: colors.roseLight },
   title: {
     ...type.title,
-    color: colors.white
+    color: colors.figmaText
   },
   subtitle: {
     color: colors.cream,

@@ -1,0 +1,16 @@
+appId: host.exp.exponent
+---
+- runFlow: open-login.yaml
+- tapOn: toi@email.com
+- inputText: ${MAIA_E2E_EMAIL}
+- hideKeyboard
+- tapOn: Ton mot de passe
+- inputText: ${MAIA_E2E_PASSWORD}
+- hideKeyboard
+- scrollUntilVisible:
+    element: { id: login-submit }
+    direction: DOWN
+- tapOn: { id: login-submit }
+- extendedWaitUntil:
+    visible: Aller à Accueil
+    timeout: 30000
