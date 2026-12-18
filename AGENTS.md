@@ -245,3 +245,11 @@ Pendant l'implémentation, privilégier les tests ciblés. Exécuter une validat
 - le comportement modifié ;
 - les vérifications effectuées ;
 - les risques ou travaux restant éventuellement à réaliser.
+
+## Migration de l’interface Figma vers Expo
+
+- La préparation est validée. Reprendre par `docs/ui-migration/progress.md` et suivre la skill `maia-figma-expo`, par parcours utilisateur.
+- Utiliser Figma pour le rendu et le code Maïa pour le comportement. Préserver les actions, validations, états, routes, liens profonds, permissions et données réelles. Toute fonction absente de Figma reste accessible jusqu’à décision produit. Demander l'avis de l'utilisateur avant de s'écarter d'une maquette jugée peu conventionnelle ou problématique pour l'ergonomie, ou de modifier un parcours fonctionnel.
+- Limiter les changements à la présentation frontend et aux composants, assets, dépendances et tests nécessaires. Préserver le backend, les contrats API, les schémas, les règles métier, les services, les hooks métier et le stockage. Conserver React Navigation, JavaScript et `StyleSheet`. Mutualiser les valeurs de design dans le thème et les composants partagés.
+- Utiliser les références locales en priorité et le MCP Figma officiel en lecture pour les informations manquantes ou modifiées, dans les pages `UI` et `Guide Line` hors archive. Cibler les nodes utiles et réutiliser les données déjà obtenues.
+- Effectuer les tests ciblés et les contrôles visuels sur mobile pendant l'implémentation. Regrouper lint, bundle, captures et Maestro de fin de parcours sur l'environnement isolé, selon `docs/ui-migration/visual-validation.md`. La mesure des écarts de pixels est facultative. Mettre à jour uniquement les lignes et décisions utiles de `progress.md`.

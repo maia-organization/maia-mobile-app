@@ -2,7 +2,6 @@ import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,6 +9,7 @@ import {
   View
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandButton } from '../components/BrandButton';
 import {
@@ -192,7 +192,7 @@ export function CommunityScreen({ navigation }) {
   );
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
       <ScrollView
         contentContainerStyle={styles.screen}
         refreshControl={
@@ -268,9 +268,9 @@ const styles = StyleSheet.create({
   safeArea: { backgroundColor: colors.ink, flex: 1 },
   screen: { gap: spacing.lg, padding: spacing.xl },
   header: { gap: spacing.md },
-  eyebrow: { ...type.eyebrow, color: colors.rose },
-  title: { ...type.title, color: colors.white },
-  subtitle: { ...type.body, color: colors.cream },
+  eyebrow: { ...type.eyebrow, color: colors.figmaYellow },
+  title: { ...type.title, color: colors.figmaText },
+  subtitle: { ...type.body, color: colors.figmaText },
   stateCard: {
     alignItems: 'center',
     backgroundColor: colors.surface,
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
   emptyTitle: { ...type.action, color: colors.honey },
   post: {
     backgroundColor: colors.surface,
-    borderColor: colors.borderLight,
+    borderColor: colors.figmaBorder,
     borderRadius: radius.md,
     borderWidth: 1,
     gap: spacing.sm,
@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
   reportTitle: { ...type.body, color: colors.cream },
   reasonOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   comment: {
-    borderBottomColor: colors.borderLight,
+    borderBottomColor: colors.figmaBorder,
     borderBottomWidth: 1,
     color: colors.white,
     flex: 1,

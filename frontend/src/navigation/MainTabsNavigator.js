@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { Image } from 'expo-image';
 
 import { HomeScreen } from '../screens/HomeScreen';
 import { CycleScreen } from '../screens/CycleScreen';
@@ -15,55 +16,109 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 const Tab = createBottomTabNavigator();
 
 const tabs = [
-  { label: 'Accueil', name: 'Home' },
-  { label: 'Cycle', name: 'Cycle' },
-  { label: 'Communauté', name: 'Community' },
-  { label: 'Planning', name: 'Planning' },
+  {
+    label: 'Accueil',
+    name: 'Home',
+    muted: require('../../assets/figma/nav-home-muted.svg'),
+    active: require('../../assets/figma/nav-home-active.svg')
+  },
+  {
+    label: 'Cycle',
+    name: 'Cycle',
+    muted: require('../../assets/figma/nav-cycle-muted.svg'),
+    active: require('../../assets/figma/nav-cycle-active.svg')
+  },
+  {
+    label: 'Communauté',
+    name: 'Community',
+    muted: require('../../assets/figma/nav-community-muted.svg'),
+    active: require('../../assets/figma/nav-community-active.svg')
+  },
+  { label: 'Planning', name: 'Planning', calendar: require('../../assets/figma/nav-calendar.svg') },
   { label: 'Stats', name: 'Stats' },
-  { label: 'Profil', name: 'Profile' }
+  {
+    label: 'Profil',
+    name: 'Profile',
+    muted: require('../../assets/figma/nav-profile-muted.svg'),
+    active: require('../../assets/figma/nav-profile-active.svg')
+  }
 ];
 
-function BottomNavigation({ descriptors, insets, navigation, state }) {
+export function BottomNavigation({ descriptors, insets, navigation, state }) {
   return (
     <View
       accessibilityRole="tablist"
       style={[styles.tabBar, { paddingBottom: Math.max(insets?.bottom || 0, spacing.sm) }]}
     >
-      {state.routes.map((route, index) => {
-        const tab = tabs.find(({ name }) => name === route.name);
-        if (!tab) return null;
+      <View style={styles.tabBarInner}>
+        {state.routes.map((route, index) => {
+          const tab = tabs.find(({ name }) => name === route.name);
+          if (!tab) return null;
 
-        const { options } = descriptors[route.key];
-        const isFocused = state.index === index;
-        const label = options.tabBarLabel || options.title || tab.label;
+          const { options } = descriptors[route.key];
+          const isFocused = state.index === index;
+          const label = options.tabBarLabel || options.title || tab.label;
 
-        const handlePress = () => {
-          const event = navigation.emit({
-            canPreventDefault: true,
-            target: route.key,
-            type: 'tabPress'
-          });
+          const handlePress = () => {
+            const event = navigation.emit({
+              canPreventDefault: true,
+              target: route.key,
+              type: 'tabPress'
+            });
 
-          if (!isFocused && !event.defaultPrevented) navigation.navigate(route.name);
-        };
+            if (!isFocused && !event.defaultPrevented) navigation.navigate(route.name);
+          };
 
-        return (
-          <Pressable
-            accessibilityLabel={`Aller à ${label}`}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: isFocused }}
-            key={route.key}
-            onPress={handlePress}
-            style={({ pressed }) => [
-              styles.tab,
-              isFocused && styles.tabActive,
-              pressed && styles.tabPressed
-            ]}
-          >
-            <Text style={[styles.tabLabel, isFocused && styles.tabLabelActive]}>{label}</Text>
-          </Pressable>
-        );
-      })}
+          return (
+            <Pressable
+              accessibilityLabel={`Aller à ${label}`}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: isFocused }}
+              key={route.key}
+              onPress={handlePress}
+              style={({ pressed }) => [styles.tab, pressed && styles.tabPressed]}
+            >
+              {tab.muted ? (
+                <Image
+                  source={isFocused ? tab.active : tab.muted}
+                  style={styles.tabIcon}
+                  contentFit="contain"
+                  accessible={false}
+                />
+              ) : tab.calendar ? (
+                <View style={styles.tabIconSlot}>
+                  <Image
+                    source={tab.calendar}
+                    style={styles.calendarIcon}
+                    contentFit="contain"
+                    accessible={false}
+                  />
+                </View>
+              ) : route.name === 'Stats' ? (
+                <View
+                  style={styles.statsIcon}
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                >
+                  {[7.5, 12, 16].map((height) => (
+                    <View
+                      key={height}
+                      style={[styles.statsBar, { height }, isFocused && styles.statsBarActive]}
+                    />
+                  ))}
+                </View>
+              ) : null}
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={[styles.tabLabel, isFocused && styles.tabLabelActive]}
+              >
+                {label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -179,38 +234,51 @@ export function MainTabsNavigator({ onLogout }) {
 
 const styles = StyleSheet.create({
   tabBar: {
-    backgroundColor: colors.surface,
-    borderTopColor: colors.borderLight,
-    borderTopWidth: 1,
-    flexDirection: 'row',
+    backgroundColor: colors.ink,
     paddingHorizontal: spacing.sm,
     paddingTop: spacing.sm
   },
+  tabBarInner: {
+    backgroundColor: '#1C1C1C',
+    borderColor: 'rgba(252,252,252,0.1)',
+    borderWidth: 0.5,
+    borderRadius: 38,
+    flexDirection: 'row',
+    minHeight: 68,
+    paddingHorizontal: 4,
+    paddingVertical: 4
+  },
   tab: {
     alignItems: 'center',
-    borderRadius: 10,
-    flex: 1,
-    minHeight: 52,
     justifyContent: 'center',
-    paddingHorizontal: spacing.xs,
-    paddingVertical: spacing.sm
+    flex: 1,
+    minHeight: 48,
+    gap: 3,
+    paddingHorizontal: 1
   },
-  tabActive: {
-    backgroundColor: colors.honey
+  tabIcon: { width: 24, height: 24 },
+  tabIconSlot: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
+  calendarIcon: { width: 15, height: 16.6667 },
+  statsIcon: {
+    width: 24,
+    height: 24,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    gap: 2.6,
+    paddingBottom: 4
   },
+  statsBar: { width: 3.6, borderRadius: 1.6, backgroundColor: 'rgba(252,252,252,0.6)' },
+  statsBarActive: { backgroundColor: colors.figmaYellow },
   tabLabel: {
-    color: colors.cream,
-    fontFamily: fonts.strong,
-    fontSize: 12,
-    lineHeight: 16,
+    color: 'rgba(252,252,252,0.7)',
+    fontFamily: fonts.body,
+    fontSize: 10,
+    lineHeight: 15,
     textAlign: 'center'
   },
-  tabLabelActive: {
-    color: colors.ink
-  },
-  tabPressed: {
-    opacity: 0.72
-  },
+  tabLabelActive: { color: colors.figmaYellow },
+  tabPressed: { opacity: 0.72 },
   tabScreen: {
     flex: 1
   }

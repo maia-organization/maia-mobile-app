@@ -1,0 +1,34 @@
+# Avancement Figma → Expo
+
+Préparation validée. Branche locale `feat/tech-design-002-migration-ui`, basée sur `7c1fb9b`. Migration reprise le 18 décembre 2026, changements locaux sans commit ni PR de migration.
+
+Reprendre au premier parcours en cours du tableau. Réutiliser les références existantes : [nodes et routes](screen-mapping.md), [design system](design-system.md), [plan](migration-plan.md). Les pages Figma de référence sont exclusivement `UI` et `Guide Line` hors archive. L'[environnement](environment.md) et les [validations](visual-validation.md) sont à consulter au besoin.
+
+## Suivi
+
+| Périmètre                                                 | État               | Dernières vérifications et suite                                                                                                                                                        |
+| --------------------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Préparation                                               | Validée            | MCP authentifié, 71 frames inventoriées, captures de référence, Pixel 7 Android, API et base isolées, Maestro.                                                                          |
+| Composants communs                                        | Validé sur Android | Typographie, boutons, champs, couleurs de phase et safe areas mutualisés. Lint, 75 tests frontend et export Android réussis.                                                            |
+| Onboarding / accueil public                               | Validé sur Android | Photo exacte de `344:6278`, dégradé et CTA ; intro persistée, accès inscription et connexion vérifiés par Maestro.                                                                      |
+| Connexion                                                 | Validé sur Android | Composition photographique et icônes contrôlées sur Pixel 7 ; connexion réelle et flow de récupération réussis.                                                                         |
+| Inscription                                               | Validé sur Android | Trois étapes capturées ; création d'un compte réel et arrivée sur l'accueil réussies dans la base isolée.                                                                               |
+| Mot de passe oublié / nouveau mot de passe                | À valider          | Flow de demande et tests UI réussis ; lien natif à vérifier.                                                                                                                            |
+| Accueil authentifié                                       | Validé sur Android | Recommandation réelle, adaptation suite aux symptômes (durée ajustée de 30 à 20 minutes), démarrage et lancement d'une nouvelle séance réussis.                                         |
+| Navigation                                                | Validé sur Android | Six onglets confirmés par l'utilisateur le 18 décembre ; test UI et flow Maestro authentifié réussis.                                                                                   |
+| Cycle                                                     | Validé sur Android | Direction sombre Maïa confirmée le 18 décembre. Anneau et calendrier alimentés par les projections API ; mise à jour du cycle et sauvegarde des symptômes réussies sur la base de test. |
+| Séance / récapitulatif                                    | Validé sur Android | Distance mise en avant, durée, allure et états GPS réels, récapitulatif ; démarrage, pause, reprise, arrêt et validation réels réussis.                                                 |
+| Publication / ressenti                                    | Validé sur Android | Carte des métriques réelles, visibilité et choix existants, échelles accessibles ; ressenti sauvegardé puis publication privée d'une autre séance réussie via l'API.                    |
+| Profil, Planning, Stats, Communauté et routes secondaires | À valider          | Design system commun et safe areas ; navigation vers les onglets, messages et groupes réussie sur Android. Tests UI Planning et configuration du profil ajoutés.                        |
+
+États utilisés : À faire, En cours, À valider (lot implémenté), Validé sur Android. Indiquer séparément la validation iOS lorsqu'elle est réalisée.
+
+## Points à reprendre
+
+- Compte : les données et tests existants sont utilisables ; l'ouverture du lien `maia://` nécessite un build natif de développement (Expo Go ne gère pas ce schéma). L'utilisateur a confirmé les droits des photos le 18 décembre.
+- Navigation : l'utilisateur a confirmé les six destinations existantes. Cycle : structure inspirée du wireframe dans le design system sombre Maïa ; journal d'humeur et articles nécessitent des fonctionnalités supplémentaires. Le calendrier affiche les dates réellement projetées par l'API.
+- Test authentifié : API et base `maia_e2e` rétablies, compte de référence avec préférences privées préparé et flow authentifié réussi. Le 404 de confidentialité sur un profil neuf reste un défaut préexistant.
+- iOS : validation native à planifier avec un appareil ou un hôte compatible. Le dernier `npm install` (`expo-linear-gradient`) signale 22 vulnérabilités modérées dans l'arbre frontend ; diagnostic de dépendances non réalisé.
+- Captures Android du 18 décembre dans `references/visual-audit/app-captures/2026-12-18/`. Émulateur Pixel 7, Expo Go 58 et API locale isolée, comptes de test `example.invalid`. Les flows `auth-entry-and-recovery`, `authenticated-tabs`, `auth-registration`, `cycle-and-session` et `session-publication` ont réussi. L'export final est dans `/tmp/maia-ui-export-final`.
+
+Les résultats détaillés, les scores de comparaison et les incidents précédents sont conservés dans [l'historique](progress-history.md) et le [rapport visuel](visual-report.md). Les consulter seulement si utiles à la tâche. Les références privées restent ignorées par Git.

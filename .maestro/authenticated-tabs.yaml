@@ -1,0 +1,18 @@
+appId: host.exp.exponent
+---
+- runFlow: subflows/sign-in.yaml
+- tapOn: Aller à Cycle
+- assertVisible: Mon cycle
+- tapOn: Aller à Planning
+- assertVisible: Ta semaine, à ton rythme.
+- tapOn: Aller à Profil
+- assertVisible: Mes informations
+- tapOn: Aller à Stats
+- assertVisible: Tes statistiques.
+- tapOn: Aller à Communauté
+- assertVisible: La communauté.
+- tapOn: Mes messages
+- assertVisible: Mes messages.
+- back
+- tapOn: Groupes de runneuses
+- assertVisible: Les groupes.

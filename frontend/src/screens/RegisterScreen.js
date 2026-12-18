@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BrandButton } from '../components/BrandButton';
 import { PasswordRequirements } from '../components/PasswordRequirements';
@@ -14,7 +14,17 @@ import {
   isValidIsoDate
 } from '../utils/validation';
 
-const steps = ['Compte', 'Profil', 'Cycle'];
+const steps = [
+  { title: 'S’inscrire', subtitle: 'Crée ton compte pour suivre tes progrès.' },
+  {
+    title: 'Ton profil de runneuse',
+    subtitle: 'Maïa adapte tes séances à ton niveau et à ton objectif.'
+  },
+  {
+    title: 'Ton cycle',
+    subtitle: 'Ces infos servent à placer ton entraînement dans la bonne phase du cycle.'
+  }
+];
 const levels = [
   { label: 'Débutante', value: 'debutante' },
   { label: 'Intermédiaire', value: 'intermediaire' },
@@ -126,31 +136,33 @@ export function RegisterScreen({ navigation, onAuthenticated }) {
 
   return (
     <AuthScreenLayout
-      eyebrow="Inscription"
+      background={require('../../assets/figma/password-reset-background.jpg')}
       footer={
         <BrandButton onPress={() => navigation.navigate('Login')} variant="ghost">
           Déjà un compte ? Connecte-toi
         </BrandButton>
       }
-      subtitle="Crée ton compte, puis donne à Maïa les infos utiles pour adapter tes premières séances."
-      title="Crée ton espace Maïa."
+      subtitle={steps[step].subtitle}
+      title={steps[step].title}
+      topAccessory={
+        <View accessibilityLabel={`Étape ${step + 1} sur ${steps.length}`} style={styles.stepper}>
+          {steps.map((item, index) => (
+            <View
+              key={item.title}
+              style={[styles.stepDot, index <= step && styles.stepDotActive]}
+            />
+          ))}
+        </View>
+      }
     >
-      <View style={styles.stepper}>
-        {steps.map((stepLabel, index) => (
-          <View key={stepLabel} style={[styles.stepDot, index <= step && styles.stepDotActive]}>
-            <Text style={[styles.stepDotText, index <= step && styles.stepDotTextActive]}>
-              {index + 1}
-            </Text>
-          </View>
-        ))}
-      </View>
-
       {step === 0 ? (
         <View style={styles.stepContent}>
           <TextField
+            variant="figma"
             autoCapitalize="words"
             error={touched.name && !nameIsValid ? 'Saisis un prénom de 2 à 50 caractères.' : ''}
             label="Prénom"
+            leadingIcon={require('../../assets/figma/icon-user.svg')}
             maxLength={50}
             onBlur={() => touch('name')}
             onChangeText={updateField(setName)}
@@ -159,6 +171,7 @@ export function RegisterScreen({ navigation, onAuthenticated }) {
             value={name}
           />
           <TextField
+            variant="figma"
             autoComplete="email"
             error={touched.email && !emailIsValid ? 'Entre une adresse email valide.' : ''}
             keyboardType="email-address"
@@ -172,6 +185,7 @@ export function RegisterScreen({ navigation, onAuthenticated }) {
             value={email}
           />
           <TextField
+            variant="figma"
             autoComplete="new-password"
             error={
               touched.password && !passwordIsValid
@@ -190,6 +204,7 @@ export function RegisterScreen({ navigation, onAuthenticated }) {
           />
           <PasswordRequirements password={password} />
           <TextField
+            variant="figma"
             autoComplete="new-password"
             error={
               touched.passwordConfirmation && !confirmationIsValid
@@ -216,13 +231,12 @@ export function RegisterScreen({ navigation, onAuthenticated }) {
             <Text style={styles.groupLabel}>Ton niveau</Text>
             <View style={styles.optionGrid}>
               {levels.map((option) => (
-                <BrandButton
+                <ProfileOption
                   key={option.value}
+                  label={option.label}
+                  selected={level === option.value}
                   onPress={() => setLevel(option.value)}
-                  variant={level === option.value ? 'secondary' : 'ghost'}
-                >
-                  {option.label}
-                </BrandButton>
+                />
               ))}
             </View>
           </View>
@@ -231,13 +245,12 @@ export function RegisterScreen({ navigation, onAuthenticated }) {
             <Text style={styles.groupLabel}>Ton objectif</Text>
             <View style={styles.optionGrid}>
               {goals.map((option) => (
-                <BrandButton
+                <ProfileOption
                   key={option.value}
+                  label={option.label}
+                  selected={goal === option.value}
                   onPress={() => setGoal(option.value)}
-                  variant={goal === option.value ? 'secondary' : 'ghost'}
-                >
-                  {option.label}
-                </BrandButton>
+                />
               ))}
             </View>
           </View>
@@ -246,10 +259,8 @@ export function RegisterScreen({ navigation, onAuthenticated }) {
 
       {step === 2 ? (
         <View style={styles.stepContent}>
-          <Text style={styles.helper}>
-            Ces infos servent à placer ton entraînement dans la bonne phase du cycle.
-          </Text>
           <TextField
+            variant="figma"
             error={
               touched.cycleStartDate && !isValidIsoDate(cycleStartDate)
                 ? "Entre une date valide qui n'est pas dans le futur."
@@ -266,6 +277,7 @@ export function RegisterScreen({ navigation, onAuthenticated }) {
             value={cycleStartDate}
           />
           <TextField
+            variant="figma"
             error={
               touched.cycleLength &&
               (!Number.isInteger(cycleLengthValue) || !isNumberInRange(cycleLengthValue, 21, 40))
@@ -296,59 +308,61 @@ export function RegisterScreen({ navigation, onAuthenticated }) {
             </BrandButton>
             <View style={styles.primaryAction}>
               {step < steps.length - 1 ? (
-                <BrandButton onPress={goNext}>Continuer</BrandButton>
+                <BrandButton onPress={goNext} variant="figmaPrimary">
+                  Continuer
+                </BrandButton>
               ) : (
-                <BrandButton disabled={isSubmitting} onPress={handleSubmit}>
+                <BrandButton disabled={isSubmitting} onPress={handleSubmit} variant="figmaPrimary">
                   {isSubmitting ? 'Création...' : 'Créer le compte'}
                 </BrandButton>
               )}
             </View>
           </View>
         ) : (
-          <BrandButton onPress={goNext}>Continuer</BrandButton>
+          <BrandButton onPress={goNext} variant="figmaPrimary">
+            Continuer
+          </BrandButton>
         )}
       </View>
     </AuthScreenLayout>
   );
 }
 
+function ProfileOption({ label, selected, onPress }) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
+      onPress={onPress}
+      style={[styles.option, selected && styles.optionSelected]}
+    >
+      <Text style={styles.optionText}>{label}</Text>
+      <View style={[styles.radio, selected && styles.radioSelected]} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  stepper: {
-    alignItems: 'center',
+  stepper: { flexDirection: 'row', gap: spacing.xs, alignSelf: 'center', width: '65%' },
+  stepDot: { flex: 1, height: 4, borderRadius: radius.round, backgroundColor: colors.figmaBorder },
+  stepDotActive: { backgroundColor: colors.figmaYellow },
+  stepContent: { gap: spacing.md },
+  optionGroup: { gap: spacing.sm },
+  optionGrid: { gap: spacing.sm },
+  option: {
     flexDirection: 'row',
-    gap: spacing.sm,
-    justifyContent: 'center',
-    marginBottom: spacing.sm
-  },
-  stepDot: {
     alignItems: 'center',
-    borderColor: colors.borderLight,
-    borderRadius: radius.round,
+    justifyContent: 'space-between',
+    borderColor: colors.figmaBorder,
     borderWidth: 1,
-    height: 32,
-    justifyContent: 'center',
-    width: 32
+    borderRadius: radius.sm,
+    minHeight: 44,
+    paddingHorizontal: spacing.md
   },
-  stepDotActive: {
-    backgroundColor: colors.honey,
-    borderColor: colors.honey
-  },
-  stepDotText: {
-    ...type.eyebrow,
-    color: colors.white
-  },
-  stepDotTextActive: {
-    color: colors.ink
-  },
-  stepContent: {
-    gap: spacing.lg
-  },
-  optionGroup: {
-    gap: spacing.md
-  },
-  optionGrid: {
-    gap: spacing.sm
-  },
+  optionSelected: { borderColor: colors.figmaYellow },
+  optionText: { ...type.figmaBody, color: colors.figmaText },
+  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: colors.figmaMuted },
+  radioSelected: { borderColor: colors.figmaYellow, borderWidth: 5, backgroundColor: colors.ink },
   primaryAction: {
     flex: 1
   },
@@ -357,13 +371,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.strong,
     fontSize: 13,
     letterSpacing: 0
-  },
-  helper: {
-    color: colors.cream,
-    fontFamily: fonts.body,
-    fontSize: 14,
-    letterSpacing: 0,
-    lineHeight: 20
   },
   actions: {
     gap: spacing.md,

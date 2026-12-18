@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandButton } from '../components/BrandButton';
 import { CycleSettingsForm } from '../components/CycleSettingsForm';
@@ -248,11 +249,11 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     ...type.eyebrow,
-    color: colors.rose
+    color: colors.figmaYellow
   },
   title: {
     ...type.title,
-    color: colors.white
+    color: colors.figmaText
   },
   subtitle: {
     color: colors.cream,

@@ -1,20 +1,15 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandButton } from '../components/BrandButton';
+import { CycleCalendar, CycleRing } from '../components/CycleOverview';
 import { CycleSettingsForm } from '../components/CycleSettingsForm';
 import { CycleTimeline } from '../components/CycleTimeline';
 import { getCycleView, updateCycle } from '../services/userApi';
-import { colors, fonts, radius, spacing, type } from '../theme';
+import { colors, fonts, spacing, type } from '../theme';
 import { isNumberInRange, isValidIsoDate } from '../utils/validation';
-
-const phaseColors = {
-  follicular: colors.honey,
-  luteal: colors.roseLight,
-  menstrual: colors.rose,
-  ovulatory: colors.success
-};
 
 export function CycleScreen({ navigation }) {
   const [cycle, setCycle] = useState(null);
@@ -93,7 +88,7 @@ export function CycleScreen({ navigation }) {
 
   if (isLoading) {
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
         <View style={styles.loading}>
           <ActivityIndicator color={colors.honey} />
         </View>
@@ -103,7 +98,7 @@ export function CycleScreen({ navigation }) {
 
   if (error && !cycle) {
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
         <View style={styles.errorScreen}>
           <Text accessibilityLiveRegion="polite" style={styles.error}>
             {error}
@@ -120,11 +115,10 @@ export function CycleScreen({ navigation }) {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
-          <Text style={styles.eyebrow}>MON CYCLE</Text>
-          <Text style={styles.title}>À ton rythme.</Text>
+          <Text style={styles.title}>Mon cycle</Text>
           <Text style={styles.subtitle}>
             Tes informations permettent à Maïa de mieux ajuster tes conseils et tes runs.
           </Text>
@@ -132,19 +126,18 @@ export function CycleScreen({ navigation }) {
 
         {cycle ? (
           <>
-            <View accessibilityLiveRegion="polite" style={styles.phaseCard}>
-              <Text style={styles.phaseLabel}>AUJOURD’HUI · JOUR {cycle.cycle_day}</Text>
-              <Text style={[styles.phaseTitle, { color: phaseColors[cycle.current_phase] }]}>
-                {cycle.current_phase_label}
-              </Text>
-              <Text style={styles.phaseText}>
-                Prochain cycle prévu le {cycle.next_cycle_start_date}.
-              </Text>
+            <View style={styles.symptomsCard}>
+              <Text style={styles.sectionTitle}>Comment te sens-tu ?</Text>
+              <BrandButton onPress={() => navigation.navigate('Symptoms')} variant="figmaPrimary">
+                Ajouter des symptômes
+              </BrandButton>
             </View>
+            <CycleRing cycle={cycle} />
             <CycleTimeline
               currentPhase={cycle.current_phase}
               projections={cycle.phase_projections}
             />
+            <CycleCalendar cycle={cycle} />
           </>
         ) : null}
 
@@ -162,7 +155,8 @@ export function CycleScreen({ navigation }) {
           secondaryLabel="Retour au profil"
           showValidation={showValidation}
           success={success}
-          title="Ajuster mes informations"
+          title="Modifier le cycle"
+          variant="figma"
         />
       </ScrollView>
     </SafeAreaView>
@@ -171,22 +165,25 @@ export function CycleScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   errorScreen: { flex: 1, gap: spacing.lg, justifyContent: 'center', padding: spacing.xl },
-  eyebrow: { ...type.eyebrow, color: colors.rose },
-  header: { gap: spacing.md },
+  error: { ...type.figmaBody, color: colors.roseLight, textAlign: 'center' },
+  header: { gap: spacing.sm },
   loading: { alignItems: 'center', flex: 1, justifyContent: 'center' },
-  phaseCard: {
+  symptomsCard: {
     backgroundColor: colors.surface,
-    borderColor: colors.borderLight,
-    borderRadius: radius.md,
+    borderColor: colors.figmaBorder,
+    borderRadius: 16,
     borderWidth: 1,
     gap: spacing.sm,
-    padding: spacing.xl
+    padding: spacing.lg
   },
-  phaseLabel: { ...type.eyebrow, color: colors.cream },
-  phaseText: { color: colors.cream, fontFamily: fonts.body, fontSize: 15, lineHeight: 21 },
-  phaseTitle: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34 },
+  sectionTitle: {
+    color: colors.figmaText,
+    fontFamily: fonts.mediumHeading,
+    fontSize: 20,
+    lineHeight: 26
+  },
   safeArea: { backgroundColor: colors.ink, flex: 1 },
   screen: { gap: spacing.xxl, padding: spacing.xl },
-  subtitle: { color: colors.cream, fontFamily: fonts.body, fontSize: 16, lineHeight: 23 },
-  title: { ...type.title, color: colors.white }
+  subtitle: { ...type.figmaBody, color: colors.figmaText },
+  title: { ...type.figmaTitle, color: colors.figmaText }
 });

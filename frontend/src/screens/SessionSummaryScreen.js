@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Alert, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandButton } from '../components/BrandButton';
 import { SessionMetric } from '../components/SessionMetric';
 import { completeSession } from '../services/userApi';
-import { colors, fonts, radius, spacing, type } from '../theme';
+import { colors, fonts, spacing, type } from '../theme';
 import { getPostSessionEncouragement } from '../utils/encouragement';
 import { describePace, formatDistance, formatDuration, formatPace } from '../utils/sessionFormat';
 
@@ -36,15 +37,21 @@ export function SessionSummaryScreen({ navigation, route }) {
           <Text accessibilityLiveRegion="polite" style={styles.encouragement}>
             {getPostSessionEncouragement(session)}
           </Text>
-          <SessionMetric label="Durée" value={formatDuration(session.duration)} />
-          <SessionMetric label="Distance" value={formatDistance(session.distance)} />
+          <View style={styles.metrics}>
+            <SessionMetric label="Distance" value={formatDistance(session.distance)} />
+            <SessionMetric label="Durée" value={formatDuration(session.duration)} />
+          </View>
           <SessionMetric
             label="Allure moyenne"
             spokenValue={describePace(session.average_pace)}
             value={formatPace(session.average_pace)}
           />
         </View>
-        <BrandButton disabled={isCompleting} onPress={() => void handleComplete()}>
+        <BrandButton
+          disabled={isCompleting}
+          onPress={() => void handleComplete()}
+          variant="figmaPrimary"
+        >
           {isCompleting ? 'Validation…' : 'Valider ma séance'}
         </BrandButton>
       </ScrollView>
@@ -55,14 +62,22 @@ export function SessionSummaryScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   safeArea: { backgroundColor: colors.ink, flex: 1 },
   screen: { flexGrow: 1, gap: spacing.xl, justifyContent: 'space-between', padding: spacing.xl },
-  eyebrow: { ...type.eyebrow, color: colors.rose },
+  eyebrow: { ...type.eyebrow, color: colors.figmaYellow },
   summary: {
-    backgroundColor: colors.honey,
-    borderRadius: radius.sm,
+    backgroundColor: colors.surface,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.figmaBorder,
     gap: spacing.md,
     padding: spacing.xl
   },
-  title: { color: colors.ink, fontFamily: fonts.heading, fontSize: 30, lineHeight: 36 },
-  subtitle: { color: colors.ink, fontFamily: fonts.body, fontSize: 17, lineHeight: 25 },
-  encouragement: { color: colors.ink, fontFamily: fonts.strong, fontSize: 16, lineHeight: 23 }
+  metrics: { flexDirection: 'row', gap: spacing.md },
+  title: { ...type.figmaTitle, color: colors.figmaText },
+  subtitle: { ...type.figmaBody, color: colors.figmaText },
+  encouragement: {
+    color: colors.figmaYellow,
+    fontFamily: fonts.strong,
+    fontSize: 14,
+    lineHeight: 22
+  }
 });

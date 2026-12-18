@@ -1,0 +1,26 @@
+appId: host.exp.exponent
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: unset
+- openLink:
+    link: 'exp://127.0.0.1:8081?__expo_disable_onboarding=1&__expo_disable_fab=1&__expo_disable_auto_launch=1'
+- extendedWaitUntil:
+    visible: 'Continue|Close|Continuer'
+    timeout: 90000
+- tapOn:
+    text: Continue
+    optional: true
+- tapOn:
+    text: Close
+    optional: true
+- repeat:
+    times: 3
+    commands:
+      - tapOn: Continuer
+- tapOn: Découvrir Maïa
+- extendedWaitUntil:
+    visible: "J'ai déjà un compte"
+    timeout: 30000
+- takeScreenshot: welcome

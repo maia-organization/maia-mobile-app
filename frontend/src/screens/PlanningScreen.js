@@ -3,13 +3,13 @@ import {
   ActivityIndicator,
   Alert,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   View
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandButton } from '../components/BrandButton';
 import {
@@ -18,7 +18,7 @@ import {
   getPlanning,
   movePlannedWorkout
 } from '../services/userApi';
-import { colors, fonts, radius, spacing, type } from '../theme';
+import { colors, cyclePhaseColors, fonts, radius, spacing, type } from '../theme';
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 const choices = [
@@ -26,12 +26,6 @@ const choices = [
   { label: 'Progressive', type: 'progressive' },
   { label: 'Dynamique', type: 'dynamic' }
 ];
-const phaseColors = {
-  follicular: colors.success,
-  luteal: colors.honey,
-  menstrual: colors.roseLight,
-  ovulatory: colors.rose
-};
 
 function toDate(value) {
   return new Date(`${value}T00:00:00.000Z`);
@@ -133,7 +127,7 @@ export function PlanningScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.screen} showsVerticalScrollIndicator={false}>
         <Text style={styles.eyebrow}>MON PLANNING</Text>
         <Text style={styles.title}>Ta semaine, à ton rythme.</Text>
@@ -157,7 +151,11 @@ export function PlanningScreen() {
               onPress={() => setSelectedType(choice.type)}
               style={[styles.choice, selectedType === choice.type && styles.choiceActive]}
             >
-              <Text style={styles.choiceText}>{choice.label}</Text>
+              <Text
+                style={[styles.choiceText, selectedType === choice.type && styles.choiceTextActive]}
+              >
+                {choice.label}
+              </Text>
             </Pressable>
           ))}
         </View>
@@ -190,7 +188,7 @@ export function PlanningScreen() {
                     onPress={() => manageWorkout(workout)}
                     style={styles.workout}
                   >
-                    <Text style={[styles.phase, { color: phaseColors[workout.phase] }]}>
+                    <Text style={[styles.phase, { color: cyclePhaseColors[workout.phase] }]}>
                       {workout.phase_label}
                     </Text>
                     <Text style={styles.workoutTitle}>{workout.title}</Text>
@@ -224,24 +222,34 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     paddingBottom: spacing.xxl
   },
-  eyebrow: { ...type.eyebrow, color: colors.rose },
-  title: { ...type.title, color: colors.white },
-  subtitle: { color: colors.cream, fontFamily: fonts.body, fontSize: 16, lineHeight: 23 },
-  weekControls: { flexDirection: 'row', justifyContent: 'space-between' },
+  eyebrow: { ...type.eyebrow, color: colors.figmaYellow },
+  title: { ...type.title, color: colors.figmaText },
+  subtitle: { ...type.figmaBody, color: colors.figmaText },
+  weekControls: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    justifyContent: 'space-between'
+  },
   choices: { flexDirection: 'row', gap: spacing.sm },
   choice: {
-    borderColor: colors.borderLight,
-    borderRadius: radius.sm,
+    borderColor: colors.figmaBorder,
+    borderRadius: radius.round,
     borderWidth: 1,
     flex: 1,
+    minHeight: 44,
+    justifyContent: 'center',
     padding: spacing.sm
   },
-  choiceActive: { backgroundColor: colors.honey },
-  choiceText: { color: colors.white, fontFamily: fonts.strong, textAlign: 'center' },
+  choiceActive: { backgroundColor: colors.figmaYellow, borderColor: colors.figmaYellow },
+  choiceText: { color: colors.figmaText, fontFamily: fonts.strong, textAlign: 'center' },
+  choiceTextActive: { color: colors.ink },
   days: { gap: spacing.sm },
   day: {
     backgroundColor: colors.surface,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.figmaBorder,
     gap: spacing.sm,
     padding: spacing.md
   },

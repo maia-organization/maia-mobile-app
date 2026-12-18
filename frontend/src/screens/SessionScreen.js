@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as Location from 'expo-location';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandButton } from '../components/BrandButton';
 import { SessionMetric } from '../components/SessionMetric';
 import { stopSession } from '../services/userApi';
-import { colors, fonts, radius, spacing, type } from '../theme';
-import { formatDistance, formatDuration } from '../utils/sessionFormat';
+import { colors, fonts, spacing, type } from '../theme';
+import { describePace, formatDistance, formatDuration, formatPace } from '../utils/sessionFormat';
 
 const EARTH_RADIUS_KM = 6371;
 
@@ -44,6 +45,7 @@ export function SessionScreen({ navigation, route }) {
   const [isPaused, setIsPaused] = useState(false);
   const [isStopping, setIsStopping] = useState(false);
   const [locationStatus, setLocationStatus] = useState('Connexion au GPS…');
+  const averagePace = distance > 0 && duration > 0 ? duration / 60 / distance : 0;
 
   const stopLocationTracking = useCallback(() => {
     removeLocationSubscription(locationSubscription.current);
@@ -156,44 +158,73 @@ export function SessionScreen({ navigation, route }) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.screen}>
-        <Text style={styles.eyebrow}>SÉANCE EN COURS</Text>
+      <ScrollView contentContainerStyle={styles.screen}>
+        <View style={styles.distanceCard}>
+          <Text style={styles.eyebrow}>{isPaused ? 'SÉANCE EN PAUSE' : 'SÉANCE EN COURS'}</Text>
+          <Text accessibilityLabel={`Distance ${formatDistance(distance)}`} style={styles.distance}>
+            {distance.toFixed(2)} <Text style={styles.distanceUnit}>km</Text>
+          </Text>
+          <Text style={styles.distanceLabel}>Distance</Text>
+        </View>
         <View style={styles.content}>
+          <View style={styles.metrics}>
+            <SessionMetric
+              label="Allure moyenne"
+              value={formatPace(averagePace)}
+              spokenValue={describePace(averagePace)}
+            />
+            <SessionMetric label="Durée" value={formatDuration(duration)} />
+          </View>
+          <Text accessibilityLiveRegion="polite" style={styles.locationStatus}>
+            {locationStatus}
+          </Text>
           <Text style={styles.title}>Cours à ton rythme.</Text>
           <Text style={styles.subtitle}>
             Écoute ton corps. Tes données sont enregistrées quand tu termines.
           </Text>
-          <SessionMetric label="Durée" value={formatDuration(duration)} />
-          <SessionMetric label="Distance" value={formatDistance(distance)} />
-          <Text accessibilityLiveRegion="polite" style={styles.locationStatus}>
-            {locationStatus}
-          </Text>
         </View>
         <View style={styles.actions}>
-          <BrandButton disabled={isStopping} onPress={handlePause} variant="secondary">
+          <BrandButton disabled={isStopping} onPress={handlePause} variant="figmaPrimary">
             {isPaused ? 'Reprendre' : 'Mettre en pause'}
           </BrandButton>
-          <BrandButton disabled={isStopping} onPress={() => void handleStop()}>
+          <BrandButton disabled={isStopping} onPress={() => void handleStop()} variant="ghost">
             {isStopping ? 'Enregistrement…' : 'Arrêter la séance'}
           </BrandButton>
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: { backgroundColor: colors.ink, flex: 1 },
-  screen: { flex: 1, justifyContent: 'space-between', padding: spacing.xl },
-  eyebrow: { ...type.eyebrow, color: colors.rose },
-  content: {
-    backgroundColor: colors.honey,
-    borderRadius: radius.sm,
-    gap: spacing.md,
-    padding: spacing.xl
+  screen: { flexGrow: 1, gap: spacing.xl },
+  eyebrow: { ...type.eyebrow, color: colors.ink },
+  distanceCard: {
+    backgroundColor: colors.figmaYellow,
+    borderBottomLeftRadius: 40,
+    borderBottomRightRadius: 40,
+    alignItems: 'center',
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.xxl,
+    gap: spacing.sm
   },
-  actions: { gap: spacing.md },
-  locationStatus: { color: colors.ink, fontFamily: fonts.body, fontSize: 14, lineHeight: 20 },
-  title: { color: colors.ink, fontFamily: fonts.heading, fontSize: 30, lineHeight: 36 },
-  subtitle: { color: colors.ink, fontFamily: fonts.body, fontSize: 17, lineHeight: 25 }
+  distance: {
+    fontFamily: fonts.mediumHeading,
+    color: colors.ink,
+    fontSize: 66,
+    lineHeight: 80,
+    textAlign: 'center'
+  },
+  distanceLabel: { ...type.figmaBody, color: colors.ink },
+  distanceUnit: { fontSize: 32, lineHeight: 40 },
+  metrics: { flexDirection: 'row', gap: spacing.md },
+  content: {
+    gap: spacing.md,
+    paddingHorizontal: spacing.xl
+  },
+  actions: { gap: spacing.md, marginTop: 'auto', padding: spacing.xl },
+  locationStatus: { ...type.figmaBody, color: colors.muted, marginBottom: spacing.xl },
+  title: { ...type.figmaTitle, color: colors.figmaText },
+  subtitle: { ...type.figmaBody, color: colors.figmaText }
 });

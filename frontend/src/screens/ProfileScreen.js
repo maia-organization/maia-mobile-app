@@ -1,15 +1,7 @@
 import { useCallback, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  View
-} from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandButton } from '../components/BrandButton';
 import {
@@ -188,7 +180,7 @@ export function ProfileScreen({ navigation, onLogout }) {
 
   if (isLoading) {
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
         <View style={styles.loading}>
           <ActivityIndicator color={colors.honey} />
         </View>
@@ -198,7 +190,7 @@ export function ProfileScreen({ navigation, onLogout }) {
 
   if (error || !profile) {
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
         <View style={styles.errorScreen}>
           <Text accessibilityLiveRegion="polite" style={styles.error}>
             {error || 'Ton profil est indisponible pour le moment.'}
@@ -212,7 +204,7 @@ export function ProfileScreen({ navigation, onLogout }) {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.screen} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <Text style={styles.eyebrow}>MON PROFIL</Text>
@@ -344,21 +336,21 @@ const styles = StyleSheet.create({
   loading: { alignItems: 'center', flex: 1, justifyContent: 'center' },
   errorScreen: { flex: 1, gap: spacing.lg, justifyContent: 'center', padding: spacing.xl },
   header: { gap: spacing.md },
-  eyebrow: { ...type.eyebrow, color: colors.rose },
-  title: { ...type.title, color: colors.white },
-  subtitle: { color: colors.cream, fontFamily: fonts.body, fontSize: 16, lineHeight: 23 },
+  eyebrow: { ...type.eyebrow, color: colors.figmaYellow },
+  title: { ...type.title, color: colors.figmaText },
+  subtitle: { ...type.figmaBody, color: colors.figmaText },
   section: { gap: spacing.sm },
-  sectionTitle: { color: colors.honey, fontFamily: fonts.strong, fontSize: 14, letterSpacing: 0 },
+  sectionTitle: { ...type.subtitle, color: colors.figmaText },
   card: {
     backgroundColor: colors.surface,
-    borderColor: colors.borderLight,
-    borderRadius: radius.sm,
+    borderColor: colors.figmaBorder,
+    borderRadius: radius.md,
     borderWidth: 1,
     overflow: 'hidden'
   },
   cycleAction: { padding: spacing.md },
   item: {
-    borderBottomColor: colors.borderLight,
+    borderBottomColor: colors.figmaBorder,
     borderBottomWidth: 1,
     gap: spacing.xs,
     padding: spacing.lg
@@ -373,7 +365,7 @@ const styles = StyleSheet.create({
   },
   notificationItem: {
     alignItems: 'center',
-    borderBottomColor: colors.borderLight,
+    borderBottomColor: colors.figmaBorder,
     borderBottomWidth: 1,
     flexDirection: 'row',
     justifyContent: 'space-between',

@@ -924,3 +924,19 @@ d'Expo Go sur le Wi-Fi et l'utilisation de la base de test `maia_e2e`.
 J'ai vérifié les réponses de Metro et de l'API sur le réseau local et exécuté
 le test d'intégration de l'API sur `maia_e2e`. La validation des parcours sur
 un iPhone physique reste à faire.
+
+## 4 décembre 2026 - Préparation de la migration de l’interface Figma
+
+J’ai isolé la préparation sur une branche locale et constitué une référence de l’interface Expo avant la refonte. J’ai configuré le MCP Figma distant, installé les skills et préparé un outillage Android avec Agent Device, Maestro, une base PostgreSQL de test et un script de comparaison visuelle. J’ai regroupé les procédures et les contrats à préserver dans `docs/ui-migration/`.
+
+J’ai vérifié le lint, l’export Expo Android, les suites Jest et le scénario PostgreSQL sur la base isolée. Le suivi des vérifications sur appareil et de l’accès Figma se trouve dans `docs/ui-migration/progress.md`.
+
+## 2026-12-04 — Réinitialisation du mot de passe
+
+J’ai corrigé l’affichage du message lorsqu’un lien de réinitialisation ne contient pas de jeton : l’utilisatrice voit désormais que le lien est invalide. J’ai ajouté un test UI ciblé et vérifié le circuit API sur une base de test isolée, avec interception locale de l’envoi e-mail. L’ouverture du lien dans un build natif et la livraison e-mail restent à vérifier.
+
+## 18 décembre 2026 - Migration de l'interface Figma vers Expo
+
+J'ai repris la migration `TECH-DESIGN-002` et appliqué les composants, la typographie et les couleurs du design system Maïa aux parcours de compte, d'accueil, de cycle, de séance, de publication, de ressenti et aux écrans secondaires. J'ai ajouté un anneau et un calendrier de cycle à partir des données réelles de l'API et conservé les six onglets, selon les décisions validées par l'utilisateur. J'ai également reçu confirmation des droits de diffusion des photos des maquettes.
+
+**Vérifications :** le lint, les 75 tests frontend et l'export Android passent. Sur Pixel 7 et la base isolée `maia_e2e`, j'ai rejoué l'inscription réelle, la connexion, la récupération du compte, la navigation, la modification du cycle, les symptômes, le démarrage et l'arrêt de séance, la sauvegarde du ressenti et la publication privée. Les captures et les points restant à valider sur iOS et pour le lien natif sont recensés dans `docs/ui-migration/progress.md`.

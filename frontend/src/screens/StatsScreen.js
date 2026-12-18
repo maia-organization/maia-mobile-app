@@ -234,7 +234,7 @@ export function StatsScreen() {
   });
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.screen} showsVerticalScrollIndicator={false}>
         <View style={styles.heading}>
           <Text style={styles.eyebrow}>TES PROGRÈS</Text>
@@ -347,9 +347,9 @@ const styles = StyleSheet.create({
   safeArea: { backgroundColor: colors.ink, flex: 1 },
   screen: { flexGrow: 1, gap: spacing.xl, padding: spacing.xl },
   heading: { gap: spacing.md },
-  eyebrow: { ...type.eyebrow, color: colors.rose },
-  title: { ...type.title, color: colors.white },
-  subtitle: { color: colors.cream, fontFamily: fonts.body, fontSize: 16, lineHeight: 23 },
+  eyebrow: { ...type.eyebrow, color: colors.figmaYellow },
+  title: { ...type.title, color: colors.figmaText },
+  subtitle: { ...type.figmaBody, color: colors.figmaText },
   stats: { gap: spacing.md },
   goalCard: {
     backgroundColor: colors.surface,
@@ -445,13 +445,20 @@ const styles = StyleSheet.create({
   },
   emptyHistoryText: { color: colors.cream, fontFamily: fonts.body, fontSize: 15, lineHeight: 21 },
   statCard: {
-    backgroundColor: colors.honey,
-    borderRadius: radius.sm,
+    backgroundColor: colors.surface,
+    borderColor: colors.figmaBorder,
+    borderWidth: 1,
+    borderRadius: radius.md,
     gap: spacing.xs,
     padding: spacing.lg
   },
-  statValue: { color: colors.ink, fontFamily: fonts.heading, fontSize: 35, lineHeight: 42 },
-  statLabel: { color: colors.ink, fontFamily: fonts.strong, fontSize: 16, lineHeight: 22 },
+  statValue: {
+    color: colors.figmaYellow,
+    fontFamily: fonts.mediumHeading,
+    fontSize: 35,
+    lineHeight: 42
+  },
+  statLabel: { ...type.figmaBody, color: colors.figmaText },
   loadingCard: {
     alignItems: 'center',
     backgroundColor: colors.surface,

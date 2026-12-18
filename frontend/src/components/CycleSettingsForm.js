@@ -18,11 +18,14 @@ export function CycleSettingsForm({
   secondaryLabel,
   showValidation,
   success,
-  title
+  title,
+  variant
 }) {
   return (
     <View style={styles.container}>
-      {title ? <Text style={styles.title}>{title}</Text> : null}
+      {title ? (
+        <Text style={[styles.title, variant === 'figma' && styles.figmaTitle]}>{title}</Text>
+      ) : null}
       <CycleFields
         cycleLength={cycleLength}
         cycleStartDate={cycleStartDate}
@@ -30,6 +33,7 @@ export function CycleSettingsForm({
         onCycleStartDateChange={onCycleStartDateChange}
         onSubmitEditing={onSave}
         showValidation={showValidation}
+        variant={variant}
       />
       {error ? (
         <Text accessibilityLiveRegion="polite" style={styles.error}>
@@ -42,7 +46,11 @@ export function CycleSettingsForm({
         </Text>
       ) : null}
       <View style={styles.actions}>
-        <BrandButton disabled={isSaving} onPress={onSave}>
+        <BrandButton
+          disabled={isSaving}
+          onPress={onSave}
+          variant={variant === 'figma' ? 'figmaPrimary' : 'primary'}
+        >
           {isSaving ? savingLabel : primaryLabel}
         </BrandButton>
         <BrandButton onPress={onSecondaryAction} variant="ghost">
@@ -75,5 +83,11 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     textAlign: 'center'
   },
-  title: { color: colors.honey, fontFamily: fonts.strong, fontSize: 16 }
+  title: { color: colors.honey, fontFamily: fonts.strong, fontSize: 16 },
+  figmaTitle: {
+    color: colors.figmaText,
+    fontFamily: fonts.mediumHeading,
+    fontSize: 22,
+    lineHeight: 28
+  }
 });

@@ -1,14 +1,7 @@
 import { useCallback, useState } from 'react';
-import {
-  ActivityIndicator,
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View
-} from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandButton } from '../components/BrandButton';
 import {
@@ -143,14 +136,14 @@ export function GroupDetailScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   safe: { backgroundColor: colors.ink, flex: 1 },
   screen: { gap: spacing.lg, padding: spacing.xl },
-  eyebrow: { ...type.eyebrow, color: colors.rose },
-  title: { ...type.title, color: colors.white },
-  subtitle: { ...type.body, color: colors.cream },
+  eyebrow: { ...type.eyebrow, color: colors.figmaYellow },
+  title: { ...type.title, color: colors.figmaText },
+  subtitle: { ...type.body, color: colors.figmaText },
   sectionTitle: { ...type.action, color: colors.honey },
   section: { gap: spacing.sm },
   card: {
     backgroundColor: colors.surface,
-    borderColor: colors.borderLight,
+    borderColor: colors.figmaBorder,
     borderRadius: radius.md,
     borderWidth: 1,
     gap: spacing.sm,
@@ -158,7 +151,7 @@ const styles = StyleSheet.create({
   },
   author: { ...type.action, color: colors.white },
   input: {
-    borderBottomColor: colors.borderLight,
+    borderBottomColor: colors.figmaBorder,
     borderBottomWidth: 1,
     color: colors.white,
     minHeight: 80,

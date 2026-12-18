@@ -1,14 +1,22 @@
 import { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View
+} from 'react-native';
 
+import { AuthPhotoBackground } from '../components/AuthPhotoBackground';
 import { BrandButton } from '../components/BrandButton';
 import { TextField } from '../components/TextField';
-import { AuthScreenLayout } from './AuthScreenLayout';
 import { loginUser } from '../services/authApi';
-import { colors, fonts, radius, spacing, type } from '../theme';
+import { colors, fonts, type } from '../theme';
 import { isValidEmail } from '../utils/validation';
 
-const maiaIcon = require('../../assets/maia-app-icon.png');
+const background = require('../../assets/figma/login-background.jpg');
 
 export function LoginScreen({ navigation, onAuthenticated }) {
   const [email, setEmail] = useState('');
@@ -53,92 +61,118 @@ export function LoginScreen({ navigation, onAuthenticated }) {
   };
 
   return (
-    <AuthScreenLayout
-      eyebrow="Connexion"
-      footer={
-        <BrandButton onPress={() => navigation.navigate('Register')} variant="ghost">
-          Pas encore de compte ? Rejoins l'aventure
-        </BrandButton>
-      }
-      subtitle="Connecte-toi pour retrouver ton profil, ton cycle et tes prochaines séances."
-      title="Ravie de te revoir."
-      topAccessory={
-        <View style={styles.brandLockup}>
-          <Image source={maiaIcon} style={styles.logo} />
-          <View style={styles.phaseBadge}>
-            <Text style={styles.phaseBadgeText}>JUST FOR HER</Text>
+    <AuthPhotoBackground source={background}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <View style={styles.sheet}>
+            <View style={styles.header}>
+              <Text style={styles.title}>Se connecter</Text>
+              <Text style={styles.subtitle}>
+                Connecte-toi pour retrouver ton profil, ton cycle et tes prochaines séances.
+              </Text>
+            </View>
+            <TextField
+              variant="figma"
+              autoComplete="email"
+              error={touched.email && !emailIsValid ? 'Entre une adresse email valide.' : ''}
+              keyboardType="email-address"
+              label="Email"
+              maxLength={254}
+              onBlur={() => setTouched((current) => ({ ...current, email: true }))}
+              onChangeText={updateField(setEmail)}
+              placeholder="toi@email.com"
+              returnKeyType="next"
+              textContentType="emailAddress"
+              value={email}
+            />
+            <TextField
+              variant="figma"
+              autoComplete="password"
+              error={touched.password && !passwordIsValid ? 'Entre ton mot de passe.' : ''}
+              label="Mot de passe"
+              maxLength={128}
+              onBlur={() => setTouched((current) => ({ ...current, password: true }))}
+              onChangeText={updateField(setPassword)}
+              onSubmitEditing={handleSubmit}
+              placeholder="Ton mot de passe"
+              returnKeyType="done"
+              secureTextEntry
+              textContentType="password"
+              value={password}
+            />
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => navigation.navigate('PasswordResetRequest')}
+              style={styles.forgot}
+            >
+              <Text style={styles.forgotText}>Mot de passe oublié ?</Text>
+            </Pressable>
+            {error ? <Text style={styles.error}>{error}</Text> : null}
+            <BrandButton
+              disabled={isSubmitting}
+              onPress={handleSubmit}
+              testID="login-submit"
+              variant="figmaPrimary"
+            >
+              {isSubmitting ? 'Connexion...' : 'Se connecter'}
+            </BrandButton>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Pas encore de compte ? Rejoins l'aventure"
+              onPress={() => navigation.navigate('Register')}
+              style={styles.register}
+            >
+              <Text style={styles.registerText}>
+                Tu n’as pas de compte ? <Text style={styles.registerLink}>S’inscrire</Text>
+              </Text>
+            </Pressable>
+            <Text style={styles.notice}>
+              Maïa accompagne ton entraînement. L'application ne remplace pas un avis médical.
+            </Text>
           </View>
-        </View>
-      }
-    >
-      <TextField
-        autoComplete="email"
-        error={touched.email && !emailIsValid ? 'Entre une adresse email valide.' : ''}
-        keyboardType="email-address"
-        label="Email"
-        maxLength={254}
-        onBlur={() => setTouched((current) => ({ ...current, email: true }))}
-        onChangeText={updateField(setEmail)}
-        placeholder="toi@email.com"
-        returnKeyType="next"
-        textContentType="emailAddress"
-        value={email}
-      />
-      <TextField
-        autoComplete="password"
-        error={touched.password && !passwordIsValid ? 'Entre ton mot de passe.' : ''}
-        label="Mot de passe"
-        maxLength={128}
-        onBlur={() => setTouched((current) => ({ ...current, password: true }))}
-        onChangeText={updateField(setPassword)}
-        onSubmitEditing={handleSubmit}
-        placeholder="Ton mot de passe"
-        returnKeyType="done"
-        secureTextEntry
-        textContentType="password"
-        value={password}
-      />
-      <BrandButton onPress={() => navigation.navigate('PasswordResetRequest')} variant="ghost">
-        Mot de passe oublié ?
-      </BrandButton>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      <BrandButton disabled={isSubmitting} onPress={handleSubmit}>
-        {isSubmitting ? 'Connexion...' : 'Se connecter'}
-      </BrandButton>
-      <Text style={styles.notice}>
-        Maïa accompagne ton entraînement. L'application ne remplace pas un avis médical.
-      </Text>
-    </AuthScreenLayout>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </AuthPhotoBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  brandLockup: {
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    gap: spacing.md
+  flex: { flex: 1 },
+  scroll: { flexGrow: 1, justifyContent: 'flex-end' },
+  sheet: {
+    backgroundColor: 'rgba(15,15,15,0.95)',
+    borderColor: colors.figmaYellow,
+    borderTopWidth: 1,
+    borderTopLeftRadius: 40,
+    borderTopRightRadius: 40,
+    paddingHorizontal: 32,
+    paddingTop: 32,
+    paddingBottom: 32,
+    gap: 16
   },
-  logo: {
-    borderRadius: 18,
-    height: 52,
-    width: 52
+  header: { alignItems: 'center', gap: 8, marginBottom: 17 },
+  title: {
+    color: colors.figmaText,
+    ...type.figmaTitle,
+    textAlign: 'center'
   },
-  phaseBadge: {
-    backgroundColor: colors.honey,
-    borderRadius: radius.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm
+  subtitle: {
+    color: colors.figmaText,
+    ...type.figmaBody,
+    textAlign: 'center'
   },
-  phaseBadgeText: {
-    ...type.eyebrow,
-    color: colors.ink
-  },
+  forgot: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center' },
+  forgotText: { color: '#A7A193', fontFamily: fonts.body, fontSize: 12 },
+  register: { minHeight: 44, justifyContent: 'center' },
+  registerText: { color: colors.figmaText, fontFamily: fonts.body, fontSize: 13 },
+  registerLink: { color: colors.figmaYellow, textDecorationLine: 'underline' },
   notice: {
     color: colors.muted,
     fontFamily: fonts.body,
     fontSize: 12,
-    letterSpacing: 0,
     lineHeight: 18,
     textAlign: 'center'
   },
@@ -146,7 +180,6 @@ const styles = StyleSheet.create({
     color: colors.roseLight,
     fontFamily: fonts.strong,
     fontSize: 13,
-    letterSpacing: 0,
     lineHeight: 18,
     textAlign: 'center'
   }

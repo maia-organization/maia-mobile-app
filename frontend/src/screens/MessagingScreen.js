@@ -217,12 +217,12 @@ export function MessagingScreen() {
 const styles = StyleSheet.create({
   safeArea: { backgroundColor: colors.ink, flex: 1 },
   screen: { gap: spacing.lg, padding: spacing.xl },
-  eyebrow: { ...type.eyebrow, color: colors.rose },
-  title: { ...type.title, color: colors.white },
-  subtitle: { ...type.body, color: colors.cream },
+  eyebrow: { ...type.eyebrow, color: colors.figmaYellow },
+  title: { ...type.title, color: colors.figmaText },
+  subtitle: { ...type.body, color: colors.figmaText },
   card: {
     backgroundColor: colors.surface,
-    borderColor: colors.borderLight,
+    borderColor: colors.figmaBorder,
     borderRadius: radius.md,
     borderWidth: 1,
     gap: spacing.sm,
@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: { ...type.action, color: colors.honey },
   unread: { ...type.action, color: colors.roseLight },
-  row: { borderTopColor: colors.borderLight, borderTopWidth: 1, paddingVertical: spacing.md },
+  row: { borderTopColor: colors.figmaBorder, borderTopWidth: 1, paddingVertical: spacing.md },
   rowText: { ...type.body, color: colors.white },
   messageList: { gap: spacing.md, paddingVertical: spacing.md },
   messageBubble: {
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
   messageText: { ...type.body, color: colors.white },
   composer: { alignItems: 'center', flexDirection: 'row', gap: spacing.sm },
   input: {
-    borderBottomColor: colors.borderLight,
+    borderBottomColor: colors.figmaBorder,
     borderBottomWidth: 1,
     color: colors.white,
     flex: 1,

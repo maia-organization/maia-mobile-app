@@ -1,15 +1,7 @@
 import { useCallback, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Image,
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View
-} from 'react-native';
+import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandButton } from '../components/BrandButton';
 import { adaptTodayWorkout, getTodayWorkout, startSession } from '../services/userApi';
@@ -22,6 +14,13 @@ const intensityLabels = {
   low: 'Douce',
   moderate: 'Modérée',
   progressive: 'Progressive'
+};
+
+const phaseLabels = {
+  follicular: 'Phase folliculaire',
+  luteal: 'Phase lutéale',
+  menstrual: 'Phase menstruelle',
+  ovulatory: 'Phase ovulatoire'
 };
 
 export function HomeScreen({ navigation, onLogout }) {
@@ -91,7 +90,7 @@ export function HomeScreen({ navigation, onLogout }) {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.screen} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <Image source={maiaIcon} style={styles.logo} />
@@ -108,7 +107,7 @@ export function HomeScreen({ navigation, onLogout }) {
 
           {isLoadingWorkout ? (
             <View style={styles.todayCard}>
-              <ActivityIndicator color={colors.ink} />
+              <ActivityIndicator color={colors.figmaYellow} />
               <Text style={styles.loadingText}>Préparation de ta séance…</Text>
             </View>
           ) : null}
@@ -126,7 +125,9 @@ export function HomeScreen({ navigation, onLogout }) {
 
           {workout ? (
             <View style={styles.todayCard}>
-              <Text style={styles.cardEyebrow}>AUJOURD’HUI · {workout.phase}</Text>
+              <Text style={styles.cardEyebrow}>
+                AUJOURD’HUI · {phaseLabels[workout.phase] || workout.phase}
+              </Text>
               {workout.completed ? (
                 <View
                   accessibilityLabel="Séance du jour terminée et ajoutée à ton historique"
@@ -161,14 +162,14 @@ export function HomeScreen({ navigation, onLogout }) {
                     <BrandButton
                       disabled={isAdapting}
                       onPress={() => void handleAdaptWorkout({ intensity: 'low', type: 'run' })}
-                      variant="secondary"
+                      variant="ghost"
                     >
                       Alléger
                     </BrandButton>
                     <BrandButton
                       disabled={isAdapting}
                       onPress={() => void handleAdaptWorkout({ intensity: 'high', type: 'run' })}
-                      variant="secondary"
+                      variant="ghost"
                     >
                       Augmenter
                     </BrandButton>
@@ -176,7 +177,7 @@ export function HomeScreen({ navigation, onLogout }) {
                   <BrandButton
                     disabled={isAdapting}
                     onPress={() => void handleAdaptWorkout({ intensity: 'low', type: 'walk' })}
-                    variant="secondary"
+                    variant="ghost"
                   >
                     {isAdapting ? 'Adaptation…' : 'Passer à la marche'}
                   </BrandButton>
@@ -185,7 +186,7 @@ export function HomeScreen({ navigation, onLogout }) {
               <BrandButton
                 disabled={isStarting}
                 onPress={() => void handleStartWorkout()}
-                variant="primary"
+                variant="figmaPrimary"
               >
                 {isStarting
                   ? 'Démarrage…'
@@ -198,19 +199,19 @@ export function HomeScreen({ navigation, onLogout }) {
         </View>
 
         <View style={styles.actions}>
-          <BrandButton onPress={() => navigation.navigate('Stats')} variant="secondary">
+          <BrandButton onPress={() => navigation.navigate('Stats')} variant="ghost">
             Voir mes statistiques
           </BrandButton>
-          <BrandButton onPress={() => navigation.navigate('Profile')} variant="secondary">
+          <BrandButton onPress={() => navigation.navigate('Profile')} variant="ghost">
             Consulter mon profil
           </BrandButton>
-          <BrandButton onPress={() => navigation.navigate('Cycle')} variant="secondary">
+          <BrandButton onPress={() => navigation.navigate('Cycle')} variant="ghost">
             Consulter mon cycle
           </BrandButton>
-          <BrandButton onPress={() => navigation.navigate('Symptoms')} variant="secondary">
+          <BrandButton onPress={() => navigation.navigate('Symptoms')} variant="ghost">
             Renseigner mes symptômes
           </BrandButton>
-          <BrandButton onPress={() => navigation.navigate('ProfileSetup')}>
+          <BrandButton onPress={() => navigation.navigate('ProfileSetup')} variant="ghost">
             Compléter mon profil
           </BrandButton>
           <BrandButton onPress={handleLogout} variant="ghost">
@@ -245,29 +246,28 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     ...type.eyebrow,
-    color: colors.rose
+    color: colors.figmaYellow
   },
   content: {
     gap: spacing.xl,
-    paddingVertical: spacing.xxl
+    paddingVertical: spacing.xl
   },
   hero: {
     gap: spacing.lg
   },
   title: {
-    ...type.title,
-    color: colors.white
+    ...type.figmaTitle,
+    color: colors.figmaText
   },
   subtitle: {
-    color: colors.cream,
-    fontFamily: fonts.body,
-    fontSize: 17,
-    letterSpacing: 0,
-    lineHeight: 25
+    ...type.figmaBody,
+    color: colors.figmaText
   },
   todayCard: {
-    backgroundColor: colors.honey,
-    borderRadius: radius.sm,
+    backgroundColor: colors.ink,
+    borderColor: colors.figmaBorder,
+    borderWidth: 1,
+    borderRadius: 16,
     gap: spacing.md,
     padding: spacing.lg
   },
@@ -285,14 +285,14 @@ const styles = StyleSheet.create({
     lineHeight: 21
   },
   loadingText: {
-    color: colors.ink,
+    color: colors.figmaText,
     fontFamily: fonts.strong,
     fontSize: 16,
     textAlign: 'center'
   },
   cardEyebrow: {
     ...type.eyebrow,
-    color: colors.ink
+    color: colors.figmaYellow
   },
   completedBanner: {
     alignItems: 'flex-start',
@@ -308,25 +308,28 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs
   },
   completedText: {
-    color: colors.ink,
+    color: colors.figmaText,
     fontFamily: fonts.strong,
     fontSize: 15,
     lineHeight: 21
   },
   cardTitle: {
-    color: colors.ink,
-    fontFamily: fonts.heading,
-    fontSize: 22,
+    color: colors.figmaText,
+    fontFamily: fonts.mediumHeading,
+    fontSize: 24,
     letterSpacing: 0,
     lineHeight: 27
   },
-  workoutDetails: { gap: spacing.xs },
-  detailText: { color: colors.ink, fontFamily: fonts.strong, fontSize: 16, lineHeight: 22 },
-  adaptation: { color: colors.ink, fontFamily: fonts.body, fontSize: 15, lineHeight: 21 },
-  encouragement: { color: colors.ink, fontFamily: fonts.strong, fontSize: 15, lineHeight: 22 },
+  workoutDetails: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
+  detailText: { color: colors.figmaText, fontFamily: fonts.strong, fontSize: 16, lineHeight: 22 },
+  adaptation: { color: colors.figmaText, fontFamily: fonts.body, fontSize: 15, lineHeight: 21 },
+  encouragement: {
+    color: colors.figmaText,
+    ...type.figmaBody
+  },
   adaptations: { gap: spacing.sm },
   adaptationsRow: { flexDirection: 'row', gap: spacing.sm },
-  adaptationsTitle: { color: colors.ink, fontFamily: fonts.strong, fontSize: 16 },
+  adaptationsTitle: { color: colors.figmaText, fontFamily: fonts.strong, fontSize: 16 },
   actions: {
     gap: spacing.md
   }

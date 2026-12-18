@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandButton } from '../components/BrandButton';
+import { SessionMetric } from '../components/SessionMetric';
 import { createCommunityPost } from '../services/userApi';
-import { colors, radius, spacing, type } from '../theme';
+import { colors, spacing, type } from '../theme';
+import { describePace, formatDistance, formatDuration, formatPace } from '../utils/sessionFormat';
 
 export function PublishRunScreen({ navigation, route }) {
   const { session, sessionId } = route.params;
@@ -26,12 +29,21 @@ export function PublishRunScreen({ navigation, route }) {
   };
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.screen}>
-        <Text style={styles.eyebrow}>PARTAGER MA COURSE</Text>
-        <Text style={styles.title}>Une belle sortie à célébrer.</Text>
-        <Text style={styles.metrics}>
-          {session.distance.toFixed(2)} km · {Math.round(session.duration / 60)} min
-        </Text>
+      <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
+        <Text style={styles.title}>Partager ma course</Text>
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Une belle sortie à célébrer.</Text>
+          <View style={styles.metrics}>
+            <SessionMetric label="Distance" value={formatDistance(session.distance)} />
+            <SessionMetric label="Durée" value={formatDuration(session.duration)} />
+          </View>
+          <SessionMetric
+            label="Allure moyenne"
+            value={formatPace(session.average_pace)}
+            spokenValue={describePace(session.average_pace)}
+          />
+        </View>
+        <Text style={styles.label}>Ton ressenti</Text>
         <TextInput
           accessibilityLabel="Mon ressenti"
           maxLength={500}
@@ -42,18 +54,19 @@ export function PublishRunScreen({ navigation, route }) {
           style={styles.input}
           value={message}
         />
+        <Text style={styles.label}>Visibilité</Text>
         <View style={styles.visibility}>
           <BrandButton
             compact
             onPress={() => setVisibility('public')}
-            variant={visibility === 'public' ? 'secondary' : 'ghost'}
+            variant={visibility === 'public' ? 'figmaPrimary' : 'ghost'}
           >
             Publique
           </BrandButton>
           <BrandButton
             compact
             onPress={() => setVisibility('private')}
-            variant={visibility === 'private' ? 'secondary' : 'ghost'}
+            variant={visibility === 'private' ? 'figmaPrimary' : 'ghost'}
           >
             Privée
           </BrandButton>
@@ -63,7 +76,7 @@ export function PublishRunScreen({ navigation, route }) {
             {error}
           </Text>
         )}
-        <BrandButton disabled={isPublishing} onPress={() => void publish()}>
+        <BrandButton disabled={isPublishing} onPress={() => void publish()} variant="figmaPrimary">
           {isPublishing ? 'Publication…' : 'Publier ma course'}
         </BrandButton>
         <BrandButton disabled={isPublishing} onPress={continueToFeedback} variant="ghost">
@@ -76,15 +89,26 @@ export function PublishRunScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   safeArea: { backgroundColor: colors.ink, flex: 1 },
   screen: { gap: spacing.lg, padding: spacing.xl },
-  eyebrow: { ...type.eyebrow, color: colors.rose },
-  title: { ...type.title, color: colors.white },
-  metrics: { ...type.body, color: colors.honey },
+  title: { ...type.figmaTitle, color: colors.figmaText },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderTopColor: colors.figmaYellow,
+    borderColor: colors.figmaBorder,
+    padding: spacing.xl,
+    gap: spacing.md
+  },
+  cardTitle: { ...type.figmaTitle, color: colors.figmaText, fontSize: 24, lineHeight: 30 },
+  metrics: { flexDirection: 'row', gap: spacing.md },
+  label: { ...type.figmaBody, color: colors.figmaText },
   input: {
     backgroundColor: colors.surface,
-    borderColor: colors.borderLight,
-    borderRadius: radius.sm,
+    borderColor: colors.figmaBorder,
+    borderRadius: 16,
     borderWidth: 1,
     color: colors.white,
+    ...type.figmaBody,
     minHeight: 120,
     padding: spacing.md,
     textAlignVertical: 'top'

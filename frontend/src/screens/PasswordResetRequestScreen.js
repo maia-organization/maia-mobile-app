@@ -35,7 +35,7 @@ export function PasswordResetRequestScreen({ navigation }) {
 
   return (
     <AuthScreenLayout
-      eyebrow="Mot de passe oublié"
+      background={require('../../assets/figma/password-reset-background.jpg')}
       footer={
         <BrandButton onPress={() => navigation.navigate('Login')} variant="ghost">
           Retour à la connexion
@@ -45,6 +45,7 @@ export function PasswordResetRequestScreen({ navigation }) {
       title="Retrouve ton accès."
     >
       <TextField
+        variant="figma"
         autoComplete="email"
         error={error && !emailIsValid ? error : ''}
         keyboardType="email-address"
@@ -65,7 +66,11 @@ export function PasswordResetRequestScreen({ navigation }) {
         </Text>
       ) : null}
       {error && emailIsValid ? <Text style={styles.error}>{error}</Text> : null}
-      <BrandButton disabled={isSubmitting || submitted} onPress={handleSubmit}>
+      <BrandButton
+        disabled={isSubmitting || submitted}
+        onPress={handleSubmit}
+        variant="figmaPrimary"
+      >
         {isSubmitting ? 'Envoi en cours...' : 'Envoyer le lien'}
       </BrandButton>
     </AuthScreenLayout>
