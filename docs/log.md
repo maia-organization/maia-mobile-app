@@ -989,3 +989,9 @@ J'ai rejoué sur Android avec `maia_e2e` le parcours de séance, la création, l
 J’ai fusionné les PR #139 (action SonarQube épinglée) et #113 (contenus pédagogiques du cycle). J’ai intégré l’accès à ces contenus dans le nouveau parcours Cycle et adapté les tests au bouton animé de la migration. J’ai remplacé les mots de passe fixes du scénario PostgreSQL par des valeurs générées pour corriger l’alerte Sonar. J’ai également repris dans le dépôt le backlog des quinze nouvelles US et le mode de travail allégé pour les US à venir.
 
 J’ai fermé la PR #114 devenue incompatible avec le schéma et le nouveau profil, en conservant l’US #51 au backlog. Les tests UI ciblés de Cycle et des contenus pédagogiques passent (8 tests).
+
+J’ai fusionné la PR #144 sur `develop` (`74a02fe`) après réussite de la CI complète et du quality gate Sonar. Les six retours de test sur téléphone, le lien natif et la validation iOS restent documentés dans le plan de suivi. La prochaine US prioritaire est `US-SESSION-003` (#155).
+
+J’ai relancé les contrôles des PR Renovate sur la base de la migration, puis fusionné #133 (Testing Library 14.1.1), #136 (Nginx 1.31.11), #138 (PostgreSQL 18.7), #163 (Babel 7.29.21) et #164 (Fastify 5.12.10) après réussite de leurs CI. J’ai fermé #142, déjà intégrée par l’alignement Expo, et #134, #135, #140 et #141, incompatibles avec les versions retenues pour Expo SDK 58. La PR #137 reste ouverte car Sonar signale l’exécution en root des images Docker de développement.
+
+J’ai synchronisé les 74 tickets du Project après un dry-run sans nouvel identifiant à créer, puis vérifié les statuts Done de #50, #143 et #147 et Backlog de #51 et #155.
