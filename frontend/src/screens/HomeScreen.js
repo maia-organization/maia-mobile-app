@@ -14,7 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandButton } from '../components/BrandButton';
-import { adaptTodayWorkout, getTodayWorkout, startSession } from '../services/userApi';
+import { adaptTodayWorkout, getTodayWorkout } from '../services/userApi';
 import { colors, fonts, radius, spacing, type } from '../theme';
 
 const runnerPhoto = require('../../assets/figma/login-background.jpg');
@@ -74,8 +74,7 @@ export function HomeScreen({ navigation }) {
 
     setIsStarting(true);
     try {
-      const { session_id: sessionId } = await startSession();
-      navigation.navigate('Session', { sessionId });
+      navigation.navigate('PreSession', { workout });
     } catch (nextError) {
       Alert.alert('Impossible de démarrer la séance', nextError.message);
     } finally {
@@ -161,6 +160,11 @@ export function HomeScreen({ navigation }) {
               <View style={styles.metrics}>
                 <View style={styles.metric}>
                   <Text style={styles.metricValue}>{workout.duration} min</Text>
+                  {!!workout.reference_pace && (
+                    <Text style={styles.metricLabel}>
+                      Repère personnel : {workout.reference_pace.toFixed(1)} min/km
+                    </Text>
+                  )}
                   <Text style={styles.metricLabel}>Durée</Text>
                 </View>
                 <View style={styles.metric}>

@@ -228,8 +228,11 @@ export function deletePlannedWorkout(id) {
   return requestUser(`/planning/${id}`, { method: 'DELETE' });
 }
 
-export function startSession() {
-  return requestUser('/sessions/start', { method: 'POST' });
+export function startSession(payload) {
+  return requestUser('/sessions/start', {
+    method: 'POST',
+    ...(payload ? { body: JSON.stringify(payload) } : {})
+  });
 }
 
 export function stopSession(sessionId, coordinates) {
@@ -278,3 +281,10 @@ export function updatePrivacySettings(payload) {
 export function updatePlannedWorkout(id, payload) {
   return requestUser(`/planning/${id}`, { body: JSON.stringify(payload), method: 'PUT' });
 }
+
+export const getRunningPreferences = () => requestUser('/users/me/running-preferences');
+export const saveRunningPreferences = (payload) =>
+  requestUser('/users/me/running-preferences', { method: 'PUT', body: JSON.stringify(payload) });
+export const getSessionRoute = (id) => requestUser(`/sessions/${id}/route`);
+export const deleteSessionRoute = (id) =>
+  requestUser(`/sessions/${id}/route`, { method: 'DELETE' });

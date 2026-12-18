@@ -40,7 +40,8 @@ async function getTodayRecommendation(userId) {
       cycleLength: users.cycleLength,
       cycleStartDate: users.cycleStartDate,
       goal: users.goal,
-      level: users.level
+      level: users.level,
+      runningPreferences: users.runningPreferences
     })
     .from(users)
     .where(eq(users.id, userId))
@@ -136,7 +137,13 @@ async function getTodayRecommendation(userId) {
     )
     .limit(1);
 
-  return { cycleView, feedback, recommendation, storedRecommendation };
+  return {
+    cycleView,
+    feedback,
+    recommendation,
+    storedRecommendation,
+    runningPreferences: profile.runningPreferences
+  };
 }
 
 function workoutTitle(type, intensity) {
@@ -158,7 +165,14 @@ module.exports = async function workoutRoutes(app) {
     return successResponse({
       ...today.storedRecommendation,
       completed: await hasCompletedSession(request.user.sub, today.recommendation.date),
-      encouragement: getPreSessionEncouragement(today)
+      encouragement: getPreSessionEncouragement(today),
+      duration:
+        !today.runningPreferences || today.storedRecommendation?.manuallyAdapted
+          ? today.storedRecommendation.duration
+          : today.recommendation.duration,
+      ...(today.recommendation.reference_pace
+        ? { reference_pace: today.recommendation.reference_pace }
+        : {})
     });
   });
 

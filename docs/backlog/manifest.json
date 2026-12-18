@@ -506,7 +506,7 @@
       "title": "US - Personnaliser ses préférences de course",
       "priority": "P2",
       "estimate": 8,
-      "status": "Backlog",
+      "status": "Review",
       "areas": ["frontend", "backend"]
     },
     {
@@ -536,7 +536,7 @@
       "title": "US - Renseigner son ressenti avant la course",
       "priority": "P2",
       "estimate": 5,
-      "status": "Backlog",
+      "status": "Review",
       "areas": ["frontend", "backend"]
     },
     {
@@ -596,7 +596,7 @@
       "title": "US - Visualiser le tracé GPS de sa course",
       "priority": "P2",
       "estimate": 8,
-      "status": "Backlog",
+      "status": "Review",
       "areas": ["frontend", "backend"]
     },
     {

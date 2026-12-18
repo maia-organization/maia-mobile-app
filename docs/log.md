@@ -1012,3 +1012,14 @@ J’ai vérifié la sélection multiple, le retrait avant publication, le post p
 ### 2026-12-19 — US-PLANNING-002 (#157)
 
 J’ai ajouté la personnalisation du titre, de la description, des objectifs, de la durée et de l’intensité dans le planning. Je conserve les contrôles de date et l’adaptation au cycle. Une migration ajoute les deux champs textuels manquants. Je vérifie les routes planning et le formulaire avec les tests ciblés ; la migration et la revue mobile restent à valider sur une base isolée.
+
+
+### 2026-12-19 — US-ONBOARDING-002, US-FEEDBACK-002, US-SESSION-005 (#150, #153, #159)
+
+J’ai ajouté les préférences de course modifiables depuis les réglages, avec préparation et confirmation du programme avant l’accès aux séances. Les disponibilités et la fréquence alimentent les jours conseillés du planning, la durée ajuste les recommandations et les chronos donnent un repère d’allure personnel.
+
+J’ai placé une saisie facultative avant le démarrage. Je propose explicitement un allègement selon le ressenti et conserve séparément la réponse avant course et celle après course.
+
+J’ai conservé le trajet GPS sur la séance et ajouté une carte native pendant la course, au récapitulatif, dans l’historique et dans les publications qui choisissent de le partager. Les pauses coupent les segments. Je protège le trajet par la propriété de la séance et la visibilité de la publication ; sa suppression retire aussi les lectures communautaires. Je documente la conservation jusqu’à suppression et la configuration Google Maps du binaire Android. Une migration versionne ces ajouts.
+
+J’ai vérifié les parcours et les erreurs par tests UI, la séparation des ressentis, la persistance du programme, les pauses GPS, les accès et la suppression avec un scénario PostgreSQL sur `maia_e2e`. Les suites globales passent (170 tests backend, 122 frontend), ainsi que l’export Android. J’ai également joué le parcours sur une fenêtre mobile 390 × 844 avec captures : préparation du programme, allègement accepté, suivi GPS, pause/reprise et récapitulatif. Aucune migration n’a été appliquée sur la base personnelle. La carte native reste à confirmer sur appareil, aucun émulateur n’étant actif.

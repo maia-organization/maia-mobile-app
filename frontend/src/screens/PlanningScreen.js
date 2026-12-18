@@ -79,7 +79,9 @@ async function fetchSessions(start, end) {
   const weeks = [];
   for (let week = mondayFor(start); week <= end; week = addDays(week, 7)) weeks.push(week);
   const results = await Promise.all(weeks.map(getPlanning));
-  return results.flatMap(({ sessions }) => sessions);
+  const sessions = results.flatMap(({ sessions }) => sessions);
+  sessions.suggestedDates = results.flatMap((result) => result.suggested_dates || []);
+  return sessions;
 }
 
 export function PlanningScreen() {
@@ -301,6 +303,11 @@ export function PlanningScreen() {
         {!isLoading && !error && (
           <View style={styles.day}>
             <Text style={styles.dayLabel}>{fullDate.format(toDate(selectedDate))}</Text>
+            {sessions.suggestedDates?.includes(selectedDate) && (
+              <Text style={styles.details}>
+                Jour de course conseillé selon tes disponibilités et ta fréquence.
+              </Text>
+            )}
             {workout && !showForm ? (
               <Pressable
                 accessibilityRole="button"

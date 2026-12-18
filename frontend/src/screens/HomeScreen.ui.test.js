@@ -36,8 +36,8 @@ describe('HomeScreen UI', () => {
     expect(await view.findByText(workout.encouragement)).toBeTruthy();
     await fireEvent.press(view.getByRole('button', { name: 'Lancer ma séance' }));
 
-    expect(startSession).toHaveBeenCalledTimes(1);
-    expect(navigation.navigate).toHaveBeenCalledWith('Session', { sessionId: 'session-1' });
+    expect(startSession).not.toHaveBeenCalled();
+    expect(navigation.navigate).toHaveBeenCalledWith('PreSession', { workout });
   });
 
   it('affiche une erreur de chargement et permet de réessayer', async () => {

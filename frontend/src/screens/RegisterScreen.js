@@ -126,8 +126,8 @@ export function RegisterScreen({ navigation, onAuthenticated }) {
 
       await onAuthenticated(authData);
       navigation.reset({
-        index: 0,
-        routes: [{ name: 'MainTabs' }]
+        index: 1,
+        routes: [{ name: 'MainTabs' }, { name: 'RunningPreferences' }]
       });
     } catch (nextError) {
       setError(nextError.message);

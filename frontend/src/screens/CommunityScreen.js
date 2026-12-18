@@ -1,3 +1,4 @@
+import { RouteMap } from '../components/RouteMap';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -173,6 +174,7 @@ function CommunityPost({ detail, onOpen, onBlocked, onChanged, post }) {
             {post.message}
           </Text>
         )}
+        {!!post.route?.length && <RouteMap coordinates={post.route} />}
         {(post.photos ?? []).map((photo, index) => (
           <View key={photo.id}>
             <Image

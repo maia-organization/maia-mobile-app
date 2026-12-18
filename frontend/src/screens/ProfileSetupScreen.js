@@ -113,7 +113,7 @@ export function ProfileSetupScreen({ navigation, route }) {
         weight: Number(weight)
       });
       if (route?.params?.source === 'Profile' && !isInitialSetup) navigation.goBack();
-      else navigation.popTo('MainTabs', { screen: 'Home' });
+      else navigation.replace('RunningPreferences');
     } catch (nextError) {
       setError(nextError.message);
     } finally {

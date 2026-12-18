@@ -55,7 +55,8 @@ function getWorkoutRecommendation({
   goal,
   lastManualAdaptation,
   level,
-  symptoms
+  symptoms,
+  runningPreferences
 }) {
   const phase = cycleView.current_phase;
   const goalAdjustment = goal === 'endurance' ? 5 : 0;
@@ -82,7 +83,7 @@ function getWorkoutRecommendation({
     date: new Date().toISOString().slice(0, 10),
     duration: Math.max(
       15,
-      durationByLevel[level] +
+      (runningPreferences?.duration ?? durationByLevel[level]) +
         phaseDurationAdjustment[phase] +
         goalAdjustment +
         recoveryAdjustment +
@@ -95,6 +96,11 @@ function getWorkoutRecommendation({
         : lastManualAdaptation?.intensity || intensityByPhase[phase],
     phase,
     title: followsWalkPreference ? 'Marche adaptée' : titleByPhase[phase],
+    reference_pace: runningPreferences?.five_k
+      ? runningPreferences.five_k / 60 / 5
+      : runningPreferences?.ten_k
+        ? runningPreferences.ten_k / 60 / 10
+        : null,
     type: followsWalkPreference ? 'walk' : 'run'
   };
 }
@@ -111,5 +117,6 @@ module.exports = {
   getDayRange,
   getPreSessionEncouragement,
   getWorkoutRecommendation,
-  hasRecoverySymptoms
+  hasRecoverySymptoms,
+  needsRecovery
 };

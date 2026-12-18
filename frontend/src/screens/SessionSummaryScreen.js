@@ -1,3 +1,4 @@
+import { SessionRoute } from '../components/SessionRoute';
 import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -41,6 +42,7 @@ export function SessionSummaryScreen({ navigation, route }) {
         </LinearGradient>
         <View style={styles.summary}>
           <Text style={styles.title}>Belle séance !</Text>
+          <SessionRoute sessionId={sessionId} />
           <Text accessibilityLiveRegion="polite" style={styles.encouragement}>
             {getPostSessionEncouragement(session)}
           </Text>

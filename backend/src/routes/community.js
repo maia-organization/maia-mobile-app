@@ -54,6 +54,8 @@ function validPost(body) {
   const message = body?.message;
   return (
     ['public', 'private'].includes(body?.visibility) &&
+    (body.include_route === undefined || typeof body.include_route === 'boolean') &&
+    (!body.include_route || hasSession) &&
     (!hasSession || (typeof body.session_id === 'string' && UUID.test(body.session_id))) &&
     (message === undefined ||
       message === null ||
@@ -73,6 +75,7 @@ module.exports = async function communityRoutes(app) {
         author_photo: visibleProfilePhoto(request.user.sub),
         message: communityPosts.message,
         photos: communityPosts.photos,
+        route: sql`case when ${communityPosts.includeRoute} then ${sessions.route} else null end`,
         is_owner: sql`${communityPosts.userId} = ${request.user.sub}`,
         visibility: communityPosts.visibility,
         session_id: communityPosts.sessionId,
@@ -148,6 +151,7 @@ module.exports = async function communityRoutes(app) {
       .values({
         message: request.body.message?.trim() || null,
         sessionId,
+        includeRoute: request.body.include_route === true,
         photos,
         userId: request.user.sub,
         visibility: request.body.visibility

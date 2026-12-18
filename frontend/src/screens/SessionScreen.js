@@ -1,3 +1,4 @@
+import { RouteMap } from '../components/RouteMap';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -43,6 +44,7 @@ export function SessionScreen({ navigation, route }) {
   const nextCoordinateStartsAfterPause = useRef(false);
   const [duration, setDuration] = useState(0);
   const [distance, setDistance] = useState(0);
+  const [routePoints, setRoutePoints] = useState([]);
   const [isPaused, setIsPaused] = useState(false);
   const [isStopping, setIsStopping] = useState(false);
   const [locationStatus, setLocationStatus] = useState('Connexion au GPS…');
@@ -71,7 +73,7 @@ export function SessionScreen({ navigation, route }) {
           timeInterval: 3000
         },
         (location) => {
-          if (isPausedRef.current) return;
+          if (isPausedRef.current || !isMounted.current) return;
 
           const coordinate = {
             lat: location.coords.latitude,
@@ -81,6 +83,7 @@ export function SessionScreen({ navigation, route }) {
           };
           const previousCoordinate = lastCoordinate.current;
           coordinates.current.push(coordinate);
+          setRoutePoints([...coordinates.current]);
           lastCoordinate.current = coordinate;
           nextCoordinateStartsAfterPause.current = false;
 
@@ -114,6 +117,7 @@ export function SessionScreen({ navigation, route }) {
     return () => {
       clearTimeout(startTrackingTimer);
       isMounted.current = false;
+      isPausedRef.current = true;
       stopLocationTracking();
     };
   }, [startLocationTracking, stopLocationTracking]);
@@ -168,6 +172,13 @@ export function SessionScreen({ navigation, route }) {
           <Text style={styles.distanceLabel}>Distance</Text>
         </LinearGradient>
         <View style={styles.content}>
+          <RouteMap coordinates={routePoints} />
+          {!!route.params.workout && (
+            <Text style={styles.locationStatus}>
+              Objectif : {route.params.workout.duration} min · intensité{' '}
+              {route.params.workout.intensity}
+            </Text>
+          )}
           <View style={styles.metrics}>
             <SessionMetric
               label="Allure moyenne"
