@@ -1,6 +1,6 @@
 # Avancement Figma → Expo
 
-Préparation validée. Branche locale `feat/tech-design-002-migration-ui`, basée sur `7c1fb9b`. Migration reprise le 18 décembre 2026, changements locaux sans commit ni PR de migration.
+Préparation validée. Migration reprise le 18 décembre 2026 sur `feat/tech-design-002-migration-ui` et intégration de `develop` à `d2ae2c3`. Implémentation `a2dc0e7`, [ticket #143](https://github.com/maia-organization/maia-mobile-app/issues/143) et [PR #144](https://github.com/maia-organization/maia-mobile-app/pull/144) en brouillon pour la revue et les validations natives restantes.
 
 Reprendre au premier parcours en cours du tableau. Réutiliser les références existantes : [nodes et routes](screen-mapping.md), [design system](design-system.md), [plan](migration-plan.md). Les pages Figma de référence sont exclusivement `UI` et `Guide Line` hors archive. L'[environnement](environment.md) et les [validations](visual-validation.md) sont à consulter au besoin.
 
