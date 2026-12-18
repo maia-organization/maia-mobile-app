@@ -45,7 +45,12 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
     networks: [data]
+    # Same hardening as the long-running services, but a one-shot job: never restarted.
     restart: 'no'
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    mem_limit: ${MIGRATE_MEM_LIMIT:-256m}
     logging: *logging
     depends_on:
       postgres:

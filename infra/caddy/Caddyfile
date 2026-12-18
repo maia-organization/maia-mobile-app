@@ -3,12 +3,9 @@
 # SITE_ADDRESS (from the root .env):
 #   :80                  plain HTTP, e.g. while ports 80/443 are not opened yet or behind another proxy
 #   maia.mds-rennes.fr   automatic HTTPS (Let's Encrypt), needs 80 and 443 reachable from the Internet
-{
-	servers {
-		# Trust X-Forwarded-For only from private ranges (an upstream proxy run by the school, if any).
-		trusted_proxies static private_ranges
-	}
-}
+#
+# No trusted_proxies: clients reach Caddy directly (NAT only), so X-Forwarded-For from a client is never
+# trusted and the logged client_ip is the real peer. Add the exact proxy IP here if one is ever put in front.
 
 {$SITE_ADDRESS::80} {
 	encode zstd gzip
@@ -37,16 +34,21 @@
 		reverse_proxy backend:3000
 	}
 
+	# Hashed bundles: files only, no SPA fallback, so a stale or missing one is a 404 instead of
+	# index.html. Only a successful response is cached for a year.
+	@hashed path /_expo/static/* /assets/*
+	handle @hashed {
+		root * /srv
+		header Cache-Control "public, max-age=31536000, immutable" {
+			match status 2xx
+		}
+		file_server
+	}
+
+	# Everything else: SPA routes fall back to index.html, revalidated on every visit.
 	handle {
 		root * /srv
-
-		# header runs before try_files, so matchers see the original path:
-		# hashed bundles are cached for a year, everything else (SPA routes -> index.html) is revalidated.
-		@hashed path /_expo/static/* /assets/*
-		header @hashed Cache-Control "public, max-age=31536000, immutable"
-		@other not path /_expo/static/* /assets/*
-		header @other Cache-Control "no-cache"
-
+		header Cache-Control "no-cache"
 		try_files {path} /index.html
 		file_server
 	}
