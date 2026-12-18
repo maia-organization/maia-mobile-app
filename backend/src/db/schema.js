@@ -2,6 +2,7 @@ const {
   boolean,
   date,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -166,6 +167,7 @@ const communityPosts = pgTable('community_posts', {
     .unique()
     .references(() => sessions.id, { onDelete: 'cascade' }),
   message: varchar('message', { length: 500 }),
+  photos: jsonb('photos').default([]).notNull(),
   visibility: varchar('visibility', { length: 16 }).default('public').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull()
 });

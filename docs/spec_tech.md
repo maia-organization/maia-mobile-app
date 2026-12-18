@@ -401,6 +401,13 @@ EPIC 3 - Communauté et modération
 - Les lectures, likes, commentaires et signalements vérifient la visibilité et les blocages dans les deux sens. Une publication inaccessible renvoie 404.
 - PostgreSQL : `community_posts.session_id` devient nullable. La clé étrangère et la contrainte d'unicité sur les séances associées sont conservées.
 
+3.8 Photos des publications (US-COMMUNITY-005)
+
+- `POST /community/posts` accepte le champ facultatif `photos`, un tableau de zéro à trois JPEG encodés en base64, limité à 300 000 caractères par image. Le client redimensionne et compresse les images avant transfert. L'API vérifie leur format et leur taille, les réencode sans métadonnées et limite leur plus grand côté à 720 pixels. La publication et ses photos sont enregistrées ensemble après validation de toutes les images.
+- `GET /community/feed` inclut `photos` (tableau d'objets `{ id, uri }`, URI de données JPEG) et `is_owner`. Les photos suivent les mêmes règles de visibilité et de blocage que le post. Le fil et la création utilisent `Cache-Control: private, no-store`.
+- `DELETE /community/posts/:id/photos/:photoId` 🔒 retire une photo de manière idempotente et est réservé à l'autrice du post. Les signalements existants portent sur la publication et ses médias. Les médias sont supprimés avec la publication, la séance liée ou le compte.
+- PostgreSQL : `community_posts.photos` est un tableau JSONB non nul, vide par défaut pour les publications existantes.
+
 EPIC 4 - Entraînement et suivi des performances
 4.1 Voir l'entraînement du jour
 Voir section 2.2 — même endpoint GET /workouts/today
