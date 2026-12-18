@@ -1,13 +1,13 @@
 # Pre-production gateway: serves the Expo web build and proxies /api/* to the backend.
 #
-# SITE_ADDRESS (from the root .env):
-#   :80                  plain HTTP, e.g. while ports 80/443 are not opened yet or behind another proxy
+# SITE_ADDRESS (from the root .env, required, no default):
+#   :80                  plain HTTP: tests through an SSH tunnel only, logins travel in clear text
 #   maia.mds-rennes.fr   automatic HTTPS (Let's Encrypt), needs 80 and 443 reachable from the Internet
 #
 # No trusted_proxies: clients reach Caddy directly (NAT only), so X-Forwarded-For from a client is never
 # trusted and the logged client_ip is the real peer. Add the exact proxy IP here if one is ever put in front.
 
-{$SITE_ADDRESS::80} {
+{$SITE_ADDRESS} {
 	encode zstd gzip
 
 	# Access logs to stdout (JSON); Caddy redacts Authorization and Cookie headers by default.

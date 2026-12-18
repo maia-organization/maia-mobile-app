@@ -90,7 +90,8 @@ services:
         # Relative URL: the web app calls its own origin, whatever the host name used to reach it.
         EXPO_PUBLIC_API_URL: ${WEB_API_URL:-/api}
     environment:
-      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+      # Required: a missing value must not silently fall back to plain HTTP.
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env}
     ports:
       - '80:80'
       - '443:443'
