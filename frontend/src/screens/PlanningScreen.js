@@ -3,22 +3,23 @@ import {
   ActivityIndicator,
   Alert,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   View
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandButton } from '../components/BrandButton';
+import { CalendarGrid } from '../components/CalendarGrid';
 import {
   createPlannedWorkout,
   deletePlannedWorkout,
   getPlanning,
   movePlannedWorkout
 } from '../services/userApi';
-import { colors, fonts, radius, spacing, type } from '../theme';
+import { colors, cyclePhaseColors, fonts, radius, spacing, type } from '../theme';
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 const choices = [
@@ -26,12 +27,6 @@ const choices = [
   { label: 'Progressive', type: 'progressive' },
   { label: 'Dynamique', type: 'dynamic' }
 ];
-const phaseColors = {
-  follicular: colors.success,
-  luteal: colors.honey,
-  menstrual: colors.roseLight,
-  ovulatory: colors.rose
-};
 
 function toDate(value) {
   return new Date(`${value}T00:00:00.000Z`);
@@ -41,45 +36,82 @@ function formatDate(date) {
   return date.toISOString().slice(0, 10);
 }
 
-function weekDays(weekStart) {
-  const start = toDate(weekStart);
-  return Array.from({ length: 7 }, (_, index) => new Date(start.getTime() + index * DAY_IN_MS));
+const modes = [
+  { label: 'Mois', value: 'month' },
+  { label: 'Semaine', value: 'week' },
+  { label: 'Jour', value: 'day' }
+];
+const fullDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeZone: 'UTC' });
+const monthLabel = new Intl.DateTimeFormat('fr-FR', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC'
+});
+const shortDate = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC'
+});
+
+function addDays(date, count) {
+  return formatDate(new Date(toDate(date).getTime() + count * DAY_IN_MS));
 }
 
-function initialWeek() {
-  const now = new Date();
-  const mondayOffset = (now.getDay() + 6) % 7;
-  now.setDate(now.getDate() - mondayOffset);
-  return formatDate(now);
+function mondayFor(date) {
+  return addDays(date, -((toDate(date).getUTCDay() + 6) % 7));
+}
+
+function periodFor(date, mode) {
+  if (mode === 'day') return { start: date, end: date };
+  if (mode === 'week') {
+    const start = mondayFor(date);
+    return { start, end: addDays(start, 6) };
+  }
+  const month = toDate(date);
+  const start = formatDate(new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth(), 1)));
+  const end = formatDate(new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 0)));
+  return { start, end };
+}
+
+async function fetchSessions(start, end) {
+  const weeks = [];
+  for (let week = mondayFor(start); week <= end; week = addDays(week, 7)) weeks.push(week);
+  const results = await Promise.all(weeks.map(getPlanning));
+  return results.flatMap(({ sessions }) => sessions);
 }
 
 export function PlanningScreen() {
-  const [planning, setPlanning] = useState(null);
+  const [sessions, setSessions] = useState([]);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [selectedType, setSelectedType] = useState('progressive');
-  const [weekStart, setWeekStart] = useState(initialWeek);
+  const [mode, setMode] = useState('month');
+  const [selectedDate, setSelectedDate] = useState(() => formatDate(new Date()));
+  const [showForm, setShowForm] = useState(false);
+  const { start, end } = periodFor(selectedDate, mode);
+  const today = formatDate(new Date());
 
   const loadPlanning = useCallback(() => {
     let active = true;
     setIsLoading(true);
     setError('');
-    getPlanning(weekStart)
-      .then((result) => active && setPlanning(result))
+    fetchSessions(start, end)
+      .then((result) => active && setSessions(result))
       .catch((nextError) => active && setError(nextError.message))
       .finally(() => active && setIsLoading(false));
     return () => {
       active = false;
     };
-  }, [weekStart]);
+  }, [start, end]);
 
   useFocusEffect(loadPlanning);
 
   const refresh = async () => {
     setIsLoading(true);
+    setError('');
     try {
-      setPlanning(await getPlanning(weekStart));
+      setSessions(await fetchSessions(start, end));
     } catch (nextError) {
       setError(nextError.message);
     } finally {
@@ -87,11 +119,12 @@ export function PlanningScreen() {
     }
   };
 
-  const addWorkout = async (date) => {
-    if (isSaving || date < formatDate(new Date())) return;
+  const addWorkout = async () => {
+    if (isSaving || selectedDate < today) return;
     setIsSaving(true);
     try {
-      await createPlannedWorkout({ planned_date: date, type: selectedType });
+      await createPlannedWorkout({ planned_date: selectedDate, type: selectedType });
+      setShowForm(false);
       await refresh();
     } catch (nextError) {
       Alert.alert('Impossible de planifier la séance', nextError.message);
@@ -100,117 +133,228 @@ export function PlanningScreen() {
     }
   };
 
+  const updateWorkout = async (action, failureTitle) => {
+    setIsSaving(true);
+    try {
+      await action();
+      await refresh();
+    } catch (nextError) {
+      Alert.alert(failureTitle, nextError.message);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const manageWorkout = (workout) => {
-    const tomorrow = formatDate(new Date(toDate(workout.date).getTime() + DAY_IN_MS));
+    const tomorrow = addDays(workout.date, 1);
     Alert.alert(workout.title, 'Déplace ou retire cette séance de ton planning.', [
       { text: 'Annuler', style: 'cancel' },
       {
         text: 'Déplacer à demain',
         onPress: () =>
-          void movePlannedWorkout(workout.id, tomorrow)
-            .then(refresh)
-            .catch((nextError) =>
-              Alert.alert('Impossible de déplacer la séance', nextError.message)
-            )
+          void updateWorkout(
+            () => movePlannedWorkout(workout.id, tomorrow),
+            'Impossible de déplacer la séance'
+          )
       },
       {
         style: 'destructive',
         text: 'Retirer',
         onPress: () =>
-          void deletePlannedWorkout(workout.id)
-            .then(refresh)
-            .catch((nextError) => Alert.alert('Impossible de retirer la séance', nextError.message))
+          void updateWorkout(
+            () => deletePlannedWorkout(workout.id),
+            'Impossible de retirer la séance'
+          )
       }
     ]);
   };
 
-  const changeWeek = (offset) =>
-    setWeekStart((current) =>
-      formatDate(new Date(toDate(current).getTime() + offset * 7 * DAY_IN_MS))
-    );
-  const sessionsByDate = new Map(
-    (planning?.sessions || []).map((session) => [session.date, session])
-  );
+  const selectDate = (date) => {
+    setSelectedDate(date);
+    setShowForm(false);
+  };
+  const changePeriod = (offset) => {
+    if (mode === 'month') {
+      const current = toDate(start);
+      selectDate(
+        formatDate(new Date(Date.UTC(current.getUTCFullYear(), current.getUTCMonth() + offset, 1)))
+      );
+    } else {
+      selectDate(
+        addDays(mode === 'week' ? start : selectedDate, offset * (mode === 'week' ? 7 : 1))
+      );
+    }
+  };
+
+  const workouts = new Map((isLoading ? [] : sessions).map((session) => [session.date, session]));
+  const days = Array.from({ length: (toDate(end) - toDate(start)) / DAY_IN_MS + 1 }, (_, index) => {
+    const isoDate = addDays(start, index);
+    const workout = workouts.get(isoDate);
+    return {
+      date: toDate(isoDate),
+      isoDate,
+      color: workout ? cyclePhaseColors[workout.phase] || colors.figmaYellow : undefined,
+      accessibilityLabel: `${fullDate.format(toDate(isoDate))}${isoDate === today ? ', aujourd’hui' : ''}${workout ? `, ${workout.title}` : ''}`
+    };
+  });
+  const workout = workouts.get(selectedDate);
+  const periodLabel =
+    mode === 'day'
+      ? fullDate.format(toDate(selectedDate))
+      : mode === 'week'
+        ? `${shortDate.format(toDate(start))} – ${shortDate.format(toDate(end))}`
+        : monthLabel.format(toDate(start));
+  const periodName = mode === 'month' ? 'Mois' : mode === 'week' ? 'Semaine' : 'Jour';
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.screen} showsVerticalScrollIndicator={false}>
-        <Text style={styles.eyebrow}>MON PLANNING</Text>
-        <Text style={styles.title}>Ta semaine, à ton rythme.</Text>
-        <Text style={styles.subtitle}>
-          Chaque proposition s’ajuste à la phase prévue de ton cycle.
-        </Text>
-        <View style={styles.weekControls}>
-          <BrandButton onPress={() => changeWeek(-1)} variant="ghost">
-            Semaine précédente
-          </BrandButton>
-          <BrandButton onPress={() => changeWeek(1)} variant="ghost">
-            Semaine suivante
-          </BrandButton>
-        </View>
+        <Text style={styles.title}>Ton planning</Text>
         <View accessibilityRole="radiogroup" style={styles.choices}>
-          {choices.map((choice) => (
+          {modes.map(({ label, value }) => (
             <Pressable
+              key={value}
               accessibilityRole="radio"
-              accessibilityState={{ selected: selectedType === choice.type }}
-              key={choice.type}
-              onPress={() => setSelectedType(choice.type)}
-              style={[styles.choice, selectedType === choice.type && styles.choiceActive]}
+              accessibilityState={{ selected: mode === value, disabled: isSaving }}
+              disabled={isSaving}
+              onPress={() => {
+                setMode(value);
+                setShowForm(false);
+              }}
+              style={[styles.choice, mode === value && styles.choiceActive]}
             >
-              <Text style={styles.choiceText}>{choice.label}</Text>
+              <Text style={[styles.choiceText, mode === value && styles.choiceTextActive]}>
+                {label}
+              </Text>
             </Pressable>
           ))}
         </View>
+        <View style={styles.periodHeader}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${periodName} précédent${mode === 'week' ? 'e' : ''}`}
+            disabled={isSaving}
+            onPress={() => changePeriod(-1)}
+            style={styles.arrow}
+          >
+            <Text style={styles.arrowText}>‹</Text>
+          </Pressable>
+          <Text style={styles.periodLabel}>{periodLabel}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${periodName} suivant${mode === 'week' ? 'e' : ''}`}
+            disabled={isSaving}
+            onPress={() => changePeriod(1)}
+            style={styles.arrow}
+          >
+            <Text style={styles.arrowText}>›</Text>
+          </Pressable>
+        </View>
+        {mode !== 'day' && (
+          <CalendarGrid
+            days={days}
+            selectedDate={selectedDate}
+            onSelect={isSaving ? undefined : selectDate}
+          />
+        )}
+        <Pressable
+          accessibilityRole="button"
+          disabled={isSaving}
+          onPress={() => selectDate(today)}
+          style={styles.todayLink}
+        >
+          <Text style={styles.link}>Aujourd’hui</Text>
+        </Pressable>
         {isLoading ? <ActivityIndicator color={colors.honey} /> : null}
         {error ? (
           <View style={styles.error}>
-            <Text style={styles.errorText}>{error}</Text>
-            <BrandButton onPress={() => void refresh()} variant="secondary">
+            <Text accessibilityLiveRegion="polite" style={styles.errorText}>
+              {error}
+            </Text>
+            <BrandButton onPress={() => void refresh()} variant="ghost">
               Réessayer
             </BrandButton>
           </View>
         ) : null}
-        <View style={styles.days}>
-          {weekDays(planning?.week_start || weekStart).map((day) => {
-            const date = formatDate(day);
-            const workout = sessionsByDate.get(date);
-            return (
-              <View key={date} style={styles.day}>
-                <Text style={styles.dayLabel}>
-                  {day.toLocaleDateString('fr-FR', {
-                    weekday: 'long',
-                    day: 'numeric',
-                    month: 'short',
-                    timeZone: 'UTC'
-                  })}
-                </Text>
-                {workout ? (
-                  <Pressable
-                    accessibilityLabel={`Modifier ${workout.title}`}
-                    onPress={() => manageWorkout(workout)}
-                    style={styles.workout}
-                  >
-                    <Text style={[styles.phase, { color: phaseColors[workout.phase] }]}>
-                      {workout.phase_label}
-                    </Text>
-                    <Text style={styles.workoutTitle}>{workout.title}</Text>
-                    <Text style={styles.details}>
-                      {workout.duration} min · {workout.intensity}
-                    </Text>
-                  </Pressable>
-                ) : (
+        {!isLoading && !error && (
+          <View style={styles.day}>
+            <Text style={styles.dayLabel}>{fullDate.format(toDate(selectedDate))}</Text>
+            {workout ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Modifier ${workout.title}`}
+                disabled={isSaving}
+                onPress={() => manageWorkout(workout)}
+                style={styles.workout}
+              >
+                <View
+                  style={[
+                    styles.workoutMarker,
+                    { backgroundColor: cyclePhaseColors[workout.phase] || colors.figmaYellow }
+                  ]}
+                />
+                <View style={styles.workoutBody}>
+                  <Text style={styles.workoutTitle}>{workout.title}</Text>
+                  <Text style={styles.details}>
+                    {workout.duration} min · {workout.phase_label || workout.intensity}
+                  </Text>
+                </View>
+                <Text style={styles.arrowText}>›</Text>
+              </Pressable>
+            ) : showForm ? (
+              <View style={styles.form}>
+                <Text style={styles.workoutTitle}>Type de séance</Text>
+                <View accessibilityRole="radiogroup" style={styles.choices}>
+                  {choices.map((choice) => (
+                    <Pressable
+                      accessibilityRole="radio"
+                      accessibilityState={{
+                        selected: selectedType === choice.type,
+                        disabled: isSaving
+                      }}
+                      disabled={isSaving}
+                      key={choice.type}
+                      onPress={() => setSelectedType(choice.type)}
+                      style={[styles.choice, selectedType === choice.type && styles.choiceActive]}
+                    >
+                      <Text
+                        style={[
+                          styles.choiceText,
+                          selectedType === choice.type && styles.choiceTextActive
+                        ]}
+                      >
+                        {choice.label}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+                <BrandButton
+                  disabled={isSaving}
+                  onPress={() => void addWorkout()}
+                  variant="figmaPrimary"
+                >
+                  {isSaving ? 'Enregistrement…' : 'Planifier la séance'}
+                </BrandButton>
+                <BrandButton disabled={isSaving} onPress={() => setShowForm(false)} variant="ghost">
+                  Annuler
+                </BrandButton>
+              </View>
+            ) : (
+              <>
+                <Text style={styles.details}>Aucune séance planifiée</Text>
+                {selectedDate >= today && (
                   <BrandButton
-                    disabled={isSaving || date < formatDate(new Date())}
-                    onPress={() => void addWorkout(date)}
-                    variant="secondary"
+                    disabled={isSaving}
+                    onPress={() => setShowForm(true)}
+                    variant="figmaPrimary"
                   >
                     + Ajouter une séance
                   </BrandButton>
                 )}
-              </View>
-            );
-          })}
-        </View>
+              </>
+            )}
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -218,43 +362,61 @@ export function PlanningScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { backgroundColor: colors.ink, flex: 1 },
-  screen: {
-    backgroundColor: colors.ink,
-    gap: spacing.md,
-    padding: spacing.lg,
-    paddingBottom: spacing.xxl
-  },
-  eyebrow: { ...type.eyebrow, color: colors.rose },
-  title: { ...type.title, color: colors.white },
-  subtitle: { color: colors.cream, fontFamily: fonts.body, fontSize: 16, lineHeight: 23 },
-  weekControls: { flexDirection: 'row', justifyContent: 'space-between' },
-  choices: { flexDirection: 'row', gap: spacing.sm },
-  choice: {
-    borderColor: colors.borderLight,
-    borderRadius: radius.sm,
-    borderWidth: 1,
+  screen: { gap: spacing.lg, padding: spacing.xl },
+  title: { ...type.title, color: colors.figmaText },
+  periodHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  periodLabel: {
+    ...type.body,
+    color: colors.figmaText,
+    fontFamily: fonts.strong,
     flex: 1,
-    padding: spacing.sm
+    textAlign: 'center',
+    textTransform: 'capitalize'
   },
-  choiceActive: { backgroundColor: colors.honey },
-  choiceText: { color: colors.white, fontFamily: fonts.strong, textAlign: 'center' },
-  days: { gap: spacing.sm },
-  day: {
+  arrow: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
+  arrowText: { color: colors.figmaYellow, fontSize: 28 },
+  choices: { flexDirection: 'row', gap: spacing.xs },
+  choice: {
     backgroundColor: colors.surface,
-    borderRadius: radius.sm,
-    gap: spacing.sm,
-    padding: spacing.md
+    borderRadius: radius.round,
+    flex: 1,
+    minHeight: 44,
+    justifyContent: 'center',
+    padding: spacing.xs,
+    borderWidth: 1,
+    borderColor: colors.figmaBorder
   },
-  dayLabel: { color: colors.cream, fontFamily: fonts.strong, textTransform: 'capitalize' },
+  choiceActive: { backgroundColor: colors.figmaYellow, borderColor: colors.figmaYellow },
+  choiceText: {
+    ...type.body,
+    color: colors.figmaText,
+    fontFamily: fonts.strong,
+    textAlign: 'center',
+    fontSize: 12
+  },
+  choiceTextActive: { color: colors.ink },
+  todayLink: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center' },
+  link: { ...type.body, color: colors.figmaYellow },
+  day: {
+    borderTopWidth: 1,
+    borderColor: colors.figmaBorder,
+    gap: spacing.md,
+    paddingTop: spacing.lg
+  },
+  dayLabel: { ...type.subtitle, color: colors.figmaText, textTransform: 'capitalize' },
   workout: {
-    backgroundColor: colors.honeySoft,
-    borderRadius: radius.sm,
-    gap: spacing.xs,
-    padding: spacing.md
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    gap: spacing.md,
+    padding: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center'
   },
-  phase: { fontFamily: fonts.strong, fontSize: 12 },
-  workoutTitle: { color: colors.white, fontFamily: fonts.strong, fontSize: 16 },
-  details: { color: colors.cream, fontFamily: fonts.body },
+  workoutMarker: { width: 4, alignSelf: 'stretch', borderRadius: 2 },
+  workoutBody: { flex: 1, gap: spacing.xs },
+  workoutTitle: { ...type.body, color: colors.white, fontFamily: fonts.strong, fontSize: 16 },
+  details: { ...type.body, color: colors.muted },
+  form: { gap: spacing.md },
   error: { gap: spacing.sm },
-  errorText: { color: colors.roseLight, fontFamily: fonts.body }
+  errorText: { ...type.body, color: colors.roseLight }
 });

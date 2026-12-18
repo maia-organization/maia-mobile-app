@@ -1,0 +1,59 @@
+appId: host.exp.exponent
+---
+# Utiliser un compte neuf sur la base de test, sans réglages de confidentialité.
+- runFlow: authenticated-tabs.yaml
+- back
+- tapOn: Aller à Profil
+- assertVisible: Mes informations
+- takeScreenshot: second-pass-profile
+- tapOn: Paramètres
+- scrollUntilVisible:
+    element: { text: Enregistrer ma confidentialité }
+    direction: DOWN
+- tapOn: Enregistrer ma confidentialité
+- extendedWaitUntil:
+    visible: Préférences enregistrées\.
+    timeout: 10000
+- takeScreenshot: second-pass-privacy
+- back
+- tapOn: Aller à Accueil
+- scrollUntilVisible:
+    element: { text: Compléter mon profil }
+    direction: DOWN
+- tapOn: Compléter mon profil
+- assertVisible: Personnalise tes runs\.
+- tapOn: '1995-01-01'
+- eraseText: 10
+- inputText: '1998-06-01'
+- hideKeyboard
+- scrollUntilVisible:
+    element: { text: Sauvegarder mon profil }
+    direction: DOWN
+- tapOn: Sauvegarder mon profil
+- extendedWaitUntil:
+    visible:
+      text: Aller à Accueil
+      selected: true
+    timeout: 15000
+- scrollUntilVisible:
+    element: { text: Ta séance du jour\. }
+    direction: UP
+- tapOn: Aller à Profil
+- assertVisible: '1998-06-01'
+- scrollUntilVisible:
+    element: { text: Modifier mon profil }
+    direction: DOWN
+- tapOn: Modifier mon profil
+- scrollUntilVisible:
+    element: { text: Sauvegarder mon profil }
+    direction: DOWN
+- tapOn: Sauvegarder mon profil
+- extendedWaitUntil:
+    visible:
+      text: Aller à Profil
+      selected: true
+    timeout: 15000
+- scrollUntilVisible:
+    element: { text: Modifier mon profil }
+    direction: DOWN
+- assertVisible: Modifier mon profil

@@ -1,0 +1,13 @@
+appId: host.exp.exponent
+---
+- runFlow: subflows/open-login.yaml
+- scrollUntilVisible:
+    element: { text: 'Mot de passe oublié \?' }
+    direction: DOWN
+- tapOn:
+    text: 'Mot de passe oublié \?'
+- assertVisible: Retrouve ton accès.
+- tapOn: Envoyer le lien
+- assertVisible: '.*adresse email valide.*'
+- tapOn: Retour à la connexion
+- assertVisible: 'Connecte-toi pour retrouver ton profil, ton cycle et tes prochaines séances.'

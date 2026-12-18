@@ -3,6 +3,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { CycleEducationScreen } from '../screens/CycleEducationScreen';
 import { FeedbackScreen } from '../screens/FeedbackScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { MessagingScreen } from '../screens/MessagingScreen';
@@ -10,6 +11,7 @@ import { GroupsScreen } from '../screens/GroupsScreen';
 import { GroupDetailScreen } from '../screens/GroupDetailScreen';
 import { FollowsScreen } from '../screens/FollowsScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
+import { ProfileSettingsScreen } from '../screens/ProfileSettingsScreen';
 import { ProfileSetupScreen } from '../screens/ProfileSetupScreen';
 import { PublishRunScreen } from '../screens/PublishRunScreen';
 import { PasswordResetRequestScreen } from '../screens/PasswordResetRequestScreen';
@@ -115,7 +117,7 @@ export function AuthNavigator() {
       <Stack.Navigator
         initialRouteName={token ? 'MainTabs' : hasSeenOnboarding ? 'Welcome' : 'Onboarding'}
         screenOptions={{
-          animation: reduceMotion ? 'none' : 'fade_from_bottom',
+          animation: reduceMotion ? 'none' : 'slide_from_right',
           contentStyle: { backgroundColor: colors.ink },
           headerShown: false
         }}
@@ -132,9 +134,8 @@ export function AuthNavigator() {
         </Stack.Screen>
         <Stack.Screen component={PasswordResetRequestScreen} name="PasswordResetRequest" />
         <Stack.Screen component={PasswordResetScreen} name="PasswordReset" />
-        <Stack.Screen name="MainTabs">
-          {(props) => <MainTabsNavigator {...props} onLogout={handleLogout} />}
-        </Stack.Screen>
+        <Stack.Screen component={MainTabsNavigator} name="MainTabs" />
+        <Stack.Screen component={CycleEducationScreen} name="CycleEducation" />
         <Stack.Screen component={SessionScreen} name="Session" />
         <Stack.Screen component={SessionSummaryScreen} name="SessionSummary" />
         <Stack.Screen component={FeedbackScreen} name="Feedback" />
@@ -145,6 +146,9 @@ export function AuthNavigator() {
         <Stack.Screen component={PublishRunScreen} name="PublishRun" />
         <Stack.Screen component={StatsScreen} name="Stats" />
         <Stack.Screen component={ProfileSetupScreen} name="ProfileSetup" />
+        <Stack.Screen name="ProfileSettings">
+          {(props) => <ProfileSettingsScreen {...props} onLogout={handleLogout} />}
+        </Stack.Screen>
       </Stack.Navigator>
     </NavigationContainer>
   );

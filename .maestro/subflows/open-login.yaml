@@ -1,0 +1,5 @@
+appId: host.exp.exponent
+---
+- runFlow: open-welcome.yaml
+- tapOn: "J'ai déjà un compte"
+- assertVisible: 'Connecte-toi pour retrouver ton profil, ton cycle et tes prochaines séances.'

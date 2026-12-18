@@ -7,13 +7,15 @@ export function CycleFields({
   onCycleLengthChange,
   onCycleStartDateChange,
   onSubmitEditing,
-  showValidation
+  showValidation,
+  variant
 }) {
   const cycleLengthValue = Number(cycleLength);
 
   return (
     <>
       <TextField
+        variant={variant}
         error={
           showValidation && !isValidIsoDate(cycleStartDate)
             ? "Entre une date valide qui n'est pas dans le futur."
@@ -28,6 +30,7 @@ export function CycleFields({
         value={cycleStartDate}
       />
       <TextField
+        variant={variant}
         error={
           showValidation &&
           (!Number.isInteger(cycleLengthValue) || !isNumberInRange(cycleLengthValue, 21, 40))

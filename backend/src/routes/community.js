@@ -1,21 +1,21 @@
-const { and, desc, eq, sql } = require('drizzle-orm');
+const { and, asc, desc, eq, sql } = require('drizzle-orm');
 const { db } = require('../db');
 const { communityPosts, postComments, postLikes, sessions, users } = require('../db/schema');
+const { canViewPost, notBlocked, postExists } = require('../services/community');
 const { errorResponse, successResponse } = require('../utils/response');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const validPost = (body) =>
-  UUID.test(body?.session_id) &&
-  ['public', 'private'].includes(body?.visibility) &&
-  (!body.message || (typeof body.message === 'string' && body.message.trim().length <= 500));
-
-async function postExists(postId) {
-  const [post] = await db
-    .select({ id: communityPosts.id })
-    .from(communityPosts)
-    .where(eq(communityPosts.id, postId))
-    .limit(1);
-  return Boolean(post);
+function validPost(body) {
+  const hasSession = body?.session_id !== undefined && body.session_id !== null;
+  const message = body?.message;
+  return (
+    ['public', 'private'].includes(body?.visibility) &&
+    (!hasSession || (typeof body.session_id === 'string' && UUID.test(body.session_id))) &&
+    (message === undefined ||
+      message === null ||
+      (typeof message === 'string' && message.trim().length <= 500)) &&
+    (hasSession || (typeof message === 'string' && Boolean(message.trim())))
+  );
 }
 
 module.exports = async function communityRoutes(app) {
@@ -27,21 +27,19 @@ module.exports = async function communityRoutes(app) {
         author_name: users.name,
         message: communityPosts.message,
         visibility: communityPosts.visibility,
+        session_id: communityPosts.sessionId,
+        created_at: communityPosts.createdAt,
         distance: sessions.distance,
         duration: sessions.duration,
         average_pace: sessions.averagePace,
         likes_count: sql`(select count(*) from post_likes where post_id = ${communityPosts.id})`,
-        comments_count: sql`(select count(*) from post_comments where post_id = ${communityPosts.id})`
+        liked_by_me: sql`exists(select 1 from post_likes where post_id = ${communityPosts.id} and user_id = ${request.user.sub})`,
+        comments_count: sql`(select count(*) from post_comments where post_id = ${communityPosts.id} and ${notBlocked(request.user.sub, postComments.userId)})`
       })
       .from(communityPosts)
       .innerJoin(users, eq(communityPosts.userId, users.id))
-      .innerJoin(sessions, eq(communityPosts.sessionId, sessions.id))
-      .where(
-        and(
-          eq(communityPosts.visibility, 'public'),
-          sql`not exists(select 1 from blocked_users where blocker_id = ${request.user.sub} and blocked_id = ${communityPosts.userId})`
-        )
-      )
+      .leftJoin(sessions, eq(communityPosts.sessionId, sessions.id))
+      .where(canViewPost(request.user.sub))
       .orderBy(
         desc(
           sql`exists(select 1 from user_follows where follower_id = ${request.user.sub} and followed_id = ${communityPosts.userId})`
@@ -56,43 +54,87 @@ module.exports = async function communityRoutes(app) {
       return reply
         .status(400)
         .send(errorResponse('VALIDATION_ERROR', 'La publication est invalide.'));
-    const [session] = await db
-      .select({ id: sessions.id })
-      .from(sessions)
-      .where(
-        and(
-          eq(sessions.id, request.body.session_id),
-          eq(sessions.userId, request.user.sub),
-          eq(sessions.status, 'completed')
+    const sessionId = request.body.session_id ?? null;
+    if (sessionId) {
+      const [session] = await db
+        .select({ id: sessions.id })
+        .from(sessions)
+        .where(
+          and(
+            eq(sessions.id, sessionId),
+            eq(sessions.userId, request.user.sub),
+            eq(sessions.status, 'completed')
+          )
         )
-      )
-      .limit(1);
-    if (!session)
-      return reply
-        .status(404)
-        .send(errorResponse('SESSION_NOT_FOUND', 'Séance terminée introuvable.'));
+        .limit(1);
+      if (!session)
+        return reply
+          .status(404)
+          .send(errorResponse('SESSION_NOT_FOUND', 'Séance terminée introuvable.'));
+    }
     const [post] = await db
       .insert(communityPosts)
       .values({
         message: request.body.message?.trim() || null,
-        sessionId: session.id,
+        sessionId,
         userId: request.user.sub,
         visibility: request.body.visibility
       })
+      .onConflictDoNothing()
       .returning();
+    if (!post)
+      return reply
+        .status(409)
+        .send(errorResponse('POST_ALREADY_EXISTS', 'Cette séance est déjà publiée.'));
     return reply.status(201).send(successResponse({ post }));
   });
 
   app.post('/posts/:id/likes', { preHandler: app.authenticate }, async (request, reply) => {
     if (!UUID.test(request.params.id))
       return reply.status(400).send(errorResponse('VALIDATION_ERROR', 'Publication invalide.'));
-    if (!(await postExists(request.params.id)))
+    if (!(await postExists(request.params.id, request.user.sub)))
       return reply.status(404).send(errorResponse('POST_NOT_FOUND', 'Publication introuvable.'));
     await db
       .insert(postLikes)
       .values({ postId: request.params.id, userId: request.user.sub })
       .onConflictDoNothing();
     return successResponse({ liked: true });
+  });
+
+  app.delete('/posts/:id/likes', { preHandler: app.authenticate }, async (request, reply) => {
+    if (!UUID.test(request.params.id))
+      return reply.status(400).send(errorResponse('VALIDATION_ERROR', 'Publication invalide.'));
+    if (!(await postExists(request.params.id, request.user.sub)))
+      return reply.status(404).send(errorResponse('POST_NOT_FOUND', 'Publication introuvable.'));
+    await db
+      .delete(postLikes)
+      .where(and(eq(postLikes.postId, request.params.id), eq(postLikes.userId, request.user.sub)));
+    return successResponse({ liked: false });
+  });
+
+  app.get('/posts/:id/comments', { preHandler: app.authenticate }, async (request, reply) => {
+    if (!UUID.test(request.params.id))
+      return reply.status(400).send(errorResponse('VALIDATION_ERROR', 'Publication invalide.'));
+    if (!(await postExists(request.params.id, request.user.sub)))
+      return reply.status(404).send(errorResponse('POST_NOT_FOUND', 'Publication introuvable.'));
+    const comments = await db
+      .select({
+        id: postComments.id,
+        author_id: postComments.userId,
+        author_name: users.name,
+        message: postComments.message,
+        created_at: postComments.createdAt
+      })
+      .from(postComments)
+      .innerJoin(users, eq(postComments.userId, users.id))
+      .where(
+        and(
+          eq(postComments.postId, request.params.id),
+          notBlocked(request.user.sub, postComments.userId)
+        )
+      )
+      .orderBy(asc(postComments.createdAt));
+    return successResponse({ comments });
   });
 
   app.post('/posts/:id/comments', { preHandler: app.authenticate }, async (request, reply) => {
@@ -103,7 +145,7 @@ module.exports = async function communityRoutes(app) {
       request.body.message.trim().length > 500
     )
       return reply.status(400).send(errorResponse('VALIDATION_ERROR', 'Commentaire invalide.'));
-    if (!(await postExists(request.params.id)))
+    if (!(await postExists(request.params.id, request.user.sub)))
       return reply.status(404).send(errorResponse('POST_NOT_FOUND', 'Publication introuvable.'));
     const [comment] = await db
       .insert(postComments)
