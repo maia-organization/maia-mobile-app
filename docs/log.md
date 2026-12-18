@@ -925,6 +925,16 @@ J'ai vérifié les réponses de Metro et de l'API sur le réseau local et exécu
 le test d'intégration de l'API sur `maia_e2e`. La validation des parcours sur
 un iPhone physique reste à faire.
 
+## 4 décembre 2026 - Dépendance directe de Fastify
+
+J'ai déclaré `fastify-plugin` dans les dépendances du backend, car les
+plugins CORS et JWT de Maïa l'importent directement. La mise à jour des deux
+paquets Fastify ensemble rendait cette dépendance transitive indisponible
+au démarrage.
+
+**Vérifications :** installation propre sous Node 24, 131 tests backend
+réussis et audit npm des dépendances de production du backend.
+
 ## 4 décembre 2026 - Préparation de la migration de l’interface Figma
 
 J’ai isolé la préparation sur une branche locale et constitué une référence de l’interface Expo avant la refonte. J’ai configuré le MCP Figma distant, installé les skills et préparé un outillage Android avec Agent Device, Maestro, une base PostgreSQL de test et un script de comparaison visuelle. J’ai regroupé les procédures et les contrats à préserver dans `docs/ui-migration/`.
