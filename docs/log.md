@@ -995,3 +995,9 @@ J’ai fusionné la PR #144 sur `develop` (`74a02fe`) après réussite de la CI 
 J’ai relancé les contrôles des PR Renovate sur la base de la migration, puis fusionné #133 (Testing Library 14.1.1), #136 (Nginx 1.31.11), #138 (PostgreSQL 18.7), #163 (Babel 7.29.21) et #164 (Fastify 5.12.10) après réussite de leurs CI. J’ai fermé #142, déjà intégrée par l’alignement Expo, et #134, #135, #140 et #141, incompatibles avec les versions retenues pour Expo SDK 58. La PR #137 reste ouverte car Sonar signale l’exécution en root des images Docker de développement.
 
 J’ai synchronisé les 74 tickets du Project après un dry-run sans nouvel identifiant à créer, puis vérifié les statuts Done de #50, #143 et #147 et Backlog de #51 et #155.
+
+## 19 décembre 2026 — Photo de profil (`US-PROFILE-003`, #148)
+
+J’ai ajouté la sélection, la prévisualisation, le remplacement et le retrait d’une photo dans le profil. Le client prépare un JPEG carré et l’API le réencode en miniature de 256 × 256 pixels sans métadonnées. J’ai ajouté la migration `0014_profile_photo` pour conserver la photo dans le compte et la supprimer lors de la suppression du compte. Les avatars du fil, des commentaires, des groupes, des abonnements et de la messagerie respectent la visibilité du profil et les blocages, avec les initiales en secours.
+
+J’ai vérifié le parcours de sélection, de prévisualisation, d’enregistrement, de rechargement et de suppression dans Chromium aux dimensions mobiles 390 × 844. Le scénario PostgreSQL sur `maia_e2e` vérifie également le remplacement, la reconnexion, les trois visibilités, les blocages et la suppression du compte. Les 108 tests frontend et 155 tests backend passent, ainsi que l’export Android, Expo Doctor et les scénarios d’intégration PostgreSQL. Les sélecteurs natifs iOS et Android restent à vérifier sur appareil.

@@ -12,6 +12,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '../components/BackButton';
+import { ProfileAvatar } from '../components/ProfileAvatar';
 import { BrandButton } from '../components/BrandButton';
 import {
   createConversation,
@@ -130,7 +131,10 @@ export function MessagingScreen({ navigation }) {
           <ScrollView contentContainerStyle={styles.messageList}>
             {messages.map((item) => (
               <View key={item.id} style={styles.messageBubble}>
-                <Text style={styles.sender}>{item.sender_name}</Text>
+                <View style={styles.identity}>
+                  <ProfileAvatar name={item.sender_name} photo={item.sender_photo} size={32} />
+                  <Text style={styles.sender}>{item.sender_name}</Text>
+                </View>
                 <Text style={styles.messageText}>{item.message}</Text>
               </View>
             ))}
@@ -179,12 +183,16 @@ export function MessagingScreen({ navigation }) {
             {members.map((member) => (
               <Pressable
                 accessibilityRole="button"
+                accessibilityLabel={member.name}
                 disabled={isStarting}
                 key={member.id}
                 onPress={() => void startConversation(member)}
                 style={styles.row}
               >
-                <Text style={styles.rowText}>{member.name}</Text>
+                <View style={styles.identity}>
+                  <ProfileAvatar name={member.name} photo={member.profilePhoto} size={32} />
+                  <Text style={styles.rowText}>{member.name}</Text>
+                </View>
               </Pressable>
             ))}
           </View>
@@ -196,11 +204,19 @@ export function MessagingScreen({ navigation }) {
           ? conversations.map((conversation) => (
               <Pressable
                 accessibilityRole="button"
+                accessibilityLabel={`${conversation.recipient_name}, ${Number(conversation.unread_count) || 0} messages non lus`}
                 key={conversation.id}
                 onPress={() => void openConversation(conversation)}
                 style={styles.card}
               >
-                <Text style={styles.cardTitle}>{conversation.recipient_name}</Text>
+                <View style={styles.identity}>
+                  <ProfileAvatar
+                    name={conversation.recipient_name}
+                    photo={conversation.recipient_photo}
+                    size={32}
+                  />
+                  <Text style={styles.cardTitle}>{conversation.recipient_name}</Text>
+                </View>
                 {Number(conversation.unread_count) > 0 ? (
                   <Text style={styles.unread}>
                     {conversation.unread_count} nouveau
@@ -234,6 +250,7 @@ const styles = StyleSheet.create({
   cardTitle: { ...type.action, color: colors.honey },
   unread: { ...type.action, color: colors.roseLight },
   row: { borderTopColor: colors.figmaBorder, borderTopWidth: 1, paddingVertical: spacing.md },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   rowText: { ...type.body, color: colors.white },
   messageList: { gap: spacing.md, paddingVertical: spacing.md },
   messageBubble: {

@@ -1,7 +1,12 @@
 const { and, asc, desc, eq, sql } = require('drizzle-orm');
 const { db } = require('../db');
 const { communityPosts, postComments, postLikes, sessions, users } = require('../db/schema');
-const { canViewPost, notBlocked, postExists } = require('../services/community');
+const {
+  canViewPost,
+  notBlocked,
+  postExists,
+  visibleProfilePhoto
+} = require('../services/community');
 const { errorResponse, successResponse } = require('../utils/response');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -19,12 +24,14 @@ function validPost(body) {
 }
 
 module.exports = async function communityRoutes(app) {
-  app.get('/feed', { preHandler: app.authenticate }, async (request) => {
+  app.get('/feed', { preHandler: app.authenticate }, async (request, reply) => {
+    reply.header('Cache-Control', 'private, no-store');
     const posts = await db
       .select({
         id: communityPosts.id,
         author_id: communityPosts.userId,
         author_name: users.name,
+        author_photo: visibleProfilePhoto(request.user.sub),
         message: communityPosts.message,
         visibility: communityPosts.visibility,
         session_id: communityPosts.sessionId,
@@ -117,11 +124,13 @@ module.exports = async function communityRoutes(app) {
       return reply.status(400).send(errorResponse('VALIDATION_ERROR', 'Publication invalide.'));
     if (!(await postExists(request.params.id, request.user.sub)))
       return reply.status(404).send(errorResponse('POST_NOT_FOUND', 'Publication introuvable.'));
+    reply.header('Cache-Control', 'private, no-store');
     const comments = await db
       .select({
         id: postComments.id,
         author_id: postComments.userId,
         author_name: users.name,
+        author_photo: visibleProfilePhoto(request.user.sub),
         message: postComments.message,
         created_at: postComments.createdAt
       })

@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackButton } from '../components/BackButton';
+import { ProfileAvatar } from '../components/ProfileAvatar';
 import { BrandButton } from '../components/BrandButton';
 import { followUser, getFollows, getMessageMembers, unfollowUser } from '../services/userApi';
 import { colors, radius, spacing, type } from '../theme';
@@ -48,7 +49,10 @@ export function FollowsScreen({ navigation }) {
           const active = following.some((item) => item.id === member.id);
           return (
             <View key={member.id} style={styles.card}>
-              <Text style={styles.name}>{member.name}</Text>
+              <View style={styles.identity}>
+                <ProfileAvatar name={member.name} photo={member.profilePhoto} size={32} />
+                <Text style={styles.name}>{member.name}</Text>
+              </View>
               <BrandButton compact onPress={() => void toggle(member)} variant="secondary">
                 {active ? 'Se désabonner' : 'Suivre'}
               </BrandButton>
@@ -75,6 +79,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     padding: spacing.lg
   },
-  name: { ...type.action, color: colors.honey },
+  identity: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  name: { flexShrink: 1, ...type.action, color: colors.honey },
   error: { ...type.body, color: colors.roseLight }
 });
