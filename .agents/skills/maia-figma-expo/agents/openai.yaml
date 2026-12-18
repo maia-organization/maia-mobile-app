@@ -1,0 +1,3 @@
+interface:
+  display_name: 'Migration Figma vers Expo Maïa'
+  short_description: 'Migrer et valider un écran Maïa depuis Figma'

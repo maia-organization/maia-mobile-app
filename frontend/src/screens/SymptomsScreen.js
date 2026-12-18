@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BackButton } from '../components/BackButton';
 import { BrandButton } from '../components/BrandButton';
 import { getSymptoms, saveTodaySymptoms } from '../services/userApi';
 import { colors, fonts, radius, spacing, type } from '../theme';
@@ -70,8 +71,9 @@ export function SymptomsScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
+        <BackButton onPress={() => navigation.goBack()} />
         <View style={styles.header}>
           <Text style={styles.eyebrow}>MON RESSENTI</Text>
           <Text style={styles.title}>Comment te sens-tu ?</Text>
@@ -144,19 +146,19 @@ const styles = StyleSheet.create({
   safeArea: { backgroundColor: colors.ink, flex: 1 },
   screen: { gap: spacing.xl, padding: spacing.xl },
   header: { gap: spacing.md },
-  eyebrow: { ...type.eyebrow, color: colors.rose },
-  title: { ...type.title, color: colors.white },
-  subtitle: { color: colors.cream, fontFamily: fonts.body, fontSize: 16, lineHeight: 23 },
+  eyebrow: { ...type.eyebrow, color: colors.figmaYellow },
+  title: { ...type.title, color: colors.figmaText },
+  subtitle: { ...type.figmaBody, color: colors.figmaText },
   options: { gap: spacing.sm },
   option: {
-    borderColor: colors.cream,
-    borderRadius: radius.sm,
+    borderColor: colors.figmaBorder,
+    borderRadius: radius.round,
     borderWidth: 1,
     padding: spacing.lg
   },
-  optionSelected: { backgroundColor: colors.honey, borderColor: colors.honey },
+  optionSelected: { backgroundColor: colors.ink, borderColor: colors.figmaYellow },
   optionText: { color: colors.cream, fontFamily: fonts.strong, fontSize: 16 },
-  optionTextSelected: { color: colors.ink },
+  optionTextSelected: { color: colors.figmaYellow },
   errorCard: {
     borderColor: colors.rose,
     borderRadius: radius.sm,
@@ -166,7 +168,7 @@ const styles = StyleSheet.create({
   },
   error: { color: colors.white, fontFamily: fonts.body },
   history: { gap: spacing.sm },
-  historyTitle: { ...type.subtitle, color: colors.white },
+  historyTitle: { ...type.subtitle, color: colors.figmaText },
   historyItem: {
     backgroundColor: colors.surface,
     borderRadius: radius.sm,

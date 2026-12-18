@@ -1,0 +1,4 @@
+appId: host.exp.exponent
+---
+- runFlow: subflows/sign-in.yaml
+- runFlow: subflows/cycle-and-session.yaml

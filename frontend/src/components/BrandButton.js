@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text } from 'react-native';
 
-import { colors, radius, type } from '../theme';
+import { useReducedMotion } from '../hooks/useReducedMotion';
+import { colors, type } from '../theme';
 
 export function BrandButton({
   accessibilityLabel,
@@ -12,10 +13,16 @@ export function BrandButton({
   testID,
   variant = 'primary'
 }) {
+  const reduceMotion = useReducedMotion();
   const scale = useRef(new Animated.Value(1)).current;
   const [isPressed, setIsPressed] = useState(false);
 
   const animateTo = (toValue) => {
+    if (reduceMotion) {
+      scale.stopAnimation();
+      scale.setValue(1);
+      return;
+    }
     Animated.spring(scale, {
       damping: 14,
       mass: 0.7,
@@ -46,10 +53,12 @@ export function BrandButton({
         testID={testID}
         style={[
           styles.button,
-          variant === 'primary' && styles.primary,
+          (variant === 'primary' || variant === 'figmaPrimary') && styles.primary,
           variant === 'secondary' && styles.secondary,
           variant === 'ghost' && styles.ghost,
-          isPressed && variant === 'primary' && styles.primaryPressed,
+          isPressed &&
+            (variant === 'primary' || variant === 'figmaPrimary') &&
+            styles.primaryPressed,
           isPressed && variant === 'secondary' && styles.secondaryPressed,
           isPressed && variant === 'ghost' && styles.ghostPressed,
           disabled && styles.disabled
@@ -58,7 +67,6 @@ export function BrandButton({
         <Text
           style={[
             styles.label,
-            variant === 'secondary' && styles.secondaryLabel,
             variant === 'ghost' && styles.ghostLabel,
             disabled && styles.disabledLabel
           ]}
@@ -73,27 +81,25 @@ export function BrandButton({
 const styles = StyleSheet.create({
   button: {
     alignItems: 'center',
-    borderRadius: radius.sm,
+    borderRadius: 32,
     justifyContent: 'center',
-    minHeight: 54,
-    paddingHorizontal: 14
+    minHeight: 48,
+    paddingHorizontal: 14,
+    paddingVertical: 8
   },
   label: {
     ...type.action,
-    color: colors.white,
+    color: colors.ink,
     textAlign: 'center'
   },
   primary: {
-    backgroundColor: colors.rose
+    backgroundColor: colors.figmaYellow
   },
   primaryPressed: {
-    backgroundColor: colors.roseDeep
+    opacity: 0.78
   },
   secondary: {
     backgroundColor: colors.honey
-  },
-  secondaryLabel: {
-    color: colors.ink
   },
   ghost: {
     backgroundColor: 'transparent',

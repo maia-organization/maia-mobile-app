@@ -384,6 +384,17 @@ d'entraînement. L'historique retourne les 30 dernières saisies.
 
 Frontend mobile
 Écran symptômes accessible depuis l'accueil, avec sélection rapide et historique.
+EPIC 3 - Communauté et modération
+
+3.7 Publication et échanges (US-COMMUNITY-004)
+
+- `POST /community/posts` 🔒 accepte `message` (500 caractères au maximum), `visibility` (`public` ou `private`) et `session_id` facultatif ou nul. Le message est obligatoire sans séance. Une séance associée appartient à l'utilisatrice, est terminée et reste unique par publication (409 si déjà publiée).
+- `GET /community/feed` 🔒 retourne les publications publiques et les publications privées de l'utilisatrice, en priorité celles des abonnements. `session_id` et les métriques sont nuls pour un message seul. `liked_by_me` indique si l'utilisatrice a aimé le post.
+- `GET /community/posts/:id/comments` 🔒 retourne les commentaires accessibles dans l'ordre chronologique avec leur auteur, date et message.
+- `POST` et `DELETE /community/posts/:id/likes` 🔒 ajoutent ou retirent de façon idempotente le like de l'utilisatrice. La réponse contient `liked`.
+- Les lectures, likes, commentaires et signalements vérifient la visibilité et les blocages dans les deux sens. Une publication inaccessible renvoie 404.
+- PostgreSQL : `community_posts.session_id` devient nullable. La clé étrangère et la contrainte d'unicité sur les séances associées sont conservées.
+
 EPIC 4 - Entraînement et suivi des performances
 4.1 Voir l'entraînement du jour
 Voir section 2.2 — même endpoint GET /workouts/today

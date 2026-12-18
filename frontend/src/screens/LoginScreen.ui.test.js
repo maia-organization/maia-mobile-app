@@ -83,4 +83,13 @@ describe('LoginScreen UI', () => {
 
     expect(navigation.navigate).toHaveBeenCalledWith('PasswordResetRequest');
   });
+  it('permet d’afficher et de masquer le mot de passe', async () => {
+    const { view } = await renderScreen();
+    const field = view.getByPlaceholderText('Ton mot de passe');
+    expect(field.props.secureTextEntry).toBe(true);
+    await fireEvent.press(view.getByRole('button', { name: 'Afficher le mot de passe' }));
+    expect(view.getByPlaceholderText('Ton mot de passe').props.secureTextEntry).toBe(false);
+    await fireEvent.press(view.getByRole('button', { name: 'Masquer le mot de passe' }));
+    expect(view.getByPlaceholderText('Ton mot de passe').props.secureTextEntry).toBe(true);
+  });
 });
