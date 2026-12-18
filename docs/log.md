@@ -954,3 +954,5 @@ J'ai repris la migration `TECH-DESIGN-002` et appliqué les composants, la typog
 J'ai versionné la migration (`a2dc0e7`), créé le ticket #143 et ouvert la PR #144 en brouillon après intégration des dernières modifications de `develop`.
 
 La première CI de la PR a détecté neuf versions hors de la matrice compatible SDK 58. J'ai aligné Expo sur 58.1.4, React Native sur 0.88.2 et les modules concernés sur les versions attendues par Expo. Expo Doctor repasse ses 20 contrôles et les 75 tests frontend réussissent après cette mise à jour.
+
+J'ai vérifié les écrans secondaires sur le nouvel Expo Go 58.0.7 et harmonisé le champ d'objectif des statistiques. SonarCloud comptait les lignes du script de préparation de compte Maestro dans la couverture backend. J'ai exclu ce seul script de la mesure de couverture, puisqu'il est exercé par les validations Android, tout en conservant son analyse statique.

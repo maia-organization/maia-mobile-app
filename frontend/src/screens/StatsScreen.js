@@ -353,7 +353,9 @@ const styles = StyleSheet.create({
   stats: { gap: spacing.md },
   goalCard: {
     backgroundColor: colors.surface,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.figmaBorder,
     gap: spacing.md,
     padding: spacing.lg
   },
@@ -391,11 +393,13 @@ const styles = StyleSheet.create({
   goalTypeText: { color: colors.cream, fontFamily: fonts.strong },
   goalTypeTextActive: { color: colors.ink },
   goalInput: {
-    backgroundColor: colors.white,
+    backgroundColor: colors.ink,
+    borderColor: colors.figmaBorder,
+    borderWidth: 1,
     borderRadius: radius.sm,
-    color: colors.ink,
-    fontFamily: fonts.strong,
-    fontSize: 18,
+    color: colors.figmaText,
+    ...type.figmaBody,
+    minHeight: 54,
     padding: spacing.md
   },
   reminderRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
