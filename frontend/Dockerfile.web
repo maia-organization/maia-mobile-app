@@ -1,0 +1,15 @@
+# Static web build of the Expo app, served by Caddy (which also proxies /api to the backend).
+FROM node:24.21.0-alpine AS build
+WORKDIR /app
+ENV EXPO_NO_TELEMETRY=1
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+# EXPO_PUBLIC_* values are inlined at export time: changing the API URL means rebuilding.
+ARG EXPO_PUBLIC_API_URL
+RUN test -n "$EXPO_PUBLIC_API_URL" || (echo "EXPO_PUBLIC_API_URL is required" >&2 && exit 1)
+ENV EXPO_PUBLIC_API_URL=$EXPO_PUBLIC_API_URL
+RUN npm exec -- expo export --platform web --output-dir dist
+
+FROM caddy:2.11.9-alpine
+COPY --from=build /app/dist /srv

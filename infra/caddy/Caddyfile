@@ -1,0 +1,55 @@
+# Pre-production gateway: serves the Expo web build and proxies /api/* to the backend.
+#
+# SITE_ADDRESS (from the root .env, required, no default):
+#   :80                  plain HTTP: tests through an SSH tunnel only, logins travel in clear text
+#   maia.mds-rennes.fr   automatic HTTPS (Let's Encrypt), needs 80 and 443 reachable from the Internet
+#
+# No trusted_proxies: clients reach Caddy directly (NAT only), so X-Forwarded-For from a client is never
+# trusted and the logged client_ip is the real peer. Add the exact proxy IP here if one is ever put in front.
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	# Access logs to stdout (JSON); Caddy redacts Authorization and Cookie headers by default.
+	log {
+		output stdout
+		format json
+	}
+
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "geolocation=(self), camera=(), microphone=()"
+	}
+
+	# The API keeps its own routes (/auth, /users, ...): the /api prefix is stripped here,
+	# so new backend routes need no change in this file.
+	handle_path /api/* {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy backend:3000
+	}
+
+	# Hashed bundles: files only, no SPA fallback, so a stale or missing one is a 404 instead of
+	# index.html. Only a successful response is cached for a year.
+	@hashed path /_expo/static/* /assets/*
+	handle @hashed {
+		root * /srv
+		header Cache-Control "public, max-age=31536000, immutable" {
+			match status 2xx
+		}
+		file_server
+	}
+
+	# Everything else: SPA routes fall back to index.html, revalidated on every visit.
+	handle {
+		root * /srv
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}
