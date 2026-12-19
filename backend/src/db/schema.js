@@ -15,7 +15,7 @@ const {
 } = require('drizzle-orm/pg-core');
 const { sql } = require('drizzle-orm');
 
-const sessionStatus = pgEnum('session_status', ['active', 'completed']);
+const sessionStatus = pgEnum('session_status', ['active', 'completed', 'pending']);
 
 const users = pgTable('users', {
   id: uuid('id').defaultRandom().primaryKey(),

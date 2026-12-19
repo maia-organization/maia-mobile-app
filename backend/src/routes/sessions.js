@@ -1,5 +1,5 @@
 const { buildWorkoutSteps, validStepResults } = require('../services/workoutSteps');
-const { and, desc, eq } = require('drizzle-orm');
+const { and, desc, eq, ne } = require('drizzle-orm');
 
 const { db } = require('../db');
 const { sessionFeedback, sessions, workoutRecommendations } = require('../db/schema');
@@ -45,7 +45,19 @@ async function findSession(id, userId) {
   return session;
 }
 
-async function completeSession(session, coordinates, stepResults) {
+async function updateSession(session, values) {
+  const [updated] = await db
+    .update(sessions)
+    .set(values)
+    .where(and(eq(sessions.id, session.id), eq(sessions.status, session.status)))
+    .returning(sessionFields);
+
+  if (updated) return updated;
+  const current = await findSession(session.id, session.userId);
+  return current && sessionFieldsFromRecord(current);
+}
+
+function stopSession(session, coordinates, status, stepResults) {
   const endTime = new Date();
   const metrics = getSessionMetrics(session.startTime, endTime, coordinates);
   if (stepResults) {
@@ -55,19 +67,12 @@ async function completeSession(session, coordinates, stepResults) {
         ? Math.round((metrics.duration / 60 / metrics.distance) * 100) / 100
         : null;
   }
-  const [completed] = await db
-    .update(sessions)
-    .set({
-      ...metrics,
-      ...(stepResults ? { stepResults } : {}),
-      endTime,
-      status: 'completed'
-    })
-    .where(and(eq(sessions.id, session.id), eq(sessions.status, 'active')))
-    .returning(sessionFields);
-
-  // A concurrent request may have completed the session first: return its stored statistics.
-  return completed ?? sessionFieldsFromRecord(await findSession(session.id, session.userId));
+  return updateSession(session, {
+    ...metrics,
+    ...(stepResults ? { stepResults } : {}),
+    endTime,
+    status
+  });
 }
 
 module.exports = async function sessionRoutes(app) {
@@ -134,6 +139,9 @@ module.exports = async function sessionRoutes(app) {
         .send(errorResponse('SESSION_ALREADY_COMPLETED', 'Cette séance est déjà terminée.'));
     }
 
+    if (session.status === 'pending') {
+      return successResponse({ session: sessionFieldsFromRecord(session) });
+    }
     const results = request.body.step_results;
     if (
       results !== undefined &&
@@ -148,7 +156,12 @@ module.exports = async function sessionRoutes(app) {
         .status(400)
         .send(errorResponse('VALIDATION_ERROR', 'Les résultats par étape sont invalides.'));
     }
-    return successResponse({ session: await completeSession(session, coordinates, results) });
+    const stopped = await stopSession(session, coordinates, 'pending', results);
+    if (!stopped) {
+      return reply.status(404).send(errorResponse('SESSION_NOT_FOUND', 'Séance introuvable.'));
+    }
+
+    return successResponse({ session: stopped });
   });
 
   app.put('/:id/complete', { preHandler: app.authenticate }, async (request, reply) => {
@@ -168,7 +181,46 @@ module.exports = async function sessionRoutes(app) {
       return successResponse({ session: sessionFieldsFromRecord(session) });
     }
 
-    return successResponse({ session: await completeSession(session, []) });
+    let completed =
+      session.status === 'active'
+        ? await stopSession(session, [], 'completed')
+        : sessionFieldsFromRecord(session);
+    if (completed?.status === 'pending') {
+      completed = await updateSession({ ...session, status: 'pending' }, { status: 'completed' });
+    }
+
+    if (!completed) {
+      return reply.status(404).send(errorResponse('SESSION_NOT_FOUND', 'Séance introuvable.'));
+    }
+
+    return successResponse({ session: completed });
+  });
+
+  app.delete('/:id/discard', { preHandler: app.authenticate }, async (request, reply) => {
+    if (!UUID_PATTERN.test(request.params.id)) {
+      return reply
+        .status(400)
+        .send(errorResponse('VALIDATION_ERROR', "L'identifiant de la séance est invalide."));
+    }
+
+    const [discarded] = await db
+      .delete(sessions)
+      .where(
+        and(
+          eq(sessions.id, request.params.id),
+          eq(sessions.userId, request.user.sub),
+          eq(sessions.status, 'pending')
+        )
+      )
+      .returning({ id: sessions.id });
+
+    if (!discarded && (await findSession(request.params.id, request.user.sub))) {
+      return reply
+        .status(409)
+        .send(errorResponse('SESSION_NOT_PENDING', 'Cette séance ne peut plus être abandonnée.'));
+    }
+
+    return successResponse();
   });
 
   app.put('/:id/feedback', { preHandler: app.authenticate }, async (request, reply) => {
@@ -286,7 +338,7 @@ module.exports = async function sessionRoutes(app) {
     const history = await db
       .select(sessionFields)
       .from(sessions)
-      .where(eq(sessions.userId, request.user.sub))
+      .where(and(eq(sessions.userId, request.user.sub), ne(sessions.status, 'pending')))
       .orderBy(desc(sessions.startTime))
       .limit(limit)
       .offset(offset);

@@ -1,5 +1,4 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
-import { Alert } from 'react-native';
 import * as Location from 'expo-location';
 
 import { SessionScreen } from './SessionScreen';
@@ -37,19 +36,12 @@ describe('SessionScreen UI', () => {
 
   it('conserve la séance ouverte si son enregistrement échoue', async () => {
     stopSession.mockRejectedValueOnce(new Error('Serveur indisponible'));
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     const view = await render(<SessionScreen navigation={navigation} route={route} />);
     await view.findByText('GPS indisponible. Ta durée reste suivie.');
     await fireEvent.press(view.getByRole('button', { name: 'Arrêter la séance' }));
-    await waitFor(() =>
-      expect(alert).toHaveBeenCalledWith(
-        'Impossible d’enregistrer la séance',
-        'Serveur indisponible'
-      )
-    );
+    expect(await view.findByText('Serveur indisponible')).toBeTruthy();
     expect(navigation.replace).not.toHaveBeenCalled();
-    expect(view.getByRole('button', { name: 'Arrêter la séance', disabled: false })).toBeTruthy();
-    alert.mockRestore();
+    expect(view.getByRole('button', { name: 'Réessayer l’arrêt', disabled: false })).toBeTruthy();
   });
 });
 

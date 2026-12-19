@@ -44,7 +44,10 @@ describe('PublishRunScreen UI', () => {
         visibility: 'public'
       })
     );
-    expect(navigation.replace).toHaveBeenCalledWith('MainTabs', { screen: 'Community' });
+    expect(navigation.replace).toHaveBeenCalledWith('Feedback', {
+      sessionId: 'session-1',
+      returnToCommunity: true
+    });
   });
 
   it('joint une photo prise avec l’appareil à la séance', async () => {

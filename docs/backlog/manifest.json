@@ -568,7 +568,7 @@
       "title": "US - Choisir de conserver ou d’abandonner une séance",
       "priority": "P1",
       "estimate": 5,
-      "status": "Backlog",
+      "status": "Review",
       "areas": ["frontend", "backend"]
     },
     {

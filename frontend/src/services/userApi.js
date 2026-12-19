@@ -243,6 +243,10 @@ export function completeSession(sessionId) {
   return requestUser(`/sessions/${sessionId}/complete`, { method: 'PUT' });
 }
 
+export function discardSession(sessionId) {
+  return requestUser(`/sessions/${sessionId}/discard`, { method: 'DELETE' });
+}
+
 export function saveSessionFeedback(sessionId, feedback) {
   return requestUser(`/sessions/${sessionId}/feedback`, {
     body: JSON.stringify(feedback),

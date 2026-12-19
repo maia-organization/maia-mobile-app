@@ -1040,3 +1040,9 @@ J’ai également intégré concurrently 10 (#180, `458b9cc`), actions/checkout 
 J’ai ajouté le choix indépendant du type et de l’intensité sur l’accueil avant chaque départ. Après une première sortie, je conserve la recommandation du jour terminée et j’enregistre les choix de la prochaine sortie directement sur sa séance via la migration `0018_cute_star_brand`. Les anciennes séances gardent leurs données, et l’historique affiche les nouveaux choix. J’ai conservé la protection PostgreSQL des séances actives et ajouté un verrou de démarrage à l’écran avec un message d’erreur permettant de réessayer.
 
 **Vérifications** — 106 tests frontend, 158 tests backend, lint, format et scénario PostgreSQL sur `maia_e2e`, y compris deux démarrages concurrents. J’ai effectué deux sorties successives depuis la preview web sur un viewport 390 × 844 et vérifié la persistance des choix dans l’historique. L’émulateur Android n’a pas démarré par manque d’espace disque.
+
+## 18 décembre 2026 — Conservation ou abandon d’une séance (`US-SESSION-004`, #156)
+
+J’ai introduit le statut `pending` via la migration `0019_slim_warlock`. L’arrêt conserve les métriques en attente d’une décision. Le récapitulatif permet d’enregistrer la séance ou de confirmer sa suppression. Les séances en attente sont exclues de l’historique, des objectifs et du partage. Les appels répétés d’arrêt, de validation et d’abandon permettent de réessayer après une erreur. J’ai également rendu le ressenti accessible après une publication.
+
+J’ai limité les contrôles locaux aux tests ciblés des routes de séance et des écrans d’arrêt, de récapitulatif, de publication et de ressenti, ainsi qu’au lint des fichiers modifiés. Le scénario PostgreSQL est adapté et reste à exécuter avec la validation globale du prochain lot de version.

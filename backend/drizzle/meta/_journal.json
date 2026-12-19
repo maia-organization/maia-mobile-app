@@ -134,6 +134,13 @@
       "when": 1797680142258,
       "tag": "0018_cute_star_brand",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797680530269,
+      "tag": "0019_slim_warlock",
+      "breakpoints": true
     }
   ]
 }

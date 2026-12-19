@@ -29,7 +29,7 @@ export function PublishRunScreen({ navigation, route }) {
         visibility,
         ...(photos.length ? { photos: photos.map((photo) => photo.base64) } : {})
       });
-      navigation.replace('MainTabs', { screen: 'Community' });
+      navigation.replace('Feedback', { sessionId, returnToCommunity: true });
     } catch (nextError) {
       setError(nextError.message);
     } finally {

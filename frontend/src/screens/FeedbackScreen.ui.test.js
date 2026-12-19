@@ -9,7 +9,7 @@ jest.mock('../services/userApi', () => ({ saveSessionFeedback: jest.fn() }));
 const route = { params: { sessionId: 'session-1' } };
 
 describe('FeedbackScreen UI', () => {
-  const navigation = { popToTop: jest.fn() };
+  const navigation = { popToTop: jest.fn(), replace: jest.fn() };
 
   beforeEach(() => jest.clearAllMocks());
 
@@ -40,5 +40,17 @@ describe('FeedbackScreen UI', () => {
     expect(view.getByRole('button', { name: 'Douleur 1 sur 5', selected: true })).toBeTruthy();
     expect(navigation.popToTop).not.toHaveBeenCalled();
     alert.mockRestore();
+  });
+
+  it('permet de passer le ressenti après une publication', async () => {
+    const view = await render(
+      <FeedbackScreen
+        navigation={navigation}
+        route={{ params: { sessionId: 'session-1', returnToCommunity: true } }}
+      />
+    );
+    await fireEvent.press(view.getByRole('button', { name: 'Passer cette étape' }));
+    expect(saveSessionFeedback).not.toHaveBeenCalled();
+    expect(navigation.replace).toHaveBeenCalledWith('MainTabs', { screen: 'Community' });
   });
 });
