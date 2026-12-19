@@ -1059,3 +1059,9 @@ J’ai conservé le trajet GPS sur la séance et ajouté une carte native pendan
 J’ai vérifié les parcours et les erreurs par tests UI, la séparation des ressentis, la persistance du programme, les pauses GPS, les accès et la suppression avec un scénario PostgreSQL sur `maia_e2e`. Les suites globales passent (170 tests backend, 123 frontend), ainsi que l’export Android. J’ai également joué le parcours sur une fenêtre mobile 390 × 844 avec captures : préparation du programme, allègement accepté, suivi GPS, pause/reprise et récapitulatif. Aucune migration n’a été appliquée sur la base personnelle. La carte native reste à confirmer sur appareil, aucun émulateur n’étant actif.
 
 J’ai intégré ces parcours aux choix par séance, aux étapes guidées et à la validation ou l’abandon du récapitulatif. J’ai ajouté des tests backend pour les préférences, l’allègement et les accès au GPS. La migration et les six scénarios PostgreSQL s’exécutent sur une base de test isolée, ainsi que les 236 tests backend et 141 tests frontend.
+
+## 19 décembre 2026 — Node.js et conteneurs de développement (#137)
+
+J’ai mis à jour les images Node vers 24.24.0 et fait exécuter les conteneurs de développement API et Expo par l’utilisateur non privilégié `node`. Les dépendances et le répertoire de travail appartiennent à cet utilisateur. J’ai documenté les permissions requises pour les bind mounts Linux et les commandes Docker Compose v2.
+
+J’ai construit localement les deux images de développement, vérifié l’utilisation d’UID 1000 et les permissions des volumes, exécuté les migrations sur la base de test isolée et exporté Expo Web depuis le conteneur.

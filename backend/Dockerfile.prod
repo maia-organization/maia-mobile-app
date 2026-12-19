@@ -1,4 +1,4 @@
-# Production image for the API. The dev Dockerfile (nodemon + bind mount) stays as is.
+# Production image for the API. The dev Dockerfile uses nodemon and bind mounts.
 FROM node:24.24.0-alpine AS base
 WORKDIR /app
 ENV NODE_ENV=production
