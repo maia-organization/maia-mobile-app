@@ -31,7 +31,8 @@ describe('HomeScreen UI', () => {
   });
 
   it('affiche l’encouragement adapté puis démarre la séance', async () => {
-    startSession.mockResolvedValue({ session_id: 'session-1' });
+    const steps = [{ kind: 'warmup', title: 'Échauffement', target_duration: 60 }];
+    startSession.mockResolvedValue({ session_id: 'session-1', steps });
     const view = await render(<HomeScreen navigation={navigation} onLogout={jest.fn()} />);
 
     expect(await view.findByText(workout.encouragement)).toBeTruthy();
@@ -39,7 +40,7 @@ describe('HomeScreen UI', () => {
 
     expect(startSession).toHaveBeenCalledTimes(1);
     expect(startSession).toHaveBeenCalledWith({ intensity: 'progressive', type: 'run' });
-    expect(navigation.navigate).toHaveBeenCalledWith('Session', { sessionId: 'session-1' });
+    expect(navigation.navigate).toHaveBeenCalledWith('Session', { sessionId: 'session-1', steps });
   });
 
   it('affiche une erreur de chargement et permet de réessayer', async () => {
