@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ScrollView, Text, View, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BrandButton } from '../components/BrandButton';
@@ -6,6 +6,7 @@ import { startSession } from '../services/userApi';
 import { colors, spacing, type } from '../theme';
 
 export function PreSessionScreen({ navigation, route }) {
+  const starting = useRef(false);
   const [feedback, setFeedback] = useState({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -13,20 +14,25 @@ export function PreSessionScreen({ navigation, route }) {
   const workout = route.params?.workout;
   const adaptedDuration = Math.max(10, (workout?.duration || 30) - 10);
   const start = async (skip, accept) => {
-    if (busy) return;
+    if (starting.current) return;
+    starting.current = true;
     setBusy(true);
     setError('');
     try {
-      const { session_id: sessionId } = await startSession(
-        skip ? undefined : { pre_feedback: feedback, accept_adaptation: accept }
-      );
+      const { session_id: sessionId, steps } = await startSession({
+        type: workout.type,
+        intensity: workout.intensity,
+        ...(skip ? {} : { pre_feedback: feedback, accept_adaptation: accept })
+      });
       navigation.replace('Session', {
         sessionId,
+        ...(steps ? { steps } : {}),
         workout: accept ? { ...workout, duration: adaptedDuration, intensity: 'low' } : workout
       });
     } catch (nextError) {
       setError(nextError.message);
     } finally {
+      starting.current = false;
       setBusy(false);
     }
   };

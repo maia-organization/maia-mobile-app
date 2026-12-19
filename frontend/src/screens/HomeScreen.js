@@ -1,36 +1,17 @@
-import { useCallback, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View
-} from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { WorkoutSteps } from '../components/WorkoutSteps';
 import { BrandButton } from '../components/BrandButton';
 import { adaptTodayWorkout, getTodayWorkout } from '../services/userApi';
 import { colors, fonts, radius, spacing, type } from '../theme';
+import { intensityLabels, workoutTypeLabels } from '../utils/sessionFormat';
 
 const runnerPhoto = require('../../assets/figma/login-background.jpg');
-
-const adaptations = [
-  { label: 'Alléger', intensity: 'low', type: 'run' },
-  { label: 'Augmenter', intensity: 'high', type: 'run' },
-  { label: 'Passer à la marche', intensity: 'low', type: 'walk' }
-];
-
-const intensityLabels = {
-  high: 'Élevée',
-  low: 'Douce',
-  moderate: 'Modérée',
-  progressive: 'Progressive'
-};
 
 const phaseLabels = {
   follicular: 'Phase folliculaire',
@@ -45,10 +26,20 @@ export function HomeScreen({ navigation }) {
   const [isAdapting, setIsAdapting] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
   const [workout, setWorkout] = useState(null);
+  const [nextSelection, setNextSelection] = useState(null);
+  const [startError, setStartError] = useState('');
+  const [adaptationError, setAdaptationError] = useState('');
+  const actionPending = useRef(false);
+  const selection = nextSelection ?? workout;
+  const busy = isAdapting || isStarting || isLoadingWorkout;
 
   const loadWorkout = useCallback(() => {
     let isActive = true;
     setError('');
+    setStartError('');
+    setAdaptationError('');
+    setWorkout(null);
+    setNextSelection(null);
     setIsLoadingWorkout(true);
 
     getTodayWorkout()
@@ -70,28 +61,40 @@ export function HomeScreen({ navigation }) {
   useFocusEffect(loadWorkout);
 
   const handleStartWorkout = async () => {
-    if (isStarting) return;
+    if (actionPending.current || busy || !selection) return;
 
+    actionPending.current = true;
+    setStartError('');
     setIsStarting(true);
     try {
-      navigation.navigate('PreSession', { workout });
+      navigation.navigate('PreSession', { workout: { ...workout, ...selection } });
     } catch (nextError) {
-      Alert.alert('Impossible de démarrer la séance', nextError.message);
+      setStartError(nextError.message);
     } finally {
+      actionPending.current = false;
       setIsStarting(false);
     }
   };
 
   const handleAdaptWorkout = async (adaptation) => {
-    if (isAdapting || !workout) return;
+    if (actionPending.current || busy || !workout) return;
 
-    setError('');
+    setStartError('');
+    if (workout.completed) {
+      setNextSelection(adaptation);
+      return;
+    }
+
+    actionPending.current = true;
+    setAdaptationError('');
     setIsAdapting(true);
     try {
-      setWorkout(await adaptTodayWorkout(adaptation));
+      const updated = await adaptTodayWorkout(adaptation);
+      setWorkout({ ...workout, ...updated });
     } catch (nextError) {
-      setError(nextError.message);
+      setAdaptationError(nextError.message);
     } finally {
+      actionPending.current = false;
       setIsAdapting(false);
     }
   };
@@ -171,7 +174,9 @@ export function HomeScreen({ navigation }) {
                   <Text style={styles.metricValue}>
                     {intensityLabels[workout.intensity] || workout.intensity}
                   </Text>
-                  <Text style={styles.metricLabel}>Intensité</Text>
+                  <Text style={styles.metricLabel}>
+                    {workout.completed ? 'Intensité du jour' : 'Intensité'}
+                  </Text>
                 </View>
               </View>
               <View style={styles.phase}>
@@ -197,51 +202,73 @@ export function HomeScreen({ navigation }) {
                   </Pressable>
                 </View>
               </View>
-              {!workout.completed ? (
-                <View style={styles.adaptations}>
-                  <Text style={styles.sectionTitle}>Adapter ma séance</Text>
-                  {adaptations.map(({ label, intensity, type: workoutType }) => {
-                    const selected =
-                      workout.intensity === intensity && workout.type === workoutType;
-                    return (
-                      <Pressable
-                        key={label}
-                        accessibilityLabel={label}
-                        accessibilityRole="button"
-                        accessibilityState={{
-                          disabled: isAdapting || isStarting || isLoadingWorkout,
-                          selected
-                        }}
-                        disabled={isAdapting || isStarting || isLoadingWorkout}
-                        onPress={() => void handleAdaptWorkout({ intensity, type: workoutType })}
-                        style={({ pressed }) => [
-                          styles.adaptationRow,
-                          selected && styles.adaptationSelected,
-                          pressed && styles.pressed
-                        ]}
-                      >
-                        <Text style={styles.adaptationLabel}>{label}</Text>
-                        <View style={[styles.selector, selected && styles.selectorSelected]}>
-                          {selected && <View style={styles.selectorDot} />}
-                        </View>
-                      </Pressable>
-                    );
-                  })}
-                  {isAdapting && (
-                    <Text accessibilityLiveRegion="polite" style={styles.body}>
-                      Adaptation…
-                    </Text>
-                  )}
-                </View>
-              ) : null}
+              <WorkoutSteps steps={workout.steps} />
+              <View style={styles.adaptations}>
+                <Text style={styles.sectionTitle}>
+                  {workout.completed ? 'Adapter ma prochaine séance' : 'Adapter ma séance'}
+                </Text>
+                {[
+                  ['type', 'Type de séance', workoutTypeLabels],
+                  ['intensity', 'Intensité', intensityLabels]
+                ].map(([field, label, options]) => (
+                  <View key={field} style={styles.adaptations}>
+                    <Text style={styles.body}>{label}</Text>
+                    <View style={styles.optionGroup}>
+                      {Object.entries(options).map(([value, optionLabel]) => {
+                        const selected = selection[field] === value;
+                        return (
+                          <Pressable
+                            key={value}
+                            accessibilityRole="button"
+                            accessibilityState={{ disabled: busy, selected }}
+                            disabled={busy}
+                            onPress={() =>
+                              void handleAdaptWorkout({
+                                intensity: selection.intensity,
+                                type: selection.type,
+                                [field]: value
+                              })
+                            }
+                            style={({ pressed }) => [
+                              styles.adaptationRow,
+                              selected && styles.adaptationSelected,
+                              pressed && styles.pressed
+                            ]}
+                          >
+                            <Text style={styles.adaptationLabel}>{optionLabel}</Text>
+                            <View style={[styles.selector, selected && styles.selectorSelected]}>
+                              {selected && <View style={styles.selectorDot} />}
+                            </View>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+                ))}
+                {!!adaptationError && (
+                  <Text accessibilityLiveRegion="polite" style={styles.errorText}>
+                    {adaptationError}
+                  </Text>
+                )}
+                {isAdapting && (
+                  <Text accessibilityLiveRegion="polite" style={styles.body}>
+                    Adaptation…
+                  </Text>
+                )}
+              </View>
             </>
           ) : null}
         </View>
       </ScrollView>
       {workout && (
         <View style={styles.startAction}>
+          {!!startError && (
+            <Text accessibilityLiveRegion="polite" style={styles.errorText}>
+              {startError}
+            </Text>
+          )}
           <BrandButton
-            disabled={isStarting || isAdapting || isLoadingWorkout}
+            disabled={busy}
             onPress={() => void handleStartWorkout()}
             variant="figmaPrimary"
           >
@@ -327,7 +354,11 @@ const styles = StyleSheet.create({
   linkText: { ...type.body, color: colors.figmaYellow },
   adaptations: { gap: spacing.sm },
   sectionTitle: { ...type.subtitle, fontSize: 20, color: colors.figmaText },
+  optionGroup: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   adaptationRow: {
+    flexBasis: '45%',
+    flexGrow: 1,
+    gap: spacing.xs,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -354,6 +385,7 @@ const styles = StyleSheet.create({
   startAction: {
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
+    gap: spacing.sm,
     backgroundColor: colors.ink
   },
   pressed: { opacity: 0.7 }

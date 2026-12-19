@@ -41,6 +41,37 @@ describe('stats route', () => {
     expect(mockDb.select).not.toHaveBeenCalled();
   });
 
+  test('requires authentication and validates progress periods', async () => {
+    expect((await app.inject({ method: 'GET', url: '/stats/progress' })).statusCode).toBe(401);
+    expect(
+      (
+        await app.inject({
+          method: 'GET',
+          url: '/stats/progress?period=bad',
+          headers: { authorization }
+        })
+      ).statusCode
+    ).toBe(400);
+    expect(mockDb.select).not.toHaveBeenCalled();
+  });
+
+  test('progress scopes the entire completed history to the authenticated user', async () => {
+    const where = jest.fn().mockResolvedValue([]);
+    mockDb.select.mockReturnValueOnce({ from: () => ({ where }) });
+    const response = await app.inject({
+      method: 'GET',
+      url: '/stats/progress?period=year',
+      headers: { authorization }
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().data.buckets).toHaveLength(12);
+    const { PgDialect } = require('drizzle-orm/pg-core');
+    expect(new PgDialect().sqlToQuery(where.mock.calls[0][0]).params.slice(0, 2)).toEqual([
+      userId,
+      'completed'
+    ]);
+  });
+
   test('returns rounded statistics for completed sessions only', async () => {
     mockDb.select.mockReturnValueOnce(
       statsLookup([{ averageDistance: '2.3456', totalDistance: '7.0367', totalSessions: '3' }])

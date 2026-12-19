@@ -90,6 +90,7 @@ async function run() {
     assert.deepEqual(stored.preFeedback, { fatigue: 5 });
     assert.equal(stored.preAdapted, true);
     assert.ok(stored.distance < 1);
+    ok(await request('PUT', `/sessions/${sessionId}/complete`));
     ok(await request('PUT', `/sessions/${sessionId}/feedback`, { energy: 4 }));
     const [after] = await db
       .select()

@@ -1,3 +1,4 @@
+const { buildWorkoutSteps } = require('../services/workoutSteps');
 const { and, desc, eq, gte, lt } = require('drizzle-orm');
 
 const { db } = require('../db');
@@ -100,7 +101,10 @@ async function getTodayRecommendation(userId) {
     userId
   });
 
-  if (symptomEntry && !(await hasCompletedSession(userId, recommendation.date))) {
+  if (
+    (symptomEntry || profile.runningPreferences) &&
+    !(await hasCompletedSession(userId, recommendation.date))
+  ) {
     await insertRecommendation.onConflictDoUpdate({
       set: {
         adaptation: recommendation.adaptation,
@@ -141,8 +145,7 @@ async function getTodayRecommendation(userId) {
     cycleView,
     feedback,
     recommendation,
-    storedRecommendation,
-    runningPreferences: profile.runningPreferences
+    storedRecommendation
   };
 }
 
@@ -164,12 +167,9 @@ module.exports = async function workoutRoutes(app) {
 
     return successResponse({
       ...today.storedRecommendation,
+      steps: buildWorkoutSteps(today.storedRecommendation.duration),
       completed: await hasCompletedSession(request.user.sub, today.recommendation.date),
       encouragement: getPreSessionEncouragement(today),
-      duration:
-        !today.runningPreferences || today.storedRecommendation?.manuallyAdapted
-          ? today.storedRecommendation.duration
-          : today.recommendation.duration,
       ...(today.recommendation.reference_pace
         ? { reference_pace: today.recommendation.reference_pace }
         : {})
@@ -225,7 +225,7 @@ module.exports = async function workoutRoutes(app) {
           type: workoutRecommendations.type
         });
 
-      return successResponse(workout);
+      return successResponse({ ...workout, steps: buildWorkoutSteps(workout.duration) });
     }
   );
 };
