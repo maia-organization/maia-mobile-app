@@ -59,20 +59,22 @@ and `nvm use` from the repository root.
 Start PostgreSQL, the Fastify API, and the Expo Web app:
 
 ```bash
-docker-compose up --build
+docker compose up --build
 ```
 
 Open the mobile layout in a browser at `http://localhost:8082`. The API health endpoint is
 available through the preview gateway at `http://localhost:8082/health`, and PostgreSQL is exposed
 on port `5432`. Compose applies the versioned Drizzle migrations before starting the API. The
-one-shot `migrate` service showing `Exit 0` after startup is expected.
+one-shot `migrate` service showing `Exit 0` after startup is expected. The API and Expo
+development containers run as the image’s `node` user (UID 1000). On Linux, ensure the
+bind-mounted project directories are writable by that user.
 
 Useful Docker commands:
 
 ```bash
-docker-compose ps
-docker-compose logs -f frontend backend
-docker-compose down
+docker compose ps
+docker compose logs -f frontend backend
+docker compose down
 ```
 
 ### Expo Go on a physical iPhone

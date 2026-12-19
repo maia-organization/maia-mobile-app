@@ -1,11 +1,16 @@
-FROM node:24.21.0-alpine
+FROM node:24.24.0-alpine
 
 WORKDIR /app
+RUN chown node:node /app
 
-COPY package.json package-lock.json ./
+COPY --chown=node:node package.json package-lock.json ./
+USER node
 RUN npm ci
 
-COPY . .
+COPY --chown=node:node server.js drizzle.config.js ./
+COPY --chown=node:node src ./src
+COPY --chown=node:node scripts ./scripts
+COPY --chown=node:node drizzle ./drizzle
 
 EXPOSE 3000
 
