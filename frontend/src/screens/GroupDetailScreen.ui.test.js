@@ -46,7 +46,7 @@ describe('GroupDetailScreen UI', () => {
       <GroupDetailScreen navigation={navigation} route={{ params: { group } }} />
     );
 
-    expect(await view.findByText('Lina · Maya')).toBeTruthy();
+    expect(await view.findByText('Maya')).toBeTruthy();
     expect(view.getByText('Sortie douce samedi matin ?')).toBeTruthy();
     await fireEvent.changeText(view.getByLabelText('Publication du groupe'), 'Je serai là !');
     await fireEvent.press(view.getByRole('button', { name: 'Publier' }));
@@ -69,7 +69,7 @@ describe('GroupDetailScreen UI', () => {
       <GroupDetailScreen navigation={navigation} route={{ params: { group } }} />
     );
 
-    await view.findByText('Lina · Maya');
+    await view.findByText('Maya');
     await fireEvent.changeText(view.getByLabelText('Publication du groupe'), 'Je serai là !');
     await fireEvent.press(view.getByRole('button', { name: 'Publier' }));
 

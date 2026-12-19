@@ -137,6 +137,45 @@ describe('planning routes', () => {
     expect(duplicate.statusCode).toBe(409);
   });
 
+  test.each([
+    { duration: 0 },
+    { duration: 601 },
+    { title: '' },
+    { objectives: 'a'.repeat(1001) },
+    { intensity: 'invalid' }
+  ])('rejects invalid custom fields %j', async (fields) => {
+    const response = await request(app, {
+      method: 'POST',
+      url: '/planning',
+      payload: { planned_date: '2099-01-05', type: 'gentle', ...fields }
+    });
+    expect(response.statusCode).toBe(400);
+    expect(mockDb.insert).not.toHaveBeenCalled();
+  });
+
+  test('persists custom fields when updating a workout', async () => {
+    const custom = {
+      title: 'Sortie au parc',
+      description: 'Avec des amies',
+      objectives: 'Endurance',
+      duration: 45,
+      intensity: 'low'
+    };
+    const set = jest
+      .fn()
+      .mockReturnValue({ where: () => ({ returning: async () => [{ ...record, ...custom }] }) });
+    mockDb.update.mockReturnValue({ set });
+    mockDb.select.mockReturnValueOnce(profileLookup());
+    const response = await request(app, {
+      method: 'PUT',
+      url: `/planning/${workoutId}`,
+      payload: { planned_date: record.plannedDate, ...custom }
+    });
+    expect(response.statusCode).toBe(200);
+    expect(set).toHaveBeenCalledWith({ plannedDate: record.plannedDate, ...custom });
+    expect(response.json().data).toMatchObject(custom);
+  });
+
   test('moves a planned workout to another future day', async () => {
     const returning = jest.fn().mockResolvedValue([{ ...record, plannedDate: '2099-01-06' }]);
     mockDb.update.mockReturnValue({

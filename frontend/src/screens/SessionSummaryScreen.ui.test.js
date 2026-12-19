@@ -62,3 +62,24 @@ describe('SessionSummaryScreen UI', () => {
     expect(navigation.replace).not.toHaveBeenCalled();
   });
 });
+
+it('shows persisted step targets and partial results in the summary', async () => {
+  const view = await render(
+    <SessionSummaryScreen
+      navigation={{ replace: jest.fn() }}
+      route={{
+        params: {
+          sessionId: 'structured',
+          session: {
+            distance: 0.1,
+            duration: 30,
+            steps: [{ title: 'Échauffement', target_duration: 60 }],
+            step_results: [{ duration: 30, distance: 0.1, completed: false }]
+          }
+        }
+      }}
+    />
+  );
+  expect(view.getByText('1. Échauffement')).toBeTruthy();
+  expect(view.getByText(/Interrompue/)).toBeTruthy();
+});

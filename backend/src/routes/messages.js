@@ -8,6 +8,7 @@ const {
   messageNotifications,
   users
 } = require('../db/schema');
+const { visibleProfilePhoto } = require('../services/community');
 const { errorResponse, successResponse } = require('../utils/response');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -29,16 +30,22 @@ async function isMember(conversationId, userId) {
 }
 
 module.exports = async function messageRoutes(app) {
-  app.get('/members', { preHandler: app.authenticate }, async (request) => {
+  app.get('/members', { preHandler: app.authenticate }, async (request, reply) => {
+    reply.header('Cache-Control', 'private, no-store');
     const members = await db
-      .select({ id: users.id, name: users.name })
+      .select({
+        id: users.id,
+        name: users.name,
+        profilePhoto: visibleProfilePhoto(request.user.sub)
+      })
       .from(users)
       .where(ne(users.id, request.user.sub))
       .orderBy(asc(users.name));
     return successResponse({ members });
   });
 
-  app.get('/conversations', { preHandler: app.authenticate }, async (request) => {
+  app.get('/conversations', { preHandler: app.authenticate }, async (request, reply) => {
+    reply.header('Cache-Control', 'private, no-store');
     const conversationsForUser = await db
       .select({ created_at: conversations.createdAt, id: conversations.id })
       .from(conversationMembers)
@@ -49,7 +56,7 @@ module.exports = async function messageRoutes(app) {
     const conversationsWithRecipients = await Promise.all(
       conversationsForUser.map(async (conversation) => {
         const [recipient] = await db
-          .select({ name: users.name })
+          .select({ name: users.name, profilePhoto: visibleProfilePhoto(request.user.sub) })
           .from(conversationMembers)
           .innerJoin(users, eq(conversationMembers.userId, users.id))
           .where(
@@ -76,6 +83,7 @@ module.exports = async function messageRoutes(app) {
         return {
           ...conversation,
           recipient_name: recipient?.name || 'Conversation',
+          recipient_photo: recipient?.profilePhoto ?? null,
           unread_count: Number(unread?.count || 0)
         };
       })
@@ -122,13 +130,15 @@ module.exports = async function messageRoutes(app) {
           .status(404)
           .send(errorResponse('CONVERSATION_NOT_FOUND', 'Conversation introuvable.'));
 
+      reply.header('Cache-Control', 'private, no-store');
       const messages = await db
         .select({
           created_at: conversationMessages.createdAt,
           id: conversationMessages.id,
           message: conversationMessages.message,
           sender_id: conversationMessages.senderId,
-          sender_name: users.name
+          sender_name: users.name,
+          sender_photo: visibleProfilePhoto(request.user.sub)
         })
         .from(conversationMessages)
         .innerJoin(users, eq(conversationMessages.senderId, users.id))
