@@ -996,8 +996,47 @@ J’ai relancé les contrôles des PR Renovate sur la base de la migration, puis
 
 J’ai synchronisé les 74 tickets du Project après un dry-run sans nouvel identifiant à créer, puis vérifié les statuts Done de #50, #143 et #147 et Backlog de #51 et #155.
 
+## 19 décembre 2026 — Photo de profil (`US-PROFILE-003`, #148)
+
+J’ai ajouté la sélection, la prévisualisation, le remplacement et le retrait d’une photo dans le profil. Le client prépare un JPEG carré et l’API le réencode en miniature de 256 × 256 pixels sans métadonnées. J’ai ajouté la migration `0014_profile_photo` pour conserver la photo dans le compte et la supprimer lors de la suppression du compte. Les avatars du fil, des commentaires, des groupes, des abonnements et de la messagerie respectent la visibilité du profil et les blocages, avec les initiales en secours.
+
+J’ai vérifié le parcours de sélection, de prévisualisation, d’enregistrement, de rechargement et de suppression dans Chromium aux dimensions mobiles 390 × 844. Le scénario PostgreSQL sur `maia_e2e` vérifie également le remplacement, la reconnexion, les trois visibilités, les blocages et la suppression du compte. Les 108 tests frontend et 155 tests backend passent, ainsi que l’export Android, Expo Doctor et les scénarios d’intégration PostgreSQL. Les sélecteurs natifs iOS et Android restent à vérifier sur appareil.
+
+## 19 décembre 2026 — Photos des publications (`US-COMMUNITY-005`, #154)
+
+J’ai ajouté la sélection de trois photos au maximum dans le composeur communautaire et le partage d’une course, avec prise de photo native, aperçu, retrait et conservation du brouillon en cas d’erreur. Les JPEG sont redimensionnés puis validés et réencodés sans métadonnées par l’API avant l’enregistrement atomique de la publication. La migration `0015_community_post_photos` conserve les médias avec leur post. Les images du fil et du détail respectent la visibilité et les blocages, peuvent être signalées avec leur publication et sont retirables individuellement par l’autrice.
+
+J’ai vérifié la sélection multiple, le retrait avant publication, le post privé, l’affichage dans le fil et le retrait après publication avec Chromium à 390 × 844. Les 112 tests frontend et 162 tests backend passent, ainsi que les trois scénarios d’intégration PostgreSQL sur `maia_e2e` et l’export Android. La prise de photo est couverte par les tests UI avec simulation de permission, y compris le refus. Il reste à vérifier les sélecteurs et l’appareil photo sur un appareil Android et iOS. La branche réutilise les dépendances de la PR #167, encore en revue.
+
+
+### 2026-12-19 — US-PLANNING-002 (#157)
+
+J’ai ajouté la personnalisation du titre, de la description, des objectifs, de la durée et de l’intensité dans le planning. Je conserve les contrôles de date et l’adaptation au cycle. Une migration ajoute les deux champs textuels manquants. Je vérifie les routes planning et le formulaire avec les tests ciblés ; la migration et la revue mobile restent à valider sur une base isolée.
+
+## 19 décembre 2026 — US-HISTORY-002 et US-STATS-002 : historique et progrès
+
+J’ai ajouté la suppression d’une séance terminée depuis son détail, avec une confirmation qui explique la suppression du ressenti et de la publication associée, y compris ses photos et interactions. Je conserve l’objectif et le planning ; je recharge les statistiques et la progression hebdomadaire après succès. La suppression SQL est limitée à la propriétaire et aux séances terminées, et utilise les cascades existantes sans changer le schéma. L’historique permet désormais de charger les pages suivantes pour accéder aux anciennes séances.
+
+J’ai enrichi les progrès avec des graphiques par semaine, mois et année, une comparaison des distances avec la période calendaire précédente, la régularité des huit dernières semaines et les records de distance, durée et allure moyenne. Je calcule ces indicateurs sur tout l’historique terminé, indépendamment de la pagination. Les périodes utilisent le calendrier UTC, explicitement indiqué. J’affiche les dates et le ressenti réellement enregistrés dans le détail ; je précise l’absence de tracé, d’étapes et de contexte historique du cycle plutôt que de les reconstituer.
+
+J’ai validé les suites frontend et backend, les tests ciblés de confirmation, d’annulation, de pagination et d’erreurs, ainsi que les quatre scénarios PostgreSQL sur `maia_e2e`. Le nouveau scénario vérifie les droits, la suppression en cascade, les records au-delà de cinquante séances et leur recalcul après suppression, avec les statistiques et l’objectif hebdomadaire. J’ai également vérifié le parcours à 390 × 844 avec Chromium, y compris une erreur de suppression simulée, corrigé la largeur des graphiques sur mobile et réussi l’export Android, le lint et le contrôle de formatage. Une validation sur appareil Android/iOS reste à effectuer.
+
+## 19 décembre 2026 — Séances par étapes et course cible (US-WORKOUT-002 #158, US-GOAL-002 #160)
+
+J’ai ajouté les étapes d’échauffement, d’effort et de récupération aux recommandations, puis conservé leur copie au démarrage de la séance. J’affiche les cibles et l’étape en cours avec transition automatique ou manuelle, en respectant les pauses. L’arrêt conserve les résultats des étapes réalisées et identifie l’étape interrompue ; je les retrouve dans le récapitulatif et l’historique. La migration `0017_broken_lockjaw` conserve des tableaux vides pour les anciennes séances. Les résultats structurés utilisent le temps actif, pauses exclues, pour la durée et l’allure.
+
+J’ai ajouté un objectif de course indépendant de l’objectif hebdomadaire : nom, distance, date, temps souhaité facultatif et jours disponibles. Son plan indicatif affiche les phases de préparation, les prochaines sorties et les séances réalisées ; il reste séparé des séances personnalisées du planning. Je limite l’estimation de temps aux historiques comportant trois sorties récentes comparables et j’en explique les limites. Le retrait de la course conserve l’objectif hebdomadaire et l’historique.
+
+J’ai validé les suites backend et frontend, les cinq scénarios PostgreSQL sur `maia_e2e`, la cohérence du schéma Drizzle et l’export Android. J’ai vérifié dans Chromium à 390 × 844 la création, la modification, le retrait et la persistance de la course après rechargement, puis le guidage des étapes, la pause/reprise et le récapitulatif d’un arrêt anticipé. Les tests UI couvrent aussi les erreurs de lecture, d’enregistrement et de retrait. La branche s’appuie sur la PR #181 pour l’historique enrichi. La vérification native sur appareil Android/iOS reste à effectuer.
+
+## 19 décembre 2026 — Intégration sur develop et mises à jour CI
+
+J’ai fusionné les PR #181 (`6771456`) et #182 (`aabe8a4`) dans leur ordre de dépendance, après contrôle des critères des quatre US, des fichiers modifiés et des résultats de CI et Sonar. J’ai synchronisé le Project et confirmé les quatre Issues #158, #160, #161 et #162 à Done et fermées.
+
+J’ai également intégré concurrently 10 (#180, `458b9cc`), actions/checkout et actions/setup-node v7 (#177, `51eb05b`, et #178, `abae064`), puis Jest 30 pour le backend (#183, `02f45a1`). J’ai épinglé les deux actions v7 à leurs SHA de release et attendu une nouvelle CI complète avec quality gate Sonar avant fusion. Les autres PR restent ouvertes avec leurs échecs de CI ou leurs conflits de migration et de parcours de séance.
+
 ## 18 décembre 2026 — Choix de chaque séance (`US-SESSION-003`, #155)
 
-J’ai ajouté le choix indépendant du type et de l’intensité sur l’accueil avant chaque départ. Après une première sortie, je conserve la recommandation du jour terminée et j’enregistre les choix de la prochaine sortie directement sur sa séance via la migration `0014_session_workout_choices`. Les anciennes séances gardent leurs données, et l’historique affiche les nouveaux choix. J’ai conservé la protection PostgreSQL des séances actives et ajouté un verrou de démarrage à l’écran avec un message d’erreur permettant de réessayer.
+J’ai ajouté le choix indépendant du type et de l’intensité sur l’accueil avant chaque départ. Après une première sortie, je conserve la recommandation du jour terminée et j’enregistre les choix de la prochaine sortie directement sur sa séance via la migration `0018_cute_star_brand`. Les anciennes séances gardent leurs données, et l’historique affiche les nouveaux choix. J’ai conservé la protection PostgreSQL des séances actives et ajouté un verrou de démarrage à l’écran avec un message d’erreur permettant de réessayer.
 
 **Vérifications** — 106 tests frontend, 158 tests backend, lint, format et scénario PostgreSQL sur `maia_e2e`, y compris deux démarrages concurrents. J’ai effectué deux sorties successives depuis la preview web sur un viewport 390 × 844 et vérifié la persistance des choix dans l’historique. L’émulateur Android n’a pas démarré par manque d’espace disque.

@@ -486,8 +486,9 @@
       "title": "US - Ajouter une photo de profil",
       "priority": "P2",
       "estimate": 5,
-      "status": "Backlog",
-      "areas": ["frontend", "backend"]
+      "status": "Done",
+      "areas": ["frontend", "backend"],
+      "completedOn": "2026-12-19"
     },
     {
       "id": "US-AUTH-006",
@@ -546,8 +547,9 @@
       "title": "US - Ajouter des photos à une publication",
       "priority": "P2",
       "estimate": 8,
-      "status": "Backlog",
-      "areas": ["frontend", "backend"]
+      "status": "Done",
+      "areas": ["frontend", "backend"],
+      "completedOn": "2026-12-19"
     },
     {
       "id": "US-SESSION-003",
@@ -576,8 +578,9 @@
       "title": "US - Personnaliser les séances planifiées",
       "priority": "P2",
       "estimate": 5,
-      "status": "Backlog",
-      "areas": ["frontend", "backend"]
+      "status": "Done",
+      "areas": ["frontend", "backend"],
+      "completedOn": "2026-12-19"
     },
     {
       "id": "US-WORKOUT-002",
@@ -586,7 +589,7 @@
       "title": "US - Suivre une séance structurée par étapes",
       "priority": "P2",
       "estimate": 8,
-      "status": "Backlog",
+      "status": "Done",
       "areas": ["frontend", "backend"]
     },
     {
@@ -606,7 +609,7 @@
       "title": "US - Préparer un objectif de course daté",
       "priority": "P2",
       "estimate": 8,
-      "status": "Backlog",
+      "status": "Done",
       "areas": ["frontend", "backend"]
     },
     {
@@ -616,7 +619,7 @@
       "title": "US - Consulter ses progrès et records détaillés",
       "priority": "P2",
       "estimate": 8,
-      "status": "Backlog",
+      "status": "Done",
       "areas": ["frontend", "backend"]
     },
     {
@@ -626,7 +629,7 @@
       "title": "US - Supprimer une séance de son historique",
       "priority": "P2",
       "estimate": 5,
-      "status": "Backlog",
+      "status": "Done",
       "areas": ["frontend", "backend"]
     }
   ],

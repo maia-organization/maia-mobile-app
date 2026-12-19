@@ -4,6 +4,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Location from 'expo-location';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { WorkoutSteps } from '../components/WorkoutSteps';
+import { stepResults } from '../utils/workoutSteps';
 import { BrandButton } from '../components/BrandButton';
 import { SessionMetric } from '../components/SessionMetric';
 import { stopSession } from '../services/userApi';
@@ -35,6 +37,8 @@ function removeLocationSubscription(subscription) {
 }
 
 export function SessionScreen({ navigation, route }) {
+  const steps = route.params.steps || [];
+  const [boundaries, setBoundaries] = useState([]);
   const coordinates = useRef([]);
   const isMounted = useRef(true);
   const lastCoordinate = useRef(null);
@@ -119,11 +123,40 @@ export function SessionScreen({ navigation, route }) {
   }, [startLocationTracking, stopLocationTracking]);
 
   useEffect(() => {
-    if (isPaused) return undefined;
+    if (isPaused || isStopping) return undefined;
 
     const timer = setInterval(() => setDuration((current) => current + 1), 1000);
     return () => clearInterval(timer);
-  }, [isPaused]);
+  }, [isPaused, isStopping]);
+
+  const currentIndex = Math.min(boundaries.length, Math.max(0, steps.length - 1));
+  const currentStep = steps[currentIndex];
+  const previousBoundary = boundaries[boundaries.length - 1] || { duration: 0, distance: 0 };
+  useEffect(() => {
+    if (!currentStep || isPaused || isStopping || currentIndex >= steps.length - 1) return;
+    if (
+      (currentStep.target_duration != null &&
+        duration - previousBoundary.duration >= currentStep.target_duration) ||
+      (currentStep.target_distance != null &&
+        distance - previousBoundary.distance >= currentStep.target_distance)
+    ) {
+      const transition = setTimeout(
+        () => setBoundaries((values) => [...values, { duration, distance }]),
+        0
+      );
+      return () => clearTimeout(transition);
+    }
+  }, [
+    currentStep,
+    currentIndex,
+    steps.length,
+    duration,
+    distance,
+    previousBoundary.duration,
+    previousBoundary.distance,
+    isPaused,
+    isStopping
+  ]);
 
   const handlePause = () => {
     const nextPaused = !isPaused;
@@ -146,7 +179,11 @@ export function SessionScreen({ navigation, route }) {
     stopLocationTracking();
 
     try {
-      const { session } = await stopSession(route.params.sessionId, coordinates.current);
+      const { session } = await stopSession(
+        route.params.sessionId,
+        coordinates.current,
+        steps.length ? stepResults(steps, boundaries, duration, distance) : undefined
+      );
       navigation.replace('SessionSummary', { session, sessionId: route.params.sessionId });
     } catch (error) {
       Alert.alert('Impossible d’enregistrer la séance', error.message);
@@ -168,6 +205,26 @@ export function SessionScreen({ navigation, route }) {
           <Text style={styles.distanceLabel}>Distance</Text>
         </LinearGradient>
         <View style={styles.content}>
+          <WorkoutSteps steps={steps} currentIndex={currentIndex} />
+          {currentStep ? (
+            <Text style={styles.locationStatus} accessibilityLiveRegion="polite">
+              {currentStep.target_duration != null
+                ? `${formatDuration(Math.max(0, currentStep.target_duration - (duration - previousBoundary.duration)))} restantes`
+                : ''}
+              {currentStep.target_distance != null
+                ? `${formatDistance(Math.max(0, currentStep.target_distance - (distance - previousBoundary.distance)))} restants`
+                : ''}
+            </Text>
+          ) : null}
+          {currentIndex < steps.length - 1 ? (
+            <BrandButton
+              variant="ghost"
+              disabled={isPaused || isStopping}
+              onPress={() => setBoundaries((values) => [...values, { duration, distance }])}
+            >
+              Étape suivante
+            </BrandButton>
+          ) : null}
           <View style={styles.metrics}>
             <SessionMetric
               label="Allure moyenne"

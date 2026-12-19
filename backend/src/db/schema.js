@@ -2,6 +2,7 @@ const {
   boolean,
   date,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -21,6 +22,7 @@ const users = pgTable('users', {
   email: varchar('email', { length: 255 }).notNull().unique(),
   passwordHash: varchar('password_hash', { length: 255 }).notNull(),
   name: varchar('name', { length: 255 }).notNull(),
+  profilePhoto: text('profile_photo'),
   birthdate: date('birthdate').notNull(),
   weight: real('weight').notNull(),
   height: real('height').notNull(),
@@ -47,6 +49,8 @@ const sessions = pgTable(
     averagePace: real('average_pace'),
     type: varchar('type', { length: 32 }),
     intensity: varchar('intensity', { length: 32 }),
+    steps: jsonb('steps').default([]).notNull(),
+    stepResults: jsonb('step_results').default([]).notNull(),
     status: sessionStatus('status').default('active').notNull()
   },
   (table) => [
@@ -103,6 +107,8 @@ const plannedWorkouts = pgTable(
     plannedDate: date('planned_date').notNull(),
     type: varchar('type', { length: 32 }).notNull(),
     title: varchar('title', { length: 128 }).notNull(),
+    description: varchar('description', { length: 2000 }),
+    objectives: varchar('objectives', { length: 1000 }),
     duration: integer('duration').notNull(),
     intensity: varchar('intensity', { length: 32 }).notNull(),
     phase: varchar('phase', { length: 32 }).notNull(),
@@ -167,6 +173,7 @@ const communityPosts = pgTable('community_posts', {
     .unique()
     .references(() => sessions.id, { onDelete: 'cascade' }),
   message: varchar('message', { length: 500 }),
+  photos: jsonb('photos').default([]).notNull(),
   visibility: varchar('visibility', { length: 16 }).default('public').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull()
 });
@@ -325,7 +332,20 @@ const weeklyGoals = pgTable('weekly_goals', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull()
 });
 
+const raceGoals = pgTable('race_goals', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  name: varchar('name', { length: 128 }).notNull(),
+  distance: real('distance').notNull(),
+  raceDate: date('race_date').notNull(),
+  targetTime: integer('target_time'),
+  availableDays: jsonb('available_days').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull()
+});
+
 module.exports = {
+  raceGoals,
   cycles,
   communityPosts,
   blockedUsers,

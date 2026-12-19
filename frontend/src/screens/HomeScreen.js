@@ -5,6 +5,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { WorkoutSteps } from '../components/WorkoutSteps';
 import { BrandButton } from '../components/BrandButton';
 import { adaptTodayWorkout, getTodayWorkout, startSession } from '../services/userApi';
 import { colors, fonts, radius, spacing, type } from '../theme';
@@ -66,11 +67,11 @@ export function HomeScreen({ navigation }) {
     setStartError('');
     setIsStarting(true);
     try {
-      const { session_id: sessionId } = await startSession({
+      const { session_id: sessionId, steps } = await startSession({
         intensity: selection.intensity,
         type: selection.type
       });
-      navigation.navigate('Session', { sessionId });
+      navigation.navigate('Session', { sessionId, ...(steps ? { steps } : {}) });
     } catch (nextError) {
       setStartError(nextError.message);
     } finally {
@@ -200,6 +201,7 @@ export function HomeScreen({ navigation }) {
                   </Pressable>
                 </View>
               </View>
+              <WorkoutSteps steps={workout.steps} />
               <View style={styles.adaptations}>
                 <Text style={styles.sectionTitle}>
                   {workout.completed ? 'Adapter ma prochaine séance' : 'Adapter ma séance'}

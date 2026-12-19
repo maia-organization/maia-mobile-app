@@ -1,3 +1,4 @@
+const sharp = require('sharp');
 const { eq } = require('drizzle-orm');
 
 const { db } = require('../db');
@@ -15,6 +16,7 @@ const selectUserProfile = {
   id: users.id,
   level: users.level,
   name: users.name,
+  profilePhoto: users.profilePhoto,
   weight: users.weight
 };
 
@@ -30,6 +32,7 @@ module.exports = async function userRoutes(app) {
       return reply.status(404).send(errorResponse('USER_NOT_FOUND', 'Utilisateur introuvable.'));
     }
 
+    reply.header('Cache-Control', 'private, no-store');
     return successResponse({ user: profile });
   });
 
@@ -75,7 +78,56 @@ module.exports = async function userRoutes(app) {
       return reply.status(404).send(errorResponse('USER_NOT_FOUND', 'Utilisateur introuvable.'));
     }
 
+    reply.header('Cache-Control', 'private, no-store');
     return successResponse({ user: updatedUser });
+  });
+
+  app.put('/me/photo', { preHandler: app.authenticate }, async (request, reply) => {
+    const photo = request.body?.photo;
+    let profilePhoto = null;
+
+    if (photo !== null) {
+      if (
+        typeof photo !== 'string' ||
+        photo.length > 350000 ||
+        !/^[A-Za-z0-9+/]+={0,2}$/.test(photo)
+      ) {
+        return reply
+          .status(400)
+          .send(errorResponse('VALIDATION_ERROR', 'Choisis une photo valide.'));
+      }
+      try {
+        const image = sharp(Buffer.from(photo, 'base64'), { limitInputPixels: 4000000 });
+        const { format } = await image.metadata();
+        if (format !== 'jpeg') throw new Error('Invalid image format');
+        const thumbnail = await image
+          .rotate()
+          .resize(256, 256, { fit: 'cover' })
+          .jpeg({ quality: 80 })
+          .toBuffer();
+        profilePhoto = `data:image/jpeg;base64,${thumbnail.toString('base64')}`;
+      } catch {
+        return reply
+          .status(400)
+          .send(
+            errorResponse(
+              'VALIDATION_ERROR',
+              'Impossible de lire cette photo. Choisis une autre image.'
+            )
+          );
+      }
+    }
+
+    const [user] = await db
+      .update(users)
+      .set({ profilePhoto })
+      .where(eq(users.id, request.user.sub))
+      .returning({ profilePhoto: users.profilePhoto });
+    if (!user) {
+      return reply.status(404).send(errorResponse('USER_NOT_FOUND', 'Utilisateur introuvable.'));
+    }
+    reply.header('Cache-Control', 'private, no-store');
+    return successResponse({ user });
   });
 
   app.delete('/me', { preHandler: app.authenticate }, async (request, reply) => {
