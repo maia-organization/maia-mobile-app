@@ -546,7 +546,7 @@
       "title": "US - Ajouter des photos à une publication",
       "priority": "P2",
       "estimate": 8,
-      "status": "Backlog",
+      "status": "Review",
       "areas": ["frontend", "backend"]
     },
     {

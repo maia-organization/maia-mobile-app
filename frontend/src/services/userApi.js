@@ -74,6 +74,10 @@ export function createCommunityPost(payload) {
   return requestUser('/community/posts', { body: JSON.stringify(payload), method: 'POST' });
 }
 
+export function removeCommunityPhoto(postId, photoId) {
+  return requestUser(`/community/posts/${postId}/photos/${photoId}`, { method: 'DELETE' });
+}
+
 export function likeCommunityPost(postId) {
   return requestUser(`/community/posts/${postId}/likes`, { method: 'POST' });
 }

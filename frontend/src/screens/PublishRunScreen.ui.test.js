@@ -1,8 +1,19 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
+import * as ImagePicker from 'expo-image-picker';
+import { ImageManipulator } from 'expo-image-manipulator';
 import { PublishRunScreen } from './PublishRunScreen';
 import { createCommunityPost } from '../services/userApi';
 
+jest.mock('expo-image-picker', () => ({
+  launchImageLibraryAsync: jest.fn(),
+  requestCameraPermissionsAsync: jest.fn(),
+  launchCameraAsync: jest.fn()
+}));
+jest.mock('expo-image-manipulator', () => ({
+  ImageManipulator: { manipulate: jest.fn() },
+  SaveFormat: { JPEG: 'jpeg' }
+}));
 jest.mock('../services/userApi', () => ({ createCommunityPost: jest.fn() }));
 
 describe('PublishRunScreen UI', () => {
@@ -34,6 +45,54 @@ describe('PublishRunScreen UI', () => {
       })
     );
     expect(navigation.replace).toHaveBeenCalledWith('MainTabs', { screen: 'Community' });
+  });
+
+  it('joint une photo prise avec l’appareil à la séance', async () => {
+    ImagePicker.requestCameraPermissionsAsync.mockResolvedValueOnce({ granted: true });
+    ImagePicker.launchCameraAsync.mockResolvedValueOnce({
+      canceled: false,
+      assets: [{ uri: 'camera.jpg', width: 800, height: 600 }]
+    });
+    ImageManipulator.manipulate.mockReturnValueOnce({
+      resize: jest.fn(),
+      release: jest.fn(),
+      renderAsync: async () => ({
+        saveAsync: async () => ({ base64: 'photo' }),
+        release: jest.fn()
+      })
+    });
+    createCommunityPost.mockResolvedValueOnce({ post: { id: 'post-1' } });
+    const view = await render(
+      <PublishRunScreen
+        navigation={navigation}
+        route={{ params: { session, sessionId: 'session-1' } }}
+      />
+    );
+    await fireEvent.press(view.getByRole('button', { name: 'Prendre une photo' }));
+    expect(await view.findByLabelText('Aperçu photo 1')).toBeTruthy();
+    await fireEvent.press(view.getByRole('button', { name: 'Publier ma course' }));
+    expect(createCommunityPost).toHaveBeenCalledWith({
+      message: '',
+      session_id: 'session-1',
+      visibility: 'public',
+      photos: ['photo']
+    });
+  });
+
+  it('affiche un refus de permission caméra et permet de poursuivre', async () => {
+    ImagePicker.requestCameraPermissionsAsync.mockResolvedValueOnce({ granted: false });
+    const view = await render(
+      <PublishRunScreen
+        navigation={navigation}
+        route={{ params: { session, sessionId: 'session-1' } }}
+      />
+    );
+    await fireEvent.press(view.getByRole('button', { name: 'Prendre une photo' }));
+    expect(
+      await view.findByText('Autorise l’accès à l’appareil photo dans tes réglages.')
+    ).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Publier ma course', disabled: false })).toBeTruthy();
+    expect(ImagePicker.launchCameraAsync).not.toHaveBeenCalled();
   });
 
   it('affiche une erreur lorsque la publication échoue', async () => {

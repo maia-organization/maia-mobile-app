@@ -1,5 +1,7 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
+import * as ImagePicker from 'expo-image-picker';
+import { ImageManipulator } from 'expo-image-manipulator';
 import { CommunityScreen } from './CommunityScreen';
 import {
   blockCommunityUser,
@@ -10,8 +12,19 @@ import {
   getSessionHistory,
   likeCommunityPost,
   reportCommunityPost,
+  removeCommunityPhoto,
   unlikeCommunityPost
 } from '../services/userApi';
+
+jest.mock('expo-image-picker', () => ({
+  launchImageLibraryAsync: jest.fn(),
+  requestCameraPermissionsAsync: jest.fn(),
+  launchCameraAsync: jest.fn()
+}));
+jest.mock('expo-image-manipulator', () => ({
+  ImageManipulator: { manipulate: jest.fn() },
+  SaveFormat: { JPEG: 'jpeg' }
+}));
 
 jest.mock('@react-navigation/native', () => ({
   useFocusEffect: (effect) => require('react').useEffect(effect, [effect])
@@ -26,6 +39,7 @@ jest.mock('../services/userApi', () => ({
   getCommunityFeed: jest.fn(),
   likeCommunityPost: jest.fn(),
   reportCommunityPost: jest.fn(),
+  removeCommunityPhoto: jest.fn(),
   unlikeCommunityPost: jest.fn()
 }));
 
@@ -185,6 +199,62 @@ describe('CommunityScreen UI', () => {
       session_id: 'session-1',
       visibility: 'public'
     });
+  });
+
+  it('prévisualise plusieurs photos, retire une image et conserve le brouillon après un échec', async () => {
+    ImagePicker.launchImageLibraryAsync.mockResolvedValueOnce({
+      canceled: false,
+      assets: [
+        { uri: 'one.jpg', width: 800, height: 600 },
+        { uri: 'two.jpg', width: 600, height: 800 }
+      ]
+    });
+    for (const base64 of ['one', 'two']) {
+      ImageManipulator.manipulate.mockReturnValueOnce({
+        resize: jest.fn(),
+        release: jest.fn(),
+        renderAsync: async () => ({ saveAsync: async () => ({ base64 }), release: jest.fn() })
+      });
+    }
+    createCommunityPost
+      .mockRejectedValueOnce(new Error('Transfert indisponible'))
+      .mockResolvedValueOnce({ post: { id: 'post-2' } });
+    const view = await render(<CommunityScreen />);
+    await fireEvent.press(view.getByRole('button', { name: 'Nouvelle publication' }));
+    await fireEvent.changeText(view.getByLabelText('Message de la publication'), 'Bonjour !');
+    await fireEvent.press(view.getByRole('button', { name: 'Ajouter des photos' }));
+    expect(await view.findByLabelText('Aperçu photo 2')).toBeTruthy();
+    await fireEvent.press(view.getByRole('button', { name: 'Retirer la photo 1' }));
+    expect(view.queryByLabelText('Aperçu photo 2')).toBeNull();
+    await fireEvent.press(view.getByRole('button', { name: 'Publier' }));
+    expect(await view.findByText('Transfert indisponible')).toBeTruthy();
+    expect(view.getByLabelText('Aperçu photo 1')).toBeTruthy();
+    await fireEvent.press(view.getByRole('button', { name: 'Publier' }));
+    expect(createCommunityPost).toHaveBeenLastCalledWith({
+      message: 'Bonjour !',
+      session_id: null,
+      visibility: 'public',
+      photos: ['two']
+    });
+  });
+
+  it('affiche les photos dans le fil et le détail et permet à l’autrice de les retirer', async () => {
+    const illustratedPost = {
+      ...post,
+      is_owner: true,
+      photos: [{ id: 'photo-1', uri: 'data:image/jpeg;base64,abc123' }]
+    };
+    getCommunityFeed
+      .mockResolvedValueOnce({ posts: [illustratedPost] })
+      .mockResolvedValueOnce({ posts: [{ ...illustratedPost, photos: [] }] });
+    removeCommunityPhoto.mockResolvedValueOnce({ removed: true });
+    const view = await render(<CommunityScreen />);
+    expect(await view.findByLabelText('Photo de la publication 1')).toBeTruthy();
+    await fireEvent.press(view.getByRole('button', { name: 'Voir la publication de Lina' }));
+    expect(await view.findByLabelText('Photo de la publication 1')).toBeTruthy();
+    await fireEvent.press(view.getByRole('button', { name: 'Retirer la photo 1' }));
+    expect(removeCommunityPhoto).toHaveBeenCalledWith('post-1', 'photo-1');
+    await waitFor(() => expect(view.queryByLabelText('Photo de la publication 1')).toBeNull());
   });
 
   it('affiche une erreur réseau et recharge le fil', async () => {

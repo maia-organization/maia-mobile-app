@@ -11,6 +11,7 @@ import {
   TextInput,
   View
 } from 'react-native';
+import { Image } from 'expo-image';
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -26,6 +27,7 @@ import {
   getCommunityComments,
   likeCommunityPost,
   reportCommunityPost,
+  removeCommunityPhoto,
   unlikeCommunityPost
 } from '../services/userApi';
 import { colors, fonts, radius, spacing, type } from '../theme';
@@ -43,6 +45,7 @@ function CommunityPost({ detail, onOpen, onBlocked, onChanged, post }) {
   const scale = useRef(new Animated.Value(1)).current;
   const reduceMotion = useReducedMotion();
   const [error, setError] = useState('');
+  const [removingPhoto, setRemovingPhoto] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [reportReason, setReportReason] = useState('');
   const [success, setSuccess] = useState('');
@@ -122,6 +125,19 @@ function CommunityPost({ detail, onOpen, onBlocked, onChanged, post }) {
       setError(nextError.message);
     }
   };
+  const removePhoto = async (photoId) => {
+    if (removingPhoto) return;
+    setRemovingPhoto(true);
+    setError('');
+    try {
+      await removeCommunityPhoto(post.id, photoId);
+      await onChanged();
+    } catch (nextError) {
+      setError(nextError.message);
+    } finally {
+      setRemovingPhoto(false);
+    }
+  };
   const hasMetrics = post.distance != null && post.duration != null;
   const PostContent = detail ? View : Pressable;
   return (
@@ -157,6 +173,27 @@ function CommunityPost({ detail, onOpen, onBlocked, onChanged, post }) {
             {post.message}
           </Text>
         )}
+        {(post.photos ?? []).map((photo, index) => (
+          <View key={photo.id}>
+            <Image
+              accessibilityLabel={`Photo de la publication ${index + 1}`}
+              cachePolicy="none"
+              contentFit="contain"
+              source={{ uri: photo.uri }}
+              style={styles.postPhoto}
+            />
+            {detail && post.is_owner && (
+              <BrandButton
+                compact
+                variant="ghost"
+                disabled={removingPhoto}
+                onPress={() => void removePhoto(photo.id)}
+              >
+                Retirer la photo {index + 1}
+              </BrandButton>
+            )}
+          </View>
+        ))}
       </PostContent>
       <View style={styles.actions}>
         <Pressable
@@ -532,6 +569,12 @@ const styles = StyleSheet.create({
     padding: spacing.lg
   },
   postContent: { gap: spacing.md },
+  postPhoto: {
+    width: '100%',
+    aspectRatio: 4 / 3,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface
+  },
   postHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   authorInfo: { flex: 1 },
   author: { ...type.action, color: colors.figmaText },
