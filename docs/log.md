@@ -1065,3 +1065,7 @@ J’ai intégré ces parcours aux choix par séance, aux étapes guidées et à 
 J’ai mis à jour les images Node vers 24.24.0 et fait exécuter les conteneurs de développement API et Expo par l’utilisateur non privilégié `node`. Les dépendances et le répertoire de travail appartiennent à cet utilisateur. Je limite les copies Docker aux sources, configurations et assets nécessaires. J’ai documenté les permissions requises pour les bind mounts Linux et les commandes Docker Compose v2.
 
 J’ai construit localement les deux images de développement, vérifié l’utilisation d’UID 1000 et les permissions des volumes, exécuté les migrations sur la base de test isolée et exporté Expo Web depuis le conteneur.
+
+## 19 décembre 2026 — ESLint 10 (#184)
+
+J’ai mis à jour ESLint et sa configuration recommandée vers la version 10. Le plugin React 7.37.5 ne déclare pas de compatibilité avec cette version. Je l’ai remplacé par `@eslint-react/eslint-plugin`, migré la configuration vers ESM et conservé les contrôles React Hooks. J’ai repris les vérifications JSX adaptées aux écrans React Native et web, notamment les clés, les props dupliquées et les références aux composants non définis. Le fichier de verrouillage est régénéré et `npm ci`, le lint, le formatage et l’audit des dépendances de production passent.
