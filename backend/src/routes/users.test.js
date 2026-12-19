@@ -1,6 +1,7 @@
 const mockDb = {
   select: jest.fn(),
-  transaction: jest.fn()
+  transaction: jest.fn(),
+  update: jest.fn()
 };
 
 jest.mock('../db', () => ({ db: mockDb }));
@@ -172,6 +173,68 @@ describe('profile routes', () => {
     expect(transaction.update).toHaveBeenCalledTimes(1);
   });
 
+  test('requires authentication to update a photo', async () => {
+    const response = await app.inject({
+      method: 'PUT',
+      url: '/users/me/photo',
+      payload: { photo: null }
+    });
+    expect(response.statusCode).toBe(401);
+  });
+
+  test.each([{}, { photo: 'invalid' }, { photo: 'a'.repeat(350001) }])(
+    'rejects invalid photo payload %#',
+    async (payload) => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: '/users/me/photo',
+        headers: { authorization: `Bearer ${app.jwt.sign({ sub: validProfile.id })}` },
+        payload
+      });
+      expect(response.statusCode).toBe(400);
+      expect(mockDb.update).not.toHaveBeenCalled();
+    }
+  );
+
+  test('normalizes a JPEG and removes the photo on explicit request', async () => {
+    const sharp = require('sharp');
+    const input = await sharp({
+      create: { width: 400, height: 200, channels: 3, background: 'red' }
+    })
+      .jpeg()
+      .toBuffer();
+    const update = {
+      set: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      returning: jest.fn().mockImplementation(async () => [update.set.mock.lastCall[0]])
+    };
+    mockDb.update.mockReturnValue(update);
+    const headers = { authorization: `Bearer ${app.jwt.sign({ sub: validProfile.id })}` };
+    const response = await app.inject({
+      method: 'PUT',
+      url: '/users/me/photo',
+      headers,
+      payload: { photo: input.toString('base64') }
+    });
+    expect(response.statusCode).toBe(200);
+    const photo = response.json().data.user.profilePhoto;
+    expect(photo).toMatch(/^data:image\/jpeg;base64,/);
+    expect(await sharp(Buffer.from(photo.split(',')[1], 'base64')).metadata()).toMatchObject({
+      width: 256,
+      height: 256,
+      format: 'jpeg'
+    });
+    expect(response.headers['cache-control']).toBe('private, no-store');
+    const removed = await app.inject({
+      method: 'PUT',
+      url: '/users/me/photo',
+      headers,
+      payload: { photo: null }
+    });
+    expect(removed.json().data.user.profilePhoto).toBeNull();
+    expect(update.set).toHaveBeenLastCalledWith({ profilePhoto: null });
+  });
+
   test('deletes the authenticated user and its cascading personal data', async () => {
     const userDelete = {
       returning: jest.fn().mockResolvedValue([{ id: validProfile.id }]),
@@ -211,5 +274,52 @@ describe('profile routes', () => {
       error: { code: 'USER_NOT_FOUND' },
       success: false
     });
+  });
+
+  const preferences = { days: [1, 3], frequency: 2, duration: 40, five_k: 1800, ten_k: null };
+  function preferencesRequest(method, payload) {
+    return app.inject({
+      method,
+      url: '/users/me/running-preferences',
+      payload,
+      headers: { authorization: `Bearer ${app.jwt.sign({ sub: validProfile.id })}` }
+    });
+  }
+  test('validates running preferences before updating', async () => {
+    expect((await preferencesRequest('PUT', { ...preferences, frequency: 3 })).statusCode).toBe(
+      400
+    );
+    expect(mockDb.update).not.toHaveBeenCalled();
+  });
+  test.each([true, false])(
+    'stores normalized preferences on the authenticated account',
+    async (exists) => {
+      const update = {
+        set: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        returning: jest.fn().mockResolvedValue(exists ? [{ id: validProfile.id }] : [])
+      };
+      mockDb.update.mockReturnValue(update);
+      const response = await preferencesRequest('PUT', preferences);
+      expect(response.statusCode).toBe(exists ? 200 : 404);
+      expect(update.set).toHaveBeenCalledWith({ runningPreferences: preferences });
+      if (exists) expect(response.json().data.program).toHaveLength(2);
+    }
+  );
+  test.each([
+    { records: [] },
+    { records: [{ preferences: null }] },
+    { records: [{ preferences }] }
+  ])('reads preferences with a private cache policy', async ({ records }) => {
+    mockDb.select.mockReturnValue({
+      from: () => ({ where: () => ({ limit: async () => records }) })
+    });
+    const response = await preferencesRequest('GET');
+    expect(response.statusCode).toBe(records.length ? 200 : 404);
+    if (records.length) {
+      expect(response.headers['cache-control']).toBe('private, no-store');
+      expect(response.json().data.preferences).toEqual(records[0].preferences);
+      expect(response.json().data.program).toHaveLength(records[0].preferences ? 2 : 0);
+    }
   });
 });

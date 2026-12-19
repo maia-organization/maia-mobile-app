@@ -1,3 +1,5 @@
+import { SessionRoute } from '../components/SessionRoute';
+import { RaceGoal } from '../components/RaceGoal';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
@@ -11,6 +13,8 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ProgressOverview } from '../components/ProgressOverview';
+import { SessionHistoryDetail } from '../components/SessionHistoryDetail';
 import { BrandButton } from '../components/BrandButton';
 import {
   getNotificationSettings,
@@ -21,9 +25,10 @@ import {
 } from '../services/userApi';
 import { syncWeeklyGoalReminder } from '../services/weeklyGoalReminder';
 import { colors, fonts, radius, spacing, type } from '../theme';
-import { formatPace } from '../utils/sessionFormat';
+import { formatPace, intensityLabels, workoutTypeLabels } from '../utils/sessionFormat';
 
 function formatDistance(value) {
+  if (value == null) return '—';
   const distance = Math.round(Number(value || 0) * 10) / 10;
   return `${String(distance).replace('.', ',')} km`;
 }
@@ -37,6 +42,7 @@ function formatDate(value) {
 }
 
 function formatDuration(value) {
+  if (value == null) return '—';
   const minutes = Math.max(0, Math.round(Number(value || 0) / 60));
 
   return `${minutes} min`;
@@ -199,17 +205,25 @@ export function StatsScreen({ navigation }) {
   const [weeklyGoal, setWeeklyGoal] = useState(null);
   const [sortDirection, setSortDirection] = useState('desc');
   const [expandedSession, setExpandedSession] = useState(null);
+  const [revision, setRevision] = useState(0);
+  const [notice, setNotice] = useState('');
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [historyError, setHistoryError] = useState('');
 
   const loadStats = useCallback(() => {
     let isActive = true;
     setError('');
     setIsLoading(true);
+    setNotice(revision > 0 ? 'Séance supprimée.' : '');
 
     Promise.all([getStats(), getSessionHistory(), getWeeklyGoal()])
       .then(([nextStats, history, weeklyGoalResult]) => {
         if (isActive) {
           setStats(nextStats);
           setSessions(history.sessions);
+          setHasMore(history.sessions.length === 50);
+          setHistoryError('');
           setWeeklyGoal(weeklyGoalResult.goal);
         }
       })
@@ -223,9 +237,26 @@ export function StatsScreen({ navigation }) {
     return () => {
       isActive = false;
     };
-  }, []);
+  }, [revision]);
 
   useFocusEffect(loadStats);
+
+  const loadMore = async () => {
+    setLoadingMore(true);
+    setHistoryError('');
+    try {
+      const history = await getSessionHistory(sessions.length);
+      setSessions((current) => [
+        ...current,
+        ...history.sessions.filter((next) => !current.some((entry) => entry.id === next.id))
+      ]);
+      setHasMore(history.sessions.length === 50);
+    } catch (failure) {
+      setHistoryError(failure.message);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const sortedSessions = [...sessions].sort((first, second) => {
     const difference = new Date(second.start_time) - new Date(first.start_time);
@@ -234,7 +265,12 @@ export function StatsScreen({ navigation }) {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.screen} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={styles.screen}
+        showsVerticalScrollIndicator={false}
+      >
         <Text style={styles.title}>Tes progrès</Text>
 
         {isLoading ? (
@@ -255,6 +291,13 @@ export function StatsScreen({ navigation }) {
           </View>
         ) : null}
 
+        {notice ? (
+          <Text accessibilityLiveRegion="polite" style={styles.loadingText}>
+            {notice}
+          </Text>
+        ) : null}
+        <ProgressOverview key={revision} />
+        <RaceGoal key={`race-${revision}`} />
         {stats ? (
           <>
             <WeeklyGoal goal={weeklyGoal} onSave={setWeeklyGoal} />
@@ -302,17 +345,25 @@ export function StatsScreen({ navigation }) {
                 <View style={styles.sessionList}>
                   {sortedSessions.map((session) => {
                     const expanded = expandedSession === session.id;
+                    const selection = [
+                      workoutTypeLabels[session.type],
+                      intensityLabels[session.intensity]
+                    ]
+                      .filter(Boolean)
+                      .join(' · ');
                     return (
                       <View key={session.id} style={styles.sessionCard}>
                         <Pressable
                           accessibilityRole="button"
-                          accessibilityLabel={`${formatDate(session.start_time)}, ${formatDuration(session.duration)}, ${session.status === 'completed' ? 'terminée' : 'en cours'}`}
+                          accessibilityLabel={`${formatDate(session.start_time)}, ${formatDuration(session.duration)}, ${session.status === 'completed' ? 'terminée' : 'en cours'}${selection ? `, ${selection}` : ''}`}
+
                           accessibilityState={{ expanded }}
                           onPress={() => setExpandedSession(expanded ? null : session.id)}
                           style={styles.sessionRow}
                         >
                           <View style={styles.sessionIdentity}>
                             <Text style={styles.sessionDate}>{formatDate(session.start_time)}</Text>
+                            {!!selection && <Text style={styles.sessionType}>{selection}</Text>}
                             <Text style={styles.sessionType}>
                               {session.status === 'completed' ? 'Séance terminée' : 'En cours'}
                             </Text>
@@ -327,15 +378,32 @@ export function StatsScreen({ navigation }) {
                           </View>
                         </Pressable>
                         {expanded ? (
-                          <View style={styles.sessionExpanded}>
-                            <StatCard label="Distance" value={formatDistance(session.distance)} />
-                            <StatCard label="Durée" value={formatDuration(session.duration)} />
-                            <StatCard
-                              label="Allure moyenne"
-                              value={formatPace(session.average_pace)}
+                          <>
+                            <View style={styles.sessionExpanded}>
+                              <StatCard label="Distance" value={formatDistance(session.distance)} />
+                              <StatCard label="Durée" value={formatDuration(session.duration)} />
+                              <StatCard
+                                label="Allure moyenne"
+                                value={formatPace(session.average_pace)}
+                              />
+                            </View>
+                            <SessionHistoryDetail
+                              key={session.id}
+                              session={session}
+                              onDeleted={(id) => {
+                                setSessions((current) =>
+                                  current.filter((entry) => entry.id !== id)
+                                );
+                                setExpandedSession(null);
+                                setStats(null);
+                                setWeeklyGoal(null);
+                                setNotice('Séance supprimée.');
+                                setRevision((value) => value + 1);
+                              }}
                             />
-                          </View>
+                          </>
                         ) : null}
+                        {expanded && <SessionRoute sessionId={session.id} />}
                       </View>
                     );
                   })}
@@ -347,6 +415,20 @@ export function StatsScreen({ navigation }) {
                   </Text>
                 </View>
               )}
+              {historyError ? (
+                <Text style={styles.saveError} accessibilityLiveRegion="polite">
+                  {historyError}
+                </Text>
+              ) : null}
+              {hasMore ? (
+                <BrandButton
+                  disabled={loadingMore || isLoading}
+                  variant="ghost"
+                  onPress={() => void loadMore()}
+                >
+                  {loadingMore ? 'Chargement…' : 'Voir plus de séances'}
+                </BrandButton>
+              ) : null}
             </View>
           </>
         ) : null}

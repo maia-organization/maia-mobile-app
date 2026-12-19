@@ -5,6 +5,7 @@ const { plannedWorkouts, users } = require('../db/schema');
 const { getCycleView } = require('../services/cycle');
 const { getWorkoutRecommendation } = require('../services/workouts');
 const { errorResponse, successResponse } = require('../utils/response');
+const { programFor } = require('../utils/runningPreferences');
 const { isValidIsoDate } = require('../utils/validation');
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
@@ -42,6 +43,8 @@ function plannedFields(record, profile) {
   );
   return {
     adaptation: record.adaptation,
+    description: record.description,
+    objectives: record.objectives,
     date: record.plannedDate,
     duration: record.duration,
     id: record.id,
@@ -59,7 +62,8 @@ async function findProfile(userId) {
       cycleLength: users.cycleLength,
       cycleStartDate: users.cycleStartDate,
       goal: users.goal,
-      level: users.level
+      level: users.level,
+      runningPreferences: users.runningPreferences
     })
     .from(users)
     .where(eq(users.id, userId))
@@ -85,7 +89,37 @@ function recommendedWorkout(profile, plannedDate, choice) {
   };
 }
 
+function customFields(body = {}) {
+  const result = {};
+  for (const [key, max] of Object.entries({ title: 128, description: 2000, objectives: 1000 })) {
+    if (body[key] === undefined) continue;
+    if (
+      typeof body[key] !== 'string' ||
+      body[key].trim().length > max ||
+      (key === 'title' && !body[key].trim())
+    )
+      return null;
+    result[key] = body[key].trim();
+  }
+  if (body.duration !== undefined) {
+    if (!Number.isInteger(body.duration) || body.duration < 1 || body.duration > 600) return null;
+    result.duration = body.duration;
+  }
+  if (body.intensity !== undefined) {
+    if (!['low', 'moderate', 'high'].includes(body.intensity)) return null;
+    result.intensity = body.intensity;
+  }
+  return result;
+}
+
 module.exports = async function planningRoutes(app) {
+  app.addHook('preValidation', async (request, reply) => {
+    if (['POST', 'PUT'].includes(request.method) && customFields(request.body) === null) {
+      return reply
+        .status(400)
+        .send(errorResponse('VALIDATION_ERROR', 'Les champs personnalisés sont invalides.'));
+    }
+  });
   app.get('/', { preHandler: app.authenticate }, async (request, reply) => {
     const requestedDate = request.query?.week_start || formatDate(new Date());
     if (!isValidIsoDate(requestedDate, { allowFuture: true })) {
@@ -111,6 +145,9 @@ module.exports = async function planningRoutes(app) {
       );
 
     return successResponse({
+      suggested_dates: profile.runningPreferences
+        ? programFor(profile.runningPreferences, weekStart)
+        : [],
       sessions: records.map((record) => plannedFields(record, profile)),
       week_start: formatDate(weekStart)
     });
@@ -136,7 +173,12 @@ module.exports = async function planningRoutes(app) {
     try {
       const [record] = await db
         .insert(plannedWorkouts)
-        .values({ ...workout, plannedDate, userId: request.user.sub })
+        .values({
+          ...workout,
+          ...customFields(request.body),
+          plannedDate,
+          userId: request.user.sub
+        })
         .returning();
       return reply.status(201).send(successResponse(plannedFields(record, profile)));
     } catch (error) {
@@ -163,7 +205,7 @@ module.exports = async function planningRoutes(app) {
     try {
       const [record] = await db
         .update(plannedWorkouts)
-        .set({ plannedDate })
+        .set({ ...customFields(request.body), plannedDate })
         .where(
           and(
             eq(plannedWorkouts.id, request.params.id),

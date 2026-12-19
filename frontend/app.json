@@ -28,7 +28,15 @@
       "expo-location",
       "expo-font",
       "expo-status-bar",
-      "expo-image"
+      "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Maïa utilise tes photos pour personnaliser ton profil et illustrer tes publications.",
+          "cameraPermission": "Maïa utilise ton appareil photo pour illustrer tes publications.",
+          "microphonePermission": false
+        }
+      ]
     ]
   }
 }

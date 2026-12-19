@@ -148,3 +148,7 @@ niveaux de tests concernés.
 npm --prefix frontend test
 npm --prefix frontend run test:ui
 ```
+
+### Carte des courses
+
+La carte native utilise `react-native-maps` (Apple Maps sur iOS, Google Maps sur Android). Expo Go permet de la tester directement. Pour un binaire Android, fournir `GOOGLE_MAPS_ANDROID_API_KEY` à la construction ; `frontend/app.config.js` la transmet au plugin natif. Restreindre la clé au package/signature de l’application et activer Maps SDK for Android dans le projet Google Cloud. Aucun secret n’est versionné. La preview web fournit une alternative textuelle et un lien cartographique ; le tracé complet est affiché sur mobile natif.

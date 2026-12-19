@@ -1,3 +1,5 @@
+import { PreSessionScreen } from '../screens/PreSessionScreen';
+import { RunningPreferencesScreen } from '../screens/RunningPreferencesScreen';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
@@ -136,6 +138,8 @@ export function AuthNavigator() {
         <Stack.Screen component={PasswordResetScreen} name="PasswordReset" />
         <Stack.Screen component={MainTabsNavigator} name="MainTabs" />
         <Stack.Screen component={CycleEducationScreen} name="CycleEducation" />
+        <Stack.Screen component={PreSessionScreen} name="PreSession" />
+        <Stack.Screen component={RunningPreferencesScreen} name="RunningPreferences" />
         <Stack.Screen component={SessionScreen} name="Session" />
         <Stack.Screen component={SessionSummaryScreen} name="SessionSummary" />
         <Stack.Screen component={FeedbackScreen} name="Feedback" />

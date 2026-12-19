@@ -300,7 +300,8 @@
       "title": "US - Publier et échanger dans la communauté",
       "priority": "P2",
       "estimate": 8,
-      "status": "Review",
+      "status": "Done",
+      "completedOn": "2026-12-18",
       "areas": ["frontend", "backend"]
     },
     {
@@ -485,8 +486,9 @@
       "title": "US - Ajouter une photo de profil",
       "priority": "P2",
       "estimate": 5,
-      "status": "Backlog",
-      "areas": ["frontend", "backend"]
+      "status": "Done",
+      "areas": ["frontend", "backend"],
+      "completedOn": "2026-12-19"
     },
     {
       "id": "US-AUTH-006",
@@ -505,7 +507,7 @@
       "title": "US - Personnaliser ses préférences de course",
       "priority": "P2",
       "estimate": 8,
-      "status": "Backlog",
+      "status": "Review",
       "areas": ["frontend", "backend"]
     },
     {
@@ -535,7 +537,7 @@
       "title": "US - Renseigner son ressenti avant la course",
       "priority": "P2",
       "estimate": 5,
-      "status": "Backlog",
+      "status": "Review",
       "areas": ["frontend", "backend"]
     },
     {
@@ -545,8 +547,9 @@
       "title": "US - Ajouter des photos à une publication",
       "priority": "P2",
       "estimate": 8,
-      "status": "Backlog",
-      "areas": ["frontend", "backend"]
+      "status": "Done",
+      "areas": ["frontend", "backend"],
+      "completedOn": "2026-12-19"
     },
     {
       "id": "US-SESSION-003",
@@ -555,7 +558,7 @@
       "title": "US - Choisir l’intensité de chaque nouvelle séance",
       "priority": "P1",
       "estimate": 5,
-      "status": "Backlog",
+      "status": "Done",
       "areas": ["frontend", "backend"]
     },
     {
@@ -565,7 +568,7 @@
       "title": "US - Choisir de conserver ou d’abandonner une séance",
       "priority": "P1",
       "estimate": 5,
-      "status": "Backlog",
+      "status": "Done",
       "areas": ["frontend", "backend"]
     },
     {
@@ -575,8 +578,9 @@
       "title": "US - Personnaliser les séances planifiées",
       "priority": "P2",
       "estimate": 5,
-      "status": "Backlog",
-      "areas": ["frontend", "backend"]
+      "status": "Done",
+      "areas": ["frontend", "backend"],
+      "completedOn": "2026-12-19"
     },
     {
       "id": "US-WORKOUT-002",
@@ -585,7 +589,7 @@
       "title": "US - Suivre une séance structurée par étapes",
       "priority": "P2",
       "estimate": 8,
-      "status": "Backlog",
+      "status": "Done",
       "areas": ["frontend", "backend"]
     },
     {
@@ -595,7 +599,7 @@
       "title": "US - Visualiser le tracé GPS de sa course",
       "priority": "P2",
       "estimate": 8,
-      "status": "Backlog",
+      "status": "Review",
       "areas": ["frontend", "backend"]
     },
     {
@@ -605,7 +609,7 @@
       "title": "US - Préparer un objectif de course daté",
       "priority": "P2",
       "estimate": 8,
-      "status": "Backlog",
+      "status": "Done",
       "areas": ["frontend", "backend"]
     },
     {
@@ -615,7 +619,7 @@
       "title": "US - Consulter ses progrès et records détaillés",
       "priority": "P2",
       "estimate": 8,
-      "status": "Backlog",
+      "status": "Done",
       "areas": ["frontend", "backend"]
     },
     {
@@ -625,7 +629,7 @@
       "title": "US - Supprimer une séance de son historique",
       "priority": "P2",
       "estimate": 5,
-      "status": "Backlog",
+      "status": "Done",
       "areas": ["frontend", "backend"]
     }
   ],
@@ -746,7 +750,8 @@
       "areas": ["frontend"],
       "priority": "P1",
       "estimate": 8,
-      "status": "Review",
+      "status": "Done",
+      "completedOn": "2026-12-18",
       "summary": "En tant qu’utilisatrice de Maïa, je veux retrouver tous mes parcours dans l’interface Figma afin de bénéficier du nouveau design et de conserver mes données et mes usages.\n\n- Appliquer le design system Figma aux écrans de compte, d’accueil, de cycle, de séance et aux routes secondaires.\n- Conserver les six destinations existantes, les actions et les données API.\n- Documenter les écarts avec les maquettes, les captures et les décisions produit.\n- Rejouer les parcours sur Android, valider les états de chargement et d’erreur et vérifier iOS sur appareil compatible."
     }
   ]

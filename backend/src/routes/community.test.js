@@ -1,6 +1,7 @@
-const mockDb = { select: jest.fn(), insert: jest.fn(), delete: jest.fn() };
+const mockDb = { select: jest.fn(), insert: jest.fn(), delete: jest.fn(), update: jest.fn() };
 jest.mock('../db', () => ({ db: mockDb }));
 
+const sharp = require('sharp');
 const { buildApp } = require('../app');
 
 describe('community routes', () => {
@@ -71,7 +72,9 @@ describe('community routes', () => {
     expect(mockDb.select).not.toHaveBeenCalled();
     expect(values).toHaveBeenCalledWith({
       message: 'Bonjour Maïa',
+      includeRoute: false,
       sessionId: null,
+      photos: [],
       userId: '892ed587-cd78-46d4-8810-8f85e84c6310',
       visibility: 'private'
     });
@@ -126,8 +129,64 @@ describe('community routes', () => {
     mockDb.insert.mockReturnValue({ values });
     const input = { session_id: sessionId, visibility: 'public' };
     expect((await request('POST', '/posts', input)).statusCode).toBe(201);
-    expect(values).toHaveBeenCalledWith({ message: null, sessionId, userId, visibility: 'public' });
+    expect(values).toHaveBeenCalledWith({
+      message: null,
+      includeRoute: false,
+      sessionId,
+      photos: [],
+      userId,
+      visibility: 'public'
+    });
     expect((await request('POST', '/posts', input)).statusCode).toBe(409);
+  });
+
+  test.each([null, 'invalid', ['abc', 'abc', 'abc', 'abc'], ['a'.repeat(300001)], ['abc']])(
+    'rejects invalid photos atomically %#',
+    async (photos) => {
+      const response = await request('POST', '/posts', {
+        visibility: 'public',
+        message: 'Bonjour',
+        photos
+      });
+      expect(response.statusCode).toBe(400);
+      expect(mockDb.insert).not.toHaveBeenCalled();
+    }
+  );
+
+  test('validates and resizes JPEG photos before inserting a post', async () => {
+    const jpeg = await sharp({
+      create: { width: 900, height: 600, channels: 3, background: 'red' }
+    })
+      .jpeg()
+      .withMetadata()
+      .toBuffer();
+    const values = jest.fn().mockReturnValue({
+      onConflictDoNothing: () => ({ returning: async () => [{ id: postId }] })
+    });
+    mockDb.insert.mockReturnValue({ values });
+    const response = await request('POST', '/posts', {
+      visibility: 'private',
+      message: 'Bonjour',
+      photos: [jpeg.toString('base64')]
+    });
+    expect(response.statusCode).toBe(201);
+    const [{ uri, id }] = values.mock.calls[0][0].photos;
+    expect(id).toMatch(/^[a-f0-9-]{36}$/);
+    const metadata = await sharp(Buffer.from(uri.split(',')[1], 'base64')).metadata();
+    expect(metadata.width).toBe(720);
+    expect(metadata.height).toBe(480);
+    expect(metadata.exif).toBeUndefined();
+  });
+
+  test('removing a photo is restricted to its post owner', async () => {
+    const returning = jest
+      .fn()
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: postId }]);
+    mockDb.update.mockReturnValue({ set: () => ({ where: () => ({ returning }) }) });
+    const path = `/posts/${postId}/photos/${sessionId}`;
+    expect((await request('DELETE', path)).statusCode).toBe(404);
+    expect((await request('DELETE', path)).json().data).toEqual({ removed: true });
   });
 
   test.each([

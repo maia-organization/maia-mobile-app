@@ -111,3 +111,18 @@ describe('pre-session encouragement', () => {
     ).toMatch(/douceur/i);
   });
 });
+
+test.each([
+  [1800, null, 6],
+  [null, 3600, 6],
+  [null, null, null]
+])('uses preferred duration and reference pace', (five_k, ten_k, pace) => {
+  const result = getWorkoutRecommendation({
+    cycleView: { current_phase: 'follicular' },
+    goal: 'regularite',
+    level: 'intermediaire',
+    runningPreferences: { duration: 60, five_k, ten_k }
+  });
+  expect(result.duration).toBe(65);
+  expect(result.reference_pace).toBe(pace);
+});

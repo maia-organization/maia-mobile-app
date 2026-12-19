@@ -1,3 +1,4 @@
+const { buildWorkoutSteps } = require('../services/workoutSteps');
 const mockDb = {
   insert: jest.fn(),
   select: jest.fn(),
@@ -60,7 +61,7 @@ describe('workout routes', () => {
     expect(response.statusCode).toBe(401);
   });
 
-  function mockTodayWorkout(completedSessions, symptomEntries = []) {
+  function mockTodayWorkout(completedSessions, symptomEntries = [], runningPreferences = null) {
     mockDb.select
       .mockReturnValueOnce(
         limitedLookup([
@@ -68,14 +69,15 @@ describe('workout routes', () => {
             cycleLength: 28,
             cycleStartDate: '2026-10-01',
             goal: 'endurance',
-            level: 'intermediaire'
+            level: 'intermediaire',
+            runningPreferences
           }
         ])
       )
       .mockReturnValueOnce(feedbackLookup([]))
       .mockReturnValueOnce(orderedLookup([]))
       .mockReturnValueOnce(limitedLookup(symptomEntries));
-    if (symptomEntries.length) {
+    if (symptomEntries.length || runningPreferences) {
       mockDb.select.mockReturnValueOnce(limitedLookup(completedSessions));
     }
     mockDb.select
@@ -111,6 +113,23 @@ describe('workout routes', () => {
     });
   }
 
+  test('refreshes an uncompleted recommendation when preferences change and keeps steps consistent', async () => {
+    const insert = mockTodayWorkout([], [], {
+      days: [1, 3],
+      frequency: 2,
+      duration: 35,
+      five_k: 1800
+    });
+    const response = await requestTodayWorkout();
+    expect(response.statusCode).toBe(200);
+    expect(insert.onConflictDoUpdate).toHaveBeenCalled();
+    const data = response.json().data;
+    expect(data.reference_pace).toBe(6);
+    expect(data.steps.reduce((sum, step) => sum + step.target_duration, 0)).toBe(
+      data.duration * 60
+    );
+  });
+
   test('updates an automatic daily recommendation after symptoms are recorded', async () => {
     const insert = mockTodayWorkout([], [{ symptoms: ['fatigue'] }]);
 
@@ -125,6 +144,7 @@ describe('workout routes', () => {
     );
     expect(response.json()).toEqual({
       data: {
+        steps: buildWorkoutSteps(35),
         adaptation: null,
         completed: false,
         date: '2026-10-02',
@@ -189,7 +209,10 @@ describe('workout routes', () => {
 
     expect(response.statusCode).toBe(200);
     expect(mockDb.update).toHaveBeenCalledTimes(1);
-    expect(response.json()).toEqual({ data: updatedWorkout, success: true });
+    expect(response.json()).toEqual({
+      data: { ...updatedWorkout, steps: buildWorkoutSteps(updatedWorkout.duration) },
+      success: true
+    });
   });
 
   test('rejects an invalid manual adaptation', async () => {
