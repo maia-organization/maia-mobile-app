@@ -488,7 +488,7 @@ Frontend mobile (MainTabNavigator → Stats)
 Liste scrollable
 Détail par session au tap
 Détail — `GET /sessions/:id` 🔒
-Retourne `session` avec les métriques existantes, dates et `feedback` (`energy`, `fatigue`, `motivation`, `pain`, notes 1–5 ou null), ou `feedback: null`. 400 pour UUID invalide, 404 si séance absente ou appartenant à une autre utilisatrice. Le cycle historique, les étapes, les points GPS et les allures par kilomètre ne sont pas stockés et ne sont pas reconstitués.
+Retourne `session` avec les métriques existantes, dates et `feedback` (`energy`, `fatigue`, `motivation`, `pain`, notes 1–5 ou null), ou `feedback: null`. 400 pour UUID invalide, 404 si séance absente ou appartenant à une autre utilisatrice. Le cycle historique, les points GPS et les allures par kilomètre ne sont pas stockés et ne sont pas reconstitués. Les étapes et résultats sont présents pour les nouvelles séances structurées ; les anciennes séances conservent des tableaux vides.
 
 Suppression — `DELETE /sessions/:id` 🔒
 Réservée aux séances terminées de l’utilisatrice authentifiée. 400 pour UUID invalide ; 404 pour séance absente, active ou appartenant à autrui. Succès 200 : `{ success: true, data: { deleted_session_id } }`.
@@ -528,3 +528,22 @@ Frontend mobile
 Gestion des permissions notifications au premier lancement
 Activation/désactivation dans les paramètres du profil
 Redirection vers l'écran concerné au tap sur la notification
+
+
+### Séances structurées — US-WORKOUT-002 (#158)
+
+La migration `0017_broken_lockjaw` ajoute `sessions.steps` et `sessions.step_results`, tableaux JSONB vides par défaut pour les anciennes séances. Les GET/PUT `/workouts/today` exposent les étapes calculées sur la durée recommandée : échauffement et récupération de 20 % chacun (cinq minutes maximum), le reste en effort. Les durées cibles sont en secondes et les distances cibles éventuelles en kilomètres.
+
+`POST /sessions/start` conserve une copie des étapes de la recommandation du jour, ou un format de trente minutes si aucune recommandation n’existe, et renvoie `{ session_id, steps }`. Le frontend affiche les cibles avant le départ puis l’étape en cours avec le temps ou la distance restante. Les transitions sont automatiques à la cible ou manuelles ; la pause bloque durée et progression. La dernière étape reste visible jusqu’à l’arrêt.
+
+`POST /sessions/stop` accepte le champ facultatif `step_results`, préfixe ordonné des étapes, avec `{ duration, distance, completed }` par étape. Seule la dernière peut être interrompue ; les étapes non commencées n’ont aucun résultat. Les valeurs sont finies, positives ou nulles, les durées entières ; les totaux ne dépassent pas la durée réelle et la distance GPS (tolérances de trois secondes et 50 mètres). Une soumission invalide renvoie 400. La durée totale et l’allure utilisent alors le temps actif déclaré, pauses exclues. Les clients sans résultats gardent le calcul existant. Résultats et étapes sont stockés atomiquement avec la fin de séance et retournés dans le récapitulatif, le détail et l’historique ; les droits existants et la suppression en cascade s’appliquent.
+
+### Objectif de course — US-GOAL-002 (#160)
+
+`GET /goals/race`, `PUT /goals/race` et `DELETE /goals/race` sont authentifiés et limités au compte courant. Un seul objectif de course par compte, indépendant de `weekly_goals`. La suppression est idempotente. Les réponses enveloppées habituelles contiennent `{ goal }`, nul si absent. La table `race_goals` référence le compte avec suppression en cascade.
+
+Le PUT accepte `name` (1–128 caractères après trim), `distance` (1–100 km), `race_date` (date UTC valide aujourd’hui ou ultérieure, horizon de deux ans), `target_time` (secondes entières positives, 24 heures maximum, facultatif ou nul) et `available_days` (liste non vide sans doublons de jours ISO 1=lundi à 7=dimanche). Une modification conserve la date de création du plan. Validation invalide : 400.
+
+Le GET/PUT retourne la course et son `plan` : sorties datées uniquement sur les disponibilités avant la course, étapes Fondations/Progression/Allègement, nombre de créneaux, séances réellement terminées depuis la création et pourcentage de calendrier écoulé. La distance indicative part de la plus longue sortie des 42 derniers jours (ou d’une base prudente sans données), augmente de 5 % par semaine jusqu’à la distance cible et diminue de 40 % sur la dernière semaine. Ce plan indicatif est affiché séparément du planning personnalisé et ne crée ni ne remplace ses séances. Il précise qu’une préparation courte peut ne pas suffire.
+
+`estimate_seconds` reste nul sans trois sorties récentes comparables (42 jours, au moins 80 % de la distance cible, durée et distance positives, aucune date future). Sinon le temps estimé repose sur l’allure moyenne pondérée de ces sorties. `estimate_explanation` explique les données manquantes ou les limites de l’estimation. Le temps souhaité n’est jamais utilisé comme performance observée.

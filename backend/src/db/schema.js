@@ -47,6 +47,8 @@ const sessions = pgTable(
     distance: real('distance'),
     duration: integer('duration'),
     averagePace: real('average_pace'),
+    steps: jsonb('steps').default([]).notNull(),
+    stepResults: jsonb('step_results').default([]).notNull(),
     status: sessionStatus('status').default('active').notNull()
   },
   (table) => [
@@ -328,7 +330,20 @@ const weeklyGoals = pgTable('weekly_goals', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull()
 });
 
+const raceGoals = pgTable('race_goals', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  name: varchar('name', { length: 128 }).notNull(),
+  distance: real('distance').notNull(),
+  raceDate: date('race_date').notNull(),
+  targetTime: integer('target_time'),
+  availableDays: jsonb('available_days').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull()
+});
+
 module.exports = {
+  raceGoals,
   cycles,
   communityPosts,
   blockedUsers,

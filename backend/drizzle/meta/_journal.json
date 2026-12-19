@@ -120,6 +120,13 @@
       "when": 1797636146881,
       "tag": "0016_silent_sentinel",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797676632436,
+      "tag": "0017_broken_lockjaw",
+      "breakpoints": true
     }
   ]
 }

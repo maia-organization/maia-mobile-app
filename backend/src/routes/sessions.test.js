@@ -23,6 +23,8 @@ const storedCompletedSession = {
 };
 
 const storedCompletedSessionResponse = {
+  steps: [],
+  step_results: [],
   average_pace: 6,
   distance: 5,
   duration: 1800,

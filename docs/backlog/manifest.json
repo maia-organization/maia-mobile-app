@@ -589,7 +589,7 @@
       "title": "US - Suivre une séance structurée par étapes",
       "priority": "P2",
       "estimate": 8,
-      "status": "Backlog",
+      "status": "Review",
       "areas": ["frontend", "backend"]
     },
     {
@@ -609,7 +609,7 @@
       "title": "US - Préparer un objectif de course daté",
       "priority": "P2",
       "estimate": 8,
-      "status": "Backlog",
+      "status": "Review",
       "areas": ["frontend", "backend"]
     },
     {

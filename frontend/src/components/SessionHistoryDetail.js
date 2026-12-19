@@ -1,3 +1,4 @@
+import { WorkoutSteps } from './WorkoutSteps';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
@@ -73,6 +74,7 @@ export function SessionHistoryDetail({ session, onDeleted }) {
               Fin : {new Date(detail.end_time).toLocaleString('fr-FR')}
             </Text>
           ) : null}
+          <WorkoutSteps steps={detail.steps} results={detail.step_results} />
           <Text style={styles.text}>Ton ressenti</Text>
           {detail.feedback ? (
             Object.entries({
@@ -91,8 +93,8 @@ export function SessionHistoryDetail({ session, onDeleted }) {
             <Text style={styles.text}>Aucun ressenti enregistré.</Text>
           )}
           <Text style={styles.caption}>
-            Le tracé, les étapes, l’allure au kilomètre et le cycle à la date de cette sortie ne
-            sont pas enregistrés.
+            Le tracé, l’allure au kilomètre et le cycle à la date de cette sortie ne sont pas
+            enregistrés.
           </Text>
         </>
       ) : null}
