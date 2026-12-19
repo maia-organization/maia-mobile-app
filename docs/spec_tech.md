@@ -206,7 +206,7 @@ Planning hebdomadaire
 Endpoints : GET /planning?week_start=YYYY-MM-DD, POST /planning, PUT /planning/:id, DELETE /planning/:id 🔒
 Le GET retourne du lundi au dimanche les séances enregistrées, avec la phase recalculée pour la date prévue.
 Le POST accepte planned_date et type ; le backend calcule durée, intensité et adaptation selon le profil et le cycle.
-Le PUT déplace une séance sur une date à venir. Une seule séance est autorisée par jour.
+POST et PUT acceptent également title (1–128 caractères), description (2000 maximum), objectives (1000 maximum), duration (1–600 minutes) et intensity (low/moderate/high), tous facultatifs. Les champs absents conservent leurs valeurs calculées ou enregistrées. Le PUT déplace ou personnalise une séance sur une date à venir. Une seule séance est autorisée par jour.
 
 Règles métier
 Une seule session active par utilisateur

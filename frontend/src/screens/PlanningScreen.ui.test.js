@@ -8,6 +8,7 @@ jest.mock('../services/userApi', () => ({
   createPlannedWorkout: jest.fn(),
   deletePlannedWorkout: jest.fn(),
   getPlanning: jest.fn(),
+  updatePlannedWorkout: jest.fn(),
   movePlannedWorkout: jest.fn()
 }));
 jest.mock('@react-navigation/native', () => {
@@ -40,13 +41,23 @@ describe('PlanningScreen UI', () => {
     await view.findByRole('button', { name: '+ Ajouter une séance' });
     const targetDate = getPlanning.mock.calls.at(-1)[0];
     await fireEvent.press(view.getByRole('button', { name: '+ Ajouter une séance' }));
+    await fireEvent.changeText(view.getByLabelText('Titre'), 'Ma sortie');
+    await fireEvent.changeText(view.getByLabelText('Description'), 'Au parc');
+    await fireEvent.changeText(view.getByLabelText('Objectifs'), 'Endurance');
+    await fireEvent.changeText(view.getByLabelText('Durée en minutes'), '40');
+    await fireEvent.press(view.getByRole('radio', { name: 'Intensité Modérée' }));
     await fireEvent.press(view.getByRole('radio', { name: 'Douce' }));
     expect(view.getByRole('radio', { name: 'Douce', selected: true })).toBeTruthy();
     await fireEvent.press(view.getByRole('button', { name: 'Planifier la séance' }));
     await waitFor(() =>
       expect(createPlannedWorkout).toHaveBeenCalledWith({
         planned_date: targetDate,
-        type: 'gentle'
+        type: 'gentle',
+        title: 'Ma sortie',
+        description: 'Au parc',
+        objectives: 'Endurance',
+        duration: 40,
+        intensity: 'moderate'
       })
     );
   });

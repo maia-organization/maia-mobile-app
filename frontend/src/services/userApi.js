@@ -274,3 +274,7 @@ export function getPrivacySettings() {
 export function updatePrivacySettings(payload) {
   return requestUser('/privacy/settings', { body: JSON.stringify(payload), method: 'PUT' });
 }
+
+export function updatePlannedWorkout(id, payload) {
+  return requestUser(`/planning/${id}`, { body: JSON.stringify(payload), method: 'PUT' });
+}

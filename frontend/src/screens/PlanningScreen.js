@@ -6,6 +6,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -17,6 +18,7 @@ import {
   createPlannedWorkout,
   deletePlannedWorkout,
   getPlanning,
+  updatePlannedWorkout,
   movePlannedWorkout
 } from '../services/userApi';
 import { colors, cyclePhaseColors, fonts, radius, spacing, type } from '../theme';
@@ -89,6 +91,8 @@ export function PlanningScreen() {
   const [mode, setMode] = useState('month');
   const [selectedDate, setSelectedDate] = useState(() => formatDate(new Date()));
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [custom, setCustom] = useState({});
   const { start, end } = periodFor(selectedDate, mode);
   const today = formatDate(new Date());
 
@@ -123,7 +127,12 @@ export function PlanningScreen() {
     if (isSaving || selectedDate < today) return;
     setIsSaving(true);
     try {
-      await createPlannedWorkout({ planned_date: selectedDate, type: selectedType });
+      const payload = { planned_date: selectedDate, type: selectedType, ...custom };
+      if (payload.duration !== undefined) payload.duration = Number(payload.duration);
+      if (editingId) await updatePlannedWorkout(editingId, payload);
+      else await createPlannedWorkout(payload);
+      setEditingId(null);
+      setCustom({});
       setShowForm(false);
       await refresh();
     } catch (nextError) {
@@ -149,6 +158,19 @@ export function PlanningScreen() {
     const tomorrow = addDays(workout.date, 1);
     Alert.alert(workout.title, 'Déplace ou retire cette séance de ton planning.', [
       { text: 'Annuler', style: 'cancel' },
+      {
+        text: 'Personnaliser',
+        onPress: () => {
+          setEditingId(workout.id);
+          setCustom({
+            title: workout.title,
+            description: workout.description || '',
+            objectives: workout.objectives || '',
+            duration: String(workout.duration)
+          });
+          setShowForm(true);
+        }
+      },
       {
         text: 'Déplacer à demain',
         onPress: () =>
@@ -279,7 +301,7 @@ export function PlanningScreen() {
         {!isLoading && !error && (
           <View style={styles.day}>
             <Text style={styles.dayLabel}>{fullDate.format(toDate(selectedDate))}</Text>
-            {workout ? (
+            {workout && !showForm ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Modifier ${workout.title}`}
@@ -295,6 +317,10 @@ export function PlanningScreen() {
                 />
                 <View style={styles.workoutBody}>
                   <Text style={styles.workoutTitle}>{workout.title}</Text>
+                  {!!workout.description && (
+                    <Text style={styles.details}>{workout.description}</Text>
+                  )}
+                  {!!workout.objectives && <Text style={styles.details}>{workout.objectives}</Text>}
                   <Text style={styles.details}>
                     {workout.duration} min · {workout.phase_label || workout.intensity}
                   </Text>
@@ -303,6 +329,53 @@ export function PlanningScreen() {
               </Pressable>
             ) : showForm ? (
               <View style={styles.form}>
+                {['title', 'description', 'objectives', 'duration'].map((field) => (
+                  <TextInput
+                    key={field}
+                    accessibilityLabel={
+                      {
+                        title: 'Titre',
+                        description: 'Description',
+                        objectives: 'Objectifs',
+                        duration: 'Durée en minutes'
+                      }[field]
+                    }
+                    placeholder={
+                      {
+                        title: 'Titre (facultatif)',
+                        description: 'Description',
+                        objectives: 'Objectifs',
+                        duration: 'Durée en minutes'
+                      }[field]
+                    }
+                    value={custom[field] ?? ''}
+                    editable={!isSaving}
+                    style={styles.choice}
+                    keyboardType={field === 'duration' ? 'number-pad' : 'default'}
+                    onChangeText={(value) =>
+                      setCustom((current) => ({ ...current, [field]: value }))
+                    }
+                  />
+                ))}
+                <View style={styles.choices}>
+                  {[
+                    ['low', 'Douce'],
+                    ['moderate', 'Modérée'],
+                    ['high', 'Élevée']
+                  ].map(([value, label]) => (
+                    <Pressable
+                      key={value}
+                      accessibilityRole="radio"
+                      accessibilityLabel={`Intensité ${label}`}
+                      accessibilityState={{ selected: custom.intensity === value }}
+                      disabled={isSaving}
+                      onPress={() => setCustom((current) => ({ ...current, intensity: value }))}
+                      style={[styles.choice, custom.intensity === value && styles.choiceActive]}
+                    >
+                      <Text>{label}</Text>
+                    </Pressable>
+                  ))}
+                </View>
                 <Text style={styles.workoutTitle}>Type de séance</Text>
                 <View accessibilityRole="radiogroup" style={styles.choices}>
                   {choices.map((choice) => (
@@ -345,7 +418,11 @@ export function PlanningScreen() {
                 {selectedDate >= today && (
                   <BrandButton
                     disabled={isSaving}
-                    onPress={() => setShowForm(true)}
+                    onPress={() => {
+                      setCustom({});
+                      setEditingId(null);
+                      setShowForm(true);
+                    }}
                     variant="figmaPrimary"
                   >
                     + Ajouter une séance
