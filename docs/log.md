@@ -1062,6 +1062,6 @@ J’ai intégré ces parcours aux choix par séance, aux étapes guidées et à 
 
 ## 19 décembre 2026 — Node.js et conteneurs de développement (#137)
 
-J’ai mis à jour les images Node vers 24.24.0 et fait exécuter les conteneurs de développement API et Expo par l’utilisateur non privilégié `node`. Les dépendances et le répertoire de travail appartiennent à cet utilisateur. J’ai documenté les permissions requises pour les bind mounts Linux et les commandes Docker Compose v2.
+J’ai mis à jour les images Node vers 24.24.0 et fait exécuter les conteneurs de développement API et Expo par l’utilisateur non privilégié `node`. Les dépendances et le répertoire de travail appartiennent à cet utilisateur. Je limite les copies Docker aux sources, configurations et assets nécessaires. J’ai documenté les permissions requises pour les bind mounts Linux et les commandes Docker Compose v2.
 
 J’ai construit localement les deux images de développement, vérifié l’utilisation d’UID 1000 et les permissions des volumes, exécuté les migrations sur la base de test isolée et exporté Expo Web depuis le conteneur.
