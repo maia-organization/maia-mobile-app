@@ -1,10 +1,14 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
+import { syncPushReminders } from '../services/pushReminders';
+import { syncWeeklyGoalReminder } from '../services/weeklyGoalReminder';
 import { ProfileSettingsScreen } from './ProfileSettingsScreen';
 import {
   deleteAccount,
   getNotificationSettings,
+  updateNotificationSettings,
+  getWeeklyGoal,
   getPrivacySettings,
   updatePrivacySettings
 } from '../services/userApi';
@@ -12,11 +16,13 @@ import {
 jest.mock('../services/userApi', () => ({
   deleteAccount: jest.fn(),
   getNotificationSettings: jest.fn(),
+  getWeeklyGoal: jest.fn(),
   getPrivacySettings: jest.fn(),
   updateNotificationSettings: jest.fn(),
   updatePrivacySettings: jest.fn()
 }));
 
+jest.mock('../services/pushReminders', () => ({ syncPushReminders: jest.fn() }));
 jest.mock('../services/weeklyGoalReminder', () => ({ syncWeeklyGoalReminder: jest.fn() }));
 
 jest.mock('@react-navigation/native', () => {
@@ -160,4 +166,70 @@ it('préserve les préférences confirmées si une modification échoue', async 
   expect(updatePrivacySettings).toHaveBeenCalledWith({ ...settings, show_stats: false });
   expect(await view.findByText('Sauvegarde impossible')).toBeTruthy();
   expect(view.getByLabelText('Afficher mes statistiques').props.value).toBe(true);
+});
+
+describe('rappels quotidiens', () => {
+  const settings = {
+    enabled: true,
+    preferred_time: 23,
+    cycle_notifications: false,
+    workout_notifications: true,
+    social_notifications: false
+  };
+  const save = { name: 'Enregistrer mes préférences' };
+  const renderSettings = () =>
+    render(<ProfileSettingsScreen navigation={{}} onLogout={jest.fn()} />);
+  beforeEach(() => {
+    jest.clearAllMocks();
+    getNotificationSettings.mockResolvedValue({ settings });
+    getPrivacySettings.mockResolvedValue({ settings: {} });
+    updateNotificationSettings.mockImplementation(async (next) => ({ settings: next }));
+    getWeeklyGoal.mockResolvedValue({ goal: { reminder_enabled: true } });
+    syncPushReminders.mockResolvedValue('active');
+  });
+
+  it('passe de 23 h à minuit, active les conseils et conserve le rappel hebdomadaire', async () => {
+    const view = await renderSettings();
+    await fireEvent.press(await view.findByRole('button', { name: 'Heure suivante' }));
+    expect(view.getByText('00 h')).toBeTruthy();
+    await fireEvent(view.getByLabelText('Conseils liés à mon cycle'), 'valueChange', true);
+    await fireEvent.press(view.getByRole('button', save));
+    expect(await view.findByText('Préférences enregistrées.')).toBeTruthy();
+    const next = { ...settings, preferred_time: 0, cycle_notifications: true };
+    expect(updateNotificationSettings).toHaveBeenCalledWith(next);
+    expect(syncPushReminders).toHaveBeenCalledWith(next);
+    expect(syncWeeklyGoalReminder).toHaveBeenCalledWith(true);
+  });
+
+  it('désactive les rappels et le sélecteur avec la préférence globale', async () => {
+    const view = await renderSettings();
+    await fireEvent(await view.findByLabelText('Recevoir des notifications'), 'valueChange', false);
+    expect(view.getByRole('button', { name: 'Heure précédente' })).toBeDisabled();
+    await fireEvent.press(view.getByRole('button', save));
+    expect(await view.findByText('Préférences enregistrées.')).toBeTruthy();
+    expect(syncPushReminders).toHaveBeenCalledWith({ ...settings, enabled: false });
+    expect(syncWeeklyGoalReminder).toHaveBeenCalledWith(false);
+  });
+
+  it('conserve le créneau choisi après une erreur et permet de réessayer', async () => {
+    updateNotificationSettings.mockRejectedValueOnce(new Error('Serveur inaccessible'));
+    const view = await renderSettings();
+    await fireEvent.press(await view.findByRole('button', { name: 'Heure précédente' }));
+    await fireEvent.press(view.getByRole('button', save));
+    expect(await view.findByText('Serveur inaccessible')).toBeTruthy();
+    expect(syncPushReminders).not.toHaveBeenCalled();
+    await fireEvent.press(view.getByRole('button', save));
+    expect(await view.findByText('Préférences enregistrées.')).toBeTruthy();
+    expect(syncPushReminders).toHaveBeenCalledWith({ ...settings, preferred_time: 22 });
+  });
+
+  it('distingue le refus de permission et un appareil non synchronisé', async () => {
+    syncPushReminders.mockResolvedValueOnce('denied').mockRejectedValueOnce(new Error('offline'));
+    const view = await renderSettings();
+    await fireEvent.press(await view.findByRole('button', save));
+    expect(await view.findByText(/Autorise les notifications/)).toBeTruthy();
+    expect(syncWeeklyGoalReminder).toHaveBeenCalledWith(false);
+    await fireEvent.press(view.getByRole('button', save));
+    expect(await view.findByText(/Impossible de synchroniser/)).toBeTruthy();
+  });
 });

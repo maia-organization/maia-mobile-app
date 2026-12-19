@@ -145,6 +145,17 @@ const notificationSettings = pgTable('notification_settings', {
   preferredTime: integer('preferred_time').default(18).notNull()
 });
 
+const pushDevices = pgTable('push_devices', {
+  token: varchar('token', { length: 2048 }).primaryKey(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  platform: varchar('platform', { length: 8 }).notNull(),
+  timeZone: varchar('time_zone', { length: 64 }).notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  lastSent: date('last_sent')
+});
+
 const privacySettings = pgTable('privacy_settings', {
   userId: uuid('user_id')
     .primaryKey()
@@ -382,6 +393,7 @@ module.exports = {
   postComments,
   postLikes,
   privacySettings,
+  pushDevices,
   sessionFeedback,
   sessions,
   sessionStatus,

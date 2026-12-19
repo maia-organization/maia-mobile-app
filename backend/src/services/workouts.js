@@ -50,6 +50,7 @@ function getDayRange(date) {
 }
 
 function getWorkoutRecommendation({
+  date = new Date().toISOString().slice(0, 10),
   cycleView,
   feedback,
   goal,
@@ -80,7 +81,7 @@ function getWorkoutRecommendation({
           : intensityAdjustment
             ? 'Adaptée à l’intensité choisie lors de ta dernière séance.'
             : null,
-    date: new Date().toISOString().slice(0, 10),
+    date,
     duration: Math.max(
       15,
       (runningPreferences?.duration ?? durationByLevel[level]) +

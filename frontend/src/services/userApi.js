@@ -291,6 +291,17 @@ export function updateNotificationSettings(payload) {
   });
 }
 
+export function registerPushDevice(device) {
+  return requestUser('/notifications/device', { body: JSON.stringify(device), method: 'PUT' });
+}
+
+export function removePushDevice(token) {
+  return requestUser('/notifications/device', {
+    body: JSON.stringify({ token }),
+    method: 'DELETE'
+  });
+}
+
 export function getPrivacySettings() {
   return requestUser('/privacy/settings');
 }

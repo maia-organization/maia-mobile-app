@@ -22,6 +22,7 @@ import {
   updatePrivacySettings,
   deleteAccount
 } from '../services/userApi';
+import { syncPushReminders } from '../services/pushReminders';
 import { syncWeeklyGoalReminder } from '../services/weeklyGoalReminder';
 import { colors, fonts, spacing, type } from '../theme';
 
@@ -33,6 +34,7 @@ const initialPrivacy = {
 };
 const initialNotifications = {
   enabled: false,
+  preferred_time: 18,
   cycle_notifications: false,
   social_notifications: false,
   workout_notifications: false
@@ -50,6 +52,35 @@ function NotificationToggle({ disabled, label, onValueChange, value }) {
         trackColor={{ false: colors.borderLight, true: colors.rose }}
         value={value}
       />
+    </View>
+  );
+}
+
+function ReminderHour({ disabled, hour, onChange }) {
+  return (
+    <View style={[styles.notificationItem, disabled && styles.notificationItemDisabled]}>
+      <Text style={styles.itemLabel}>Heure des rappels</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Heure précédente"
+        disabled={disabled}
+        onPress={() => onChange((hour + 23) % 24)}
+        style={styles.hourButton}
+      >
+        <Text style={styles.hourText}>−</Text>
+      </Pressable>
+      <Text accessibilityLiveRegion="polite" style={styles.hourText}>
+        {String(hour).padStart(2, '0')} h
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Heure suivante"
+        disabled={disabled}
+        onPress={() => onChange((hour + 1) % 24)}
+        style={styles.hourButton}
+      >
+        <Text style={styles.hourText}>+</Text>
+      </Pressable>
     </View>
   );
 }
@@ -188,14 +219,25 @@ export function ProfileSettingsScreen({ navigation, onLogout }) {
     try {
       const { settings } = await updateNotificationSettings(notificationSettings);
       setNotificationSettings(settings);
-      setNotificationFeedback('Préférences enregistrées.');
+      const feedback = ['Préférences enregistrées.'];
+      const status = await syncPushReminders(settings).catch(() => 'failed');
+      if (status === 'denied')
+        feedback.push(
+          'Autorise les notifications dans les réglages de ton téléphone pour recevoir les rappels.'
+        );
+      if (status === 'failed')
+        feedback.push('Impossible de synchroniser les rappels sur cet appareil. Réessaie.');
+      if (status === 'web' && settings.enabled)
+        feedback.push('Les rappels sont disponibles sur mobile.');
       try {
-        const allowsReminders = settings.enabled && settings.workout_notifications;
+        const allowsReminders =
+          settings.enabled && settings.workout_notifications && status !== 'denied';
         const goal = allowsReminders ? (await getWeeklyGoal()).goal : null;
         await syncWeeklyGoalReminder(Boolean(goal?.reminder_enabled));
       } catch {
-        setNotificationFeedback('Préférences enregistrées. Le rappel local reste à actualiser.');
+        feedback.push('Le rappel hebdomadaire reste à actualiser.');
       }
+      setNotificationFeedback(feedback.join(' '));
     } catch (nextError) {
       setNotificationFeedback(nextError.message);
     } finally {
@@ -286,6 +328,22 @@ export function ProfileSettingsScreen({ navigation, onLogout }) {
                 }
                 value={notificationSettings?.social_notifications || false}
               />
+              <ReminderHour
+                disabled={
+                  isSavingNotifications ||
+                  !notificationSettings.enabled ||
+                  !(
+                    notificationSettings.workout_notifications ||
+                    notificationSettings.cycle_notifications
+                  )
+                }
+                hour={notificationSettings.preferred_time ?? 18}
+                onChange={(preferred_time) => updateNotifications({ preferred_time })}
+              />
+              <Text style={styles.notificationFeedback}>
+                À l’heure de ton téléphone, un seul rappel pour ta séance et les conseils de début
+                de phase estimée. Tu peux désactiver chaque catégorie à tout moment.
+              </Text>
               <View style={styles.notificationAction}>
                 <BrandButton
                   disabled={isSavingNotifications}
@@ -396,6 +454,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: spacing.xs
   },
+  hourButton: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderColor: colors.figmaBorder,
+    borderWidth: 1,
+    borderRadius: 22
+  },
+  hourText: { ...type.action, color: colors.figmaText },
   notificationItemDisabled: { opacity: 0.5 },
   notificationAction: { gap: spacing.sm },
   notificationFeedback: {
