@@ -1,5 +1,5 @@
 # Static web build of the Expo app, served by Caddy (which also proxies /api to the backend).
-FROM node:24.24.0-alpine AS build
+FROM node:26.15.1-alpine AS build
 WORKDIR /app
 ENV EXPO_NO_TELEMETRY=1
 COPY package.json package-lock.json ./

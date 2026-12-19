@@ -1,5 +1,5 @@
 # Production image for the API. The dev Dockerfile uses nodemon and bind mounts.
-FROM node:24.24.0-alpine AS base
+FROM node:26.15.1-alpine AS base
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package.json package-lock.json ./
