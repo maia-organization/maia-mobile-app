@@ -24,6 +24,10 @@ const users = pgTable('users', {
   name: varchar('name', { length: 255 }).notNull(),
   profilePhoto: text('profile_photo'),
   runningPreferences: jsonb('running_preferences'),
+  periodLength: integer('period_length'),
+  cycleRegularity: varchar('cycle_regularity', { length: 16 }),
+  cycleConsentAt: timestamp('cycle_consent_at', { withTimezone: true }),
+  cycleConsentVersion: integer('cycle_consent_version'),
   birthdate: date('birthdate').notNull(),
   weight: real('weight').notNull(),
   height: real('height').notNull(),
@@ -166,6 +170,18 @@ const symptomEntries = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull()
   },
   (table) => [uniqueIndex('symptom_entries_user_date_unique').on(table.userId, table.recordedOn)]
+);
+
+const moodEntries = pgTable(
+  'mood_entries',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    recordedOn: date('recorded_on').notNull(),
+    mood: integer('mood').notNull()
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.recordedOn] })]
 );
 
 const communityPosts = pgTable('community_posts', {
@@ -370,6 +386,7 @@ module.exports = {
   sessions,
   sessionStatus,
   symptomEntries,
+  moodEntries,
   users,
   userFollows,
   plannedWorkouts,

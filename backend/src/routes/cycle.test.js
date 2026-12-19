@@ -13,7 +13,7 @@ const cycle = { cycleLength: 28, cycleStartDate: '2026-09-01' };
 function mockCycleLookup(result) {
   mockDb.select.mockReturnValue({
     from: () => ({
-      where: () => ({ limit: jest.fn().mockResolvedValue(result) })
+      innerJoin: () => ({ where: () => ({ limit: jest.fn().mockResolvedValue(result) }) })
     })
   });
 }
@@ -91,7 +91,8 @@ describe('cycle routes', () => {
     };
     const profileUpdate = {
       set: jest.fn().mockReturnThis(),
-      where: jest.fn().mockResolvedValue()
+      where: jest.fn().mockReturnThis(),
+      returning: jest.fn().mockResolvedValue([{}])
     };
     transaction.update.mockReturnValueOnce(cycleUpdate).mockReturnValueOnce(profileUpdate);
     mockDb.transaction.mockImplementation((callback) => callback(transaction));

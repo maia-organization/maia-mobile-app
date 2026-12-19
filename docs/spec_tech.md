@@ -397,6 +397,14 @@ d'entraînement. L'historique retourne les 30 dernières saisies.
 
 Frontend mobile
 Écran symptômes accessible depuis l'accueil, avec sélection rapide et historique.
+### Caractéristiques du cycle et journal d’humeur (US-CYCLE-004, US-CYCLE-005)
+
+- `GET /cycle/context` 🔒 retourne `consent`, `period_length` (1 à 10 jours ou null), `regularity` (`regular`, `irregular`, `unsure` ou null), et `entries` (objets `{ date: "AAAA-MM-JJ", mood: 1..5 }` triés par date décroissante).
+- `PUT /cycle/context` 🔒 accepte `period_length` et `regularity` facultatifs. `consent: true` active explicitement le suivi avec une date et une version du texte d’accord en base. Les modifications suivantes omettent `consent` et nécessitent un accord actif. `consent: false` retire l’accord et efface les caractéristiques et le journal dans la même transaction.
+- `PUT /cycle/moods/:date` 🔒 avec `{ mood: 1..5 }` crée ou remplace l’humeur de la date, sans date future. Un accord actif est requis (403 sinon). `DELETE /cycle/moods/:date` 🔒 retire l’entrée de cette date, de façon idempotente. Une seule entrée existe par utilisatrice et date.
+- Les caractéristiques et humeurs restent privées. Les nouveaux endpoints sont authentifiés, les accès sont filtrés sur l’identifiant du JWT, les données sont supprimées en cascade à la suppression du compte. Les symptômes conservent leur parcours existant. Ce consentement concerne les nouvelles données facultatives du suivi et le consentement global reste suivi dans #146.
+- `GET /cycle/view` 🔒 retourne également `projection_uncertainty` (`higher` pour un cycle déclaré irrégulier, sinon `estimated`). La durée habituelle des règles ajuste les plages estimées et la personnalisation des recommandations et du planning. En l’absence de durée, les projections existantes utilisent cinq jours. Une recommandation automatique du jour non terminée est actualisée si la phase change ; les choix manuels et les séances terminées sont conservés.
+
 EPIC 3 - Communauté et modération
 
 3.7 Publication et échanges (US-COMMUNITY-004)

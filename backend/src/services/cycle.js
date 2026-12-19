@@ -20,26 +20,27 @@ function addDays(date, days) {
   return new Date(date.getTime() + days * DAY_IN_MS);
 }
 
-function getPhaseRanges(cycleLength) {
-  const ovulatoryStart = Math.max(7, cycleLength - 14);
+function getPhaseRanges(cycleLength, periodLength = 5) {
+  const menstrualEnd = periodLength ?? 5;
+  const ovulatoryStart = Math.max(menstrualEnd + 1, 7, cycleLength - 14);
   const ovulatoryEnd = Math.min(cycleLength, ovulatoryStart + 3);
 
   return [
-    { endDay: Math.min(5, cycleLength), phase: 'menstrual', startDay: 1 },
-    { endDay: ovulatoryStart - 1, phase: 'follicular', startDay: 6 },
+    { endDay: menstrualEnd, phase: 'menstrual', startDay: 1 },
+    { endDay: ovulatoryStart - 1, phase: 'follicular', startDay: menstrualEnd + 1 },
     { endDay: ovulatoryEnd, phase: 'ovulatory', startDay: ovulatoryStart },
     { endDay: cycleLength, phase: 'luteal', startDay: ovulatoryEnd + 1 }
   ].filter(({ endDay, startDay }) => startDay <= endDay);
 }
 
-function getCycleView(cycleStartDate, cycleLength, today = new Date()) {
+function getCycleView(cycleStartDate, cycleLength, today = new Date(), context = {}) {
   const initialStart = parseDate(cycleStartDate);
   const currentDate = parseDate(formatDate(today));
   const elapsedDays = Math.max(0, Math.floor((currentDate - initialStart) / DAY_IN_MS));
   const completedCycles = Math.floor(elapsedDays / cycleLength);
   const cycleDay = (elapsedDays % cycleLength) + 1;
   const currentCycleStart = addDays(initialStart, completedCycles * cycleLength);
-  const ranges = getPhaseRanges(cycleLength);
+  const ranges = getPhaseRanges(cycleLength, context.periodLength);
   const currentPhase = ranges.find(
     ({ endDay, startDay }) => cycleDay >= startDay && cycleDay <= endDay
   ).phase;
@@ -49,6 +50,7 @@ function getCycleView(cycleStartDate, cycleLength, today = new Date()) {
     cycle_length: cycleLength,
     cycle_start_date: formatDate(currentCycleStart),
     current_phase: currentPhase,
+    projection_uncertainty: context.cycleRegularity === 'irregular' ? 'higher' : 'estimated',
     current_phase_label: phaseLabels[currentPhase],
     next_cycle_start_date: formatDate(addDays(currentCycleStart, cycleLength)),
     phase_projections: ranges.map(({ endDay, phase, startDay }) => ({

@@ -1,5 +1,5 @@
 const { buildWorkoutSteps } = require('../services/workoutSteps');
-const { and, desc, eq, gte, lt } = require('drizzle-orm');
+const { and, desc, eq, gte, lt, ne } = require('drizzle-orm');
 
 const { db } = require('../db');
 const {
@@ -38,6 +38,7 @@ async function hasCompletedSession(userId, date) {
 async function getTodayRecommendation(userId) {
   const [profile] = await db
     .select({
+      periodLength: users.periodLength,
       cycleLength: users.cycleLength,
       cycleStartDate: users.cycleStartDate,
       goal: users.goal,
@@ -50,7 +51,7 @@ async function getTodayRecommendation(userId) {
 
   if (!profile) return null;
 
-  const cycleView = getCycleView(profile.cycleStartDate, profile.cycleLength);
+  const cycleView = getCycleView(profile.cycleStartDate, profile.cycleLength, undefined, profile);
   const [feedback] = await db
     .select({
       energy: sessionFeedback.energy,
@@ -101,10 +102,7 @@ async function getTodayRecommendation(userId) {
     userId
   });
 
-  if (
-    (symptomEntry || profile.runningPreferences) &&
-    !(await hasCompletedSession(userId, recommendation.date))
-  ) {
+  if (!(await hasCompletedSession(userId, recommendation.date))) {
     await insertRecommendation.onConflictDoUpdate({
       set: {
         adaptation: recommendation.adaptation,
@@ -114,7 +112,12 @@ async function getTodayRecommendation(userId) {
         title: recommendation.title,
         type: recommendation.type
       },
-      setWhere: eq(workoutRecommendations.manuallyAdapted, false),
+      setWhere: and(
+        eq(workoutRecommendations.manuallyAdapted, false),
+        symptomEntry || profile.runningPreferences
+          ? undefined
+          : ne(workoutRecommendations.phase, recommendation.phase)
+      ),
       target: [workoutRecommendations.userId, workoutRecommendations.recommendationDate]
     });
   } else {

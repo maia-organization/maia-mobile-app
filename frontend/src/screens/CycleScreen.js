@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BrandButton } from '../components/BrandButton';
 import { CycleCalendar, CycleRing } from '../components/CycleOverview';
 import { CycleSettingsForm } from '../components/CycleSettingsForm';
+import { CycleJournal } from '../components/CycleJournal';
 import { CycleTimeline } from '../components/CycleTimeline';
 import { getCycleView, updateCycle } from '../services/userApi';
 import { colors, spacing, type } from '../theme';
@@ -156,9 +157,15 @@ export function CycleScreen({ navigation }) {
         {cycle ? (
           <>
             <CycleRing cycle={cycle} />
+            <Text style={styles.educationText}>
+              {cycle.projection_uncertainty === 'higher'
+                ? 'Ton cycle est irrégulier. Les dates et phases estimées peuvent davantage varier.'
+                : 'Les dates et phases sont des estimations et peuvent varier.'}
+            </Text>
             <BrandButton onPress={() => navigation.navigate('Symptoms')} variant="figmaPrimary">
               Ajouter des symptômes
             </BrandButton>
+            <CycleJournal onContextChange={async () => setCycle(await getCycleView())} />
             <CycleCalendar cycle={cycle} />
             <CycleTimeline
               currentPhase={cycle.current_phase}

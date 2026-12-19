@@ -39,7 +39,8 @@ function plannedFields(record, profile) {
   const cycle = getCycleView(
     profile.cycleStartDate,
     profile.cycleLength,
-    dateAtUtc(record.plannedDate)
+    dateAtUtc(record.plannedDate),
+    profile
   );
   return {
     adaptation: record.adaptation,
@@ -59,6 +60,7 @@ function plannedFields(record, profile) {
 async function findProfile(userId) {
   const [profile] = await db
     .select({
+      periodLength: users.periodLength,
       cycleLength: users.cycleLength,
       cycleStartDate: users.cycleStartDate,
       goal: users.goal,
@@ -75,7 +77,8 @@ function recommendedWorkout(profile, plannedDate, choice) {
   const cycleView = getCycleView(
     profile.cycleStartDate,
     profile.cycleLength,
-    dateAtUtc(plannedDate)
+    dateAtUtc(plannedDate),
+    profile
   );
   const recommendation = getWorkoutRecommendation({ cycleView, feedback: null, ...profile });
   const selected = choices[choice];
