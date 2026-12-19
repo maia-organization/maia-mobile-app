@@ -6,6 +6,12 @@ const { cycles, users } = require('../db/schema');
 const { buildProfilePayload, isValidProfile } = require('../utils/profile');
 const { errorResponse, successResponse } = require('../utils/response');
 
+const {
+  isValidRunningPreferences,
+  normalizePreferences,
+  programFor
+} = require('../utils/runningPreferences');
+
 const selectUserProfile = {
   birthdate: users.birthdate,
   cycleLength: users.cycleLength,
@@ -17,6 +23,7 @@ const selectUserProfile = {
   level: users.level,
   name: users.name,
   profilePhoto: users.profilePhoto,
+  runningPreferences: users.runningPreferences,
   weight: users.weight
 };
 
@@ -80,6 +87,42 @@ module.exports = async function userRoutes(app) {
 
     reply.header('Cache-Control', 'private, no-store');
     return successResponse({ user: updatedUser });
+  });
+
+  app.put('/me/running-preferences', { preHandler: app.authenticate }, async (request, reply) => {
+    if (!isValidRunningPreferences(request.body))
+      return reply
+        .status(400)
+        .send(
+          errorResponse(
+            'VALIDATION_ERROR',
+            'Choisis des jours, une fréquence compatible et une durée de 10 à 180 minutes.'
+          )
+        );
+    const preferences = normalizePreferences(request.body);
+    const [user] = await db
+      .update(users)
+      .set({ runningPreferences: preferences })
+      .where(eq(users.id, request.user.sub))
+      .returning({ id: users.id });
+    if (!user)
+      return reply.status(404).send(errorResponse('USER_NOT_FOUND', 'Utilisateur introuvable.'));
+    return successResponse({ preferences, program: programFor(preferences) });
+  });
+
+  app.get('/me/running-preferences', { preHandler: app.authenticate }, async (request, reply) => {
+    const [user] = await db
+      .select({ preferences: users.runningPreferences })
+      .from(users)
+      .where(eq(users.id, request.user.sub))
+      .limit(1);
+    if (!user)
+      return reply.status(404).send(errorResponse('USER_NOT_FOUND', 'Utilisateur introuvable.'));
+    reply.header('Cache-Control', 'private, no-store');
+    return successResponse({
+      preferences: user.preferences,
+      program: user.preferences ? programFor(user.preferences) : []
+    });
   });
 
   app.put('/me/photo', { preHandler: app.authenticate }, async (request, reply) => {

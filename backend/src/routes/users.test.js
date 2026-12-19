@@ -275,4 +275,51 @@ describe('profile routes', () => {
       success: false
     });
   });
+
+  const preferences = { days: [1, 3], frequency: 2, duration: 40, five_k: 1800, ten_k: null };
+  function preferencesRequest(method, payload) {
+    return app.inject({
+      method,
+      url: '/users/me/running-preferences',
+      payload,
+      headers: { authorization: `Bearer ${app.jwt.sign({ sub: validProfile.id })}` }
+    });
+  }
+  test('validates running preferences before updating', async () => {
+    expect((await preferencesRequest('PUT', { ...preferences, frequency: 3 })).statusCode).toBe(
+      400
+    );
+    expect(mockDb.update).not.toHaveBeenCalled();
+  });
+  test.each([true, false])(
+    'stores normalized preferences on the authenticated account',
+    async (exists) => {
+      const update = {
+        set: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        returning: jest.fn().mockResolvedValue(exists ? [{ id: validProfile.id }] : [])
+      };
+      mockDb.update.mockReturnValue(update);
+      const response = await preferencesRequest('PUT', preferences);
+      expect(response.statusCode).toBe(exists ? 200 : 404);
+      expect(update.set).toHaveBeenCalledWith({ runningPreferences: preferences });
+      if (exists) expect(response.json().data.program).toHaveLength(2);
+    }
+  );
+  test.each([
+    { records: [] },
+    { records: [{ preferences: null }] },
+    { records: [{ preferences }] }
+  ])('reads preferences with a private cache policy', async ({ records }) => {
+    mockDb.select.mockReturnValue({
+      from: () => ({ where: () => ({ limit: async () => records }) })
+    });
+    const response = await preferencesRequest('GET');
+    expect(response.statusCode).toBe(records.length ? 200 : 404);
+    if (records.length) {
+      expect(response.headers['cache-control']).toBe('private, no-store');
+      expect(response.json().data.preferences).toEqual(records[0].preferences);
+      expect(response.json().data.program).toHaveLength(records[0].preferences ? 2 : 0);
+    }
+  });
 });

@@ -138,7 +138,14 @@ float
 min/km
 status
 enum
-active / completed
+active / pending / completed
+
+type
+string
+run / walk, nullable pour les anciennes séances
+intensity
+string
+low / moderate / progressive / high, nullable pour les anciennes séances
 
 Table cycle
 Champ
@@ -417,6 +424,9 @@ Bouton démarrer séance → navigation vers WorkoutStack → RunningSession
 4.2 Lancer une séance de running
 Endpoints : POST /sessions/start 🔒 · POST /sessions/stop 🔒
 Démarrage — POST /sessions/start
+Le client mobile transmet `type` (`run` ou `walk`) et `intensity` (`low`, `moderate`, `progressive` ou `high`). Les deux champs sont validés ensemble et enregistrés sur la séance à sa création. Un appel historique sans corps reste accepté, avec deux champs nuls.
+
+Réponse de démarrage
 {
 "success": true,
 "data": { "session_id": "uuid" }
@@ -436,8 +446,8 @@ Payload : liste de coordonnées GPS collectées côté mobile
 Traitements backend
 Calcul distance via formule Haversine (ou service externe)
 Calcul durée et allure moyenne
-Mise à jour status → completed
-Enregistrement final uniquement en fin de session
+Mise à jour status → pending, avec les métriques calculées
+Un nouvel appel d'arrêt renvoie les métriques déjà enregistrées si la séance est en attente.
 Tracking GPS mobile
 Update de position toutes les 2 à 5 secondes (expo-location / Core Location)
 Perte GPS → pause du tracking distance, reprise automatique
@@ -451,10 +461,10 @@ Navigation vers SessionSummary à la fin
 Endpoint : PUT /sessions/{id}/complete 🔒
 Traitements
 Mise à jour status → completed
-Calcul des statistiques finales
+Conservation des statistiques calculées à l'arrêt. Un appel répété renvoie la séance déjà enregistrée.
 Frontend mobile
 Écran SessionSummary avec récapitulatif
-Bouton de validation fin de séance
+Bouton d'enregistrement de la séance
 Refresh des stats après validation (invalidation du cache stats)
 4.4 Consultation des statistiques
 Endpoint : GET /stats/me 🔒
@@ -483,16 +493,24 @@ Progrès détaillés — `GET /stats/progress?period=week|month|year` 🔒
 4.5 Historique des entraînements
 Endpoint : GET /sessions?user_id=me&limit=50&offset=0 🔒
 Pagination : 50 sessions par page (défaut)
-Réponse : liste des sessions avec date, durée, distance, statut
+Réponse : liste des sessions avec date, durée, distance, statut, type et intensité. Les séances en attente de décision sont exclues. Les champs `type` et `intensity` sont également retournés à l’arrêt et à la validation.
 Frontend mobile (MainTabNavigator → Stats)
 Liste scrollable
 Détail par session au tap
 Détail — `GET /sessions/:id` 🔒
-Retourne `session` avec les métriques existantes, dates et `feedback` (`energy`, `fatigue`, `motivation`, `pain`, notes 1–5 ou null), ou `feedback: null`. 400 pour UUID invalide, 404 si séance absente ou appartenant à une autre utilisatrice. Le cycle historique, les points GPS et les allures par kilomètre ne sont pas stockés et ne sont pas reconstitués. Les étapes et résultats sont présents pour les nouvelles séances structurées ; les anciennes séances conservent des tableaux vides.
+Retourne `session` avec les métriques existantes, dates et `feedback` (`energy`, `fatigue`, `motivation`, `pain`, notes 1–5 ou null), ou `feedback: null`. 400 pour UUID invalide, 404 si séance absente ou appartenant à une autre utilisatrice. Le cycle historique et les allures par kilomètre ne sont pas stockés et ne sont pas reconstitués. Le trajet GPS, lorsqu’il existe, est accessible via le point d’accès privé dédié. Les étapes et résultats sont présents pour les nouvelles séances structurées ; les anciennes séances conservent des tableaux vides.
 
 Suppression — `DELETE /sessions/:id` 🔒
 Réservée aux séances terminées de l’utilisatrice authentifiée. 400 pour UUID invalide ; 404 pour séance absente, active ou appartenant à autrui. Succès 200 : `{ success: true, data: { deleted_session_id } }`.
 La suppression atomique utilise les cascades PostgreSQL existantes : ressenti et publication liée (photos, commentaires, mentions J’aime et signalements liés). Statistiques, records et progression hebdomadaire sont recalculés à la lecture. La définition de l’objectif, les symptômes quotidiens, le cycle et le planning sont conservés. Le frontend confirme ces conséquences, conserve la séance en cas d’erreur et recharge historique, totaux, objectif et progrès après succès. L’historique permet de charger les pages suivantes de 50 séances.
+
+4.10 Choisir l’intensité de chaque nouvelle séance
+
+Avant la première séance, l’adaptation manuelle via `PUT /workouts/today` reste prise en compte dans les recommandations futures. Après une séance terminée, les choix de la prochaine séance sont transmis directement à `POST /sessions/start`. La recommandation du jour conserve son statut `completed` et ses valeurs. La contrainte PostgreSQL d’unicité des séances actives protège les démarrages simultanés.
+
+4.11 Choisir de conserver ou d’abandonner une séance
+
+Le récapitulatif propose l’enregistrement via `PUT /sessions/{id}/complete` et l’abandon avec confirmation via `DELETE /sessions/{id}/discard` 🔒. La suppression est limitée aux séances en attente appartenant à l’utilisatrice. Un nouvel appel de suppression renvoie un succès si la séance a déjà disparu, et une séance conservée renvoie une erreur 409. Seules les séances au statut `completed` contribuent aux statistiques, aux objectifs et aux publications. Le partage et le ressenti restent facultatifs.
 
 EPIC 5 - Notifications
 5.1 Notifications d'entraînement
@@ -547,3 +565,10 @@ Le PUT accepte `name` (1–128 caractères après trim), `distance` (1–100 km)
 Le GET/PUT retourne la course et son `plan` : sorties datées uniquement sur les disponibilités avant la course, étapes Fondations/Progression/Allègement, nombre de créneaux, séances réellement terminées depuis la création et pourcentage de calendrier écoulé. La distance indicative part de la plus longue sortie des 42 derniers jours (ou d’une base prudente sans données), augmente de 5 % par semaine jusqu’à la distance cible et diminue de 40 % sur la dernière semaine. Ce plan indicatif est affiché séparément du planning personnalisé et ne crée ni ne remplace ses séances. Il précise qu’une préparation courte peut ne pas suffire.
 
 `estimate_seconds` reste nul sans trois sorties récentes comparables (42 jours, au moins 80 % de la distance cible, durée et distance positives, aucune date future). Sinon le temps estimé repose sur l’allure moyenne pondérée de ces sorties. `estimate_explanation` explique les données manquantes ou les limites de l’estimation. Le temps souhaité n’est jamais utilisé comme performance observée.
+
+### Préférences de course, ressenti avant course et GPS
+
+- `GET/PUT /users/me/running-preferences` : jours UTC (dimanche = 0), fréquence de 1 au nombre de jours disponibles, durée de 10 à 180 minutes, chronos facultatifs `five_k`/`ten_k` en secondes (300–18000). La réponse contient les préférences et les dates du programme des sept prochains jours. La fréquence et les jours alimentent `suggested_dates` du planning ; la durée influence les recommandations, les chronos fournissent une allure de référence personnelle.
+- `POST /sessions/start` accepte facultativement `pre_feedback` (notes énergie/fatigue/douleur/motivation de 1 à 5) et `accept_adaptation` (booléen). Le ressenti et le choix d’allègement sont enregistrés sur la séance, séparément de `session_feedback` après course. L’interface propose dix minutes de moins (minimum dix), en intensité douce, si énergie ≤ 2, fatigue ≥ 4 ou douleur ≥ 4. Le choix reste explicite. L’allègement accepté adapte les cibles des étapes et enregistre l’intensité douce sur la séance.
+- Les coordonnées validées de fin de course sont conservées dans `sessions.route` avec les marqueurs de pause. `GET /sessions/:id/route` et `DELETE /sessions/:id/route` sont réservés à la propriétaire. Aucun trajet n’est inclus dans la liste des séances. Le détail est privé et non mis en cache.
+- Une publication accepte `include_route`, faux par défaut. Le feed retourne le trajet uniquement si ce choix est actif, selon les mêmes contrôles de visibilité et de blocage que la publication. Le trajet reste lié à la séance ; supprimer le trajet le retire immédiatement des publications. Conservation jusqu’à suppression manuelle ou suppression du compte (cascade), sans copie communautaire.

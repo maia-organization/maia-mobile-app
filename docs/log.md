@@ -1028,3 +1028,40 @@ J’ai ajouté les étapes d’échauffement, d’effort et de récupération au
 J’ai ajouté un objectif de course indépendant de l’objectif hebdomadaire : nom, distance, date, temps souhaité facultatif et jours disponibles. Son plan indicatif affiche les phases de préparation, les prochaines sorties et les séances réalisées ; il reste séparé des séances personnalisées du planning. Je limite l’estimation de temps aux historiques comportant trois sorties récentes comparables et j’en explique les limites. Le retrait de la course conserve l’objectif hebdomadaire et l’historique.
 
 J’ai validé les suites backend et frontend, les cinq scénarios PostgreSQL sur `maia_e2e`, la cohérence du schéma Drizzle et l’export Android. J’ai vérifié dans Chromium à 390 × 844 la création, la modification, le retrait et la persistance de la course après rechargement, puis le guidage des étapes, la pause/reprise et le récapitulatif d’un arrêt anticipé. Les tests UI couvrent aussi les erreurs de lecture, d’enregistrement et de retrait. La branche s’appuie sur la PR #181 pour l’historique enrichi. La vérification native sur appareil Android/iOS reste à effectuer.
+
+## 19 décembre 2026 — Intégration sur develop et mises à jour CI
+
+J’ai fusionné les PR #181 (`6771456`) et #182 (`aabe8a4`) dans leur ordre de dépendance, après contrôle des critères des quatre US, des fichiers modifiés et des résultats de CI et Sonar. J’ai synchronisé le Project et confirmé les quatre Issues #158, #160, #161 et #162 à Done et fermées.
+
+J’ai également intégré concurrently 10 (#180, `458b9cc`), actions/checkout et actions/setup-node v7 (#177, `51eb05b`, et #178, `abae064`), puis Jest 30 pour le backend (#183, `02f45a1`). J’ai épinglé les deux actions v7 à leurs SHA de release et attendu une nouvelle CI complète avec quality gate Sonar avant fusion. Les autres PR restent ouvertes avec leurs échecs de CI ou leurs conflits de migration et de parcours de séance.
+
+## 18 décembre 2026 — Choix de chaque séance (`US-SESSION-003`, #155)
+
+J’ai ajouté le choix indépendant du type et de l’intensité sur l’accueil avant chaque départ. Après une première sortie, je conserve la recommandation du jour terminée et j’enregistre les choix de la prochaine sortie directement sur sa séance via la migration `0018_cute_star_brand`. Les anciennes séances gardent leurs données, et l’historique affiche les nouveaux choix. J’ai conservé la protection PostgreSQL des séances actives et ajouté un verrou de démarrage à l’écran avec un message d’erreur permettant de réessayer.
+
+**Vérifications** — 106 tests frontend, 158 tests backend, lint, format et scénario PostgreSQL sur `maia_e2e`, y compris deux démarrages concurrents. J’ai effectué deux sorties successives depuis la preview web sur un viewport 390 × 844 et vérifié la persistance des choix dans l’historique. L’émulateur Android n’a pas démarré par manque d’espace disque.
+
+## 18 décembre 2026 — Conservation ou abandon d’une séance (`US-SESSION-004`, #156)
+
+J’ai introduit le statut `pending` via la migration `0019_slim_warlock`. L’arrêt conserve les métriques en attente d’une décision. Le récapitulatif permet d’enregistrer la séance ou de confirmer sa suppression. Les séances en attente sont exclues de l’historique, des objectifs et du partage. Les appels répétés d’arrêt, de validation et d’abandon permettent de réessayer après une erreur. J’ai également rendu le ressenti accessible après une publication.
+
+J’ai limité les contrôles locaux aux tests ciblés des routes de séance et des écrans d’arrêt, de récapitulatif, de publication et de ressenti, ainsi qu’au lint des fichiers modifiés. Le scénario PostgreSQL est adapté et reste à exécuter avec la validation globale du prochain lot de version.
+
+
+### 2026-12-19 — US-ONBOARDING-002, US-FEEDBACK-002, US-SESSION-005 (#150, #153, #159)
+
+J’ai ajouté les préférences de course modifiables depuis les réglages, avec préparation et confirmation du programme avant l’accès aux séances. Les disponibilités et la fréquence alimentent les jours conseillés du planning, la durée ajuste les recommandations et les chronos donnent un repère d’allure personnel.
+
+J’ai placé une saisie facultative avant le démarrage. Je propose explicitement un allègement selon le ressenti et conserve séparément la réponse avant course et celle après course.
+
+J’ai conservé le trajet GPS sur la séance et ajouté une carte native pendant la course, au récapitulatif, dans l’historique et dans les publications qui choisissent de le partager. Les pauses coupent les segments. Je protège le trajet par la propriété de la séance et la visibilité de la publication ; sa suppression retire aussi les lectures communautaires. Je documente la conservation jusqu’à suppression et la configuration Google Maps du binaire Android. La migration `0020_nosy_azazel` versionne ces ajouts.
+
+J’ai vérifié les parcours et les erreurs par tests UI, la séparation des ressentis, la persistance du programme, les pauses GPS, les accès et la suppression avec un scénario PostgreSQL sur `maia_e2e`. Les suites globales passent (170 tests backend, 123 frontend), ainsi que l’export Android. J’ai également joué le parcours sur une fenêtre mobile 390 × 844 avec captures : préparation du programme, allègement accepté, suivi GPS, pause/reprise et récapitulatif. Aucune migration n’a été appliquée sur la base personnelle. La carte native reste à confirmer sur appareil, aucun émulateur n’étant actif.
+
+J’ai intégré ces parcours aux choix par séance, aux étapes guidées et à la validation ou l’abandon du récapitulatif. J’ai ajouté des tests backend pour les préférences, l’allègement et les accès au GPS. La migration et les six scénarios PostgreSQL s’exécutent sur une base de test isolée, ainsi que les 236 tests backend et 141 tests frontend.
+
+## 19 décembre 2026 — Node.js et conteneurs de développement (#137)
+
+J’ai mis à jour les images Node vers 24.24.0 et fait exécuter les conteneurs de développement API et Expo par l’utilisateur non privilégié `node`. Les dépendances et le répertoire de travail appartiennent à cet utilisateur. Je limite les copies Docker aux sources, configurations et assets nécessaires. J’ai documenté les permissions requises pour les bind mounts Linux et les commandes Docker Compose v2.
+
+J’ai construit localement les deux images de développement, vérifié l’utilisation d’UID 1000 et les permissions des volumes, exécuté les migrations sur la base de test isolée et exporté Expo Web depuis le conteneur.

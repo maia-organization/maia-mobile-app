@@ -18,7 +18,8 @@ const workout = {
   encouragement: 'Ton énergie remonte : c’est un beau moment pour explorer à ton rythme.',
   intensity: 'progressive',
   phase: 'follicular',
-  title: 'Course progressive'
+  title: 'Course progressive',
+  type: 'run'
 };
 
 describe('HomeScreen UI', () => {
@@ -30,14 +31,13 @@ describe('HomeScreen UI', () => {
   });
 
   it('affiche l’encouragement adapté puis démarre la séance', async () => {
-    startSession.mockResolvedValue({ session_id: 'session-1' });
     const view = await render(<HomeScreen navigation={navigation} onLogout={jest.fn()} />);
 
     expect(await view.findByText(workout.encouragement)).toBeTruthy();
     await fireEvent.press(view.getByRole('button', { name: 'Lancer ma séance' }));
 
-    expect(startSession).toHaveBeenCalledTimes(1);
-    expect(navigation.navigate).toHaveBeenCalledWith('Session', { sessionId: 'session-1' });
+    expect(startSession).not.toHaveBeenCalled();
+    expect(navigation.navigate).toHaveBeenCalledWith('PreSession', { workout });
   });
 
   it('affiche une erreur de chargement et permet de réessayer', async () => {
@@ -56,18 +56,18 @@ describe('HomeScreen UI', () => {
   it('permet de passer à la marche et reflète la recommandation modifiée', async () => {
     adaptTodayWorkout.mockResolvedValue({
       ...workout,
-      intensity: 'low',
+      intensity: 'progressive',
       title: 'Marche adaptée',
       type: 'walk'
     });
     const view = await render(<HomeScreen navigation={navigation} onLogout={jest.fn()} />);
 
     await view.findByText(workout.encouragement);
-    await fireEvent.press(view.getByRole('button', { name: 'Passer à la marche' }));
+    await fireEvent.press(view.getByRole('button', { name: 'Marche' }));
 
-    expect(adaptTodayWorkout).toHaveBeenCalledWith({ intensity: 'low', type: 'walk' });
+    expect(adaptTodayWorkout).toHaveBeenCalledWith({ intensity: 'progressive', type: 'walk' });
     expect(view.getByText('Marche adaptée')).toBeTruthy();
-    expect(view.getByRole('button', { name: 'Passer à la marche', selected: true })).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Marche', selected: true })).toBeTruthy();
   });
 
   it('conserve les accès aux symptômes et à la configuration du profil', async () => {
@@ -85,7 +85,17 @@ describe('HomeScreen UI', () => {
     const view = await render(<HomeScreen navigation={navigation} />);
 
     expect(await view.findByRole('button', { name: 'Lancer une nouvelle séance' })).toBeTruthy();
-    expect(view.queryByRole('button', { name: 'Alléger' })).toBeNull();
+    await fireEvent.press(view.getByRole('button', { name: 'Marche' }));
+    await fireEvent.press(view.getByRole('button', { name: 'Douce' }));
+    expect(view.getByText('✓ Séance terminée')).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Marche', selected: true })).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Douce', selected: true })).toBeTruthy();
+    expect(adaptTodayWorkout).not.toHaveBeenCalled();
+    await fireEvent.press(view.getByRole('button', { name: 'Lancer une nouvelle séance' }));
+    expect(startSession).not.toHaveBeenCalled();
+    expect(navigation.navigate).toHaveBeenCalledWith('PreSession', {
+      workout: { ...workout, completed: true, intensity: 'low', type: 'walk' }
+    });
   });
 
   it('affiche l’erreur de l’adaptation impossible', async () => {
@@ -93,8 +103,9 @@ describe('HomeScreen UI', () => {
     const view = await render(<HomeScreen navigation={navigation} onLogout={jest.fn()} />);
 
     await view.findByText(workout.encouragement);
-    await fireEvent.press(view.getByRole('button', { name: 'Alléger' }));
+    await fireEvent.press(view.getByRole('button', { name: 'Douce' }));
 
     expect(await view.findByText('La modification est indisponible.')).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Progressive', selected: true })).toBeTruthy();
   });
 });

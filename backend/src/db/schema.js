@@ -15,7 +15,7 @@ const {
 } = require('drizzle-orm/pg-core');
 const { sql } = require('drizzle-orm');
 
-const sessionStatus = pgEnum('session_status', ['active', 'completed']);
+const sessionStatus = pgEnum('session_status', ['active', 'completed', 'pending']);
 
 const users = pgTable('users', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -23,6 +23,7 @@ const users = pgTable('users', {
   passwordHash: varchar('password_hash', { length: 255 }).notNull(),
   name: varchar('name', { length: 255 }).notNull(),
   profilePhoto: text('profile_photo'),
+  runningPreferences: jsonb('running_preferences'),
   birthdate: date('birthdate').notNull(),
   weight: real('weight').notNull(),
   height: real('height').notNull(),
@@ -44,9 +45,14 @@ const sessions = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     startTime: timestamp('start_time', { withTimezone: true }).notNull(),
     endTime: timestamp('end_time', { withTimezone: true }),
+    preFeedback: jsonb('pre_feedback'),
+    preAdapted: boolean('pre_adapted').default(false).notNull(),
+    route: jsonb('route'),
     distance: real('distance'),
     duration: integer('duration'),
     averagePace: real('average_pace'),
+    type: varchar('type', { length: 32 }),
+    intensity: varchar('intensity', { length: 32 }),
     steps: jsonb('steps').default([]).notNull(),
     stepResults: jsonb('step_results').default([]).notNull(),
     status: sessionStatus('status').default('active').notNull()
@@ -172,6 +178,7 @@ const communityPosts = pgTable('community_posts', {
     .references(() => sessions.id, { onDelete: 'cascade' }),
   message: varchar('message', { length: 500 }),
   photos: jsonb('photos').default([]).notNull(),
+  includeRoute: boolean('include_route').default(false).notNull(),
   visibility: varchar('visibility', { length: 16 }).default('public').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull()
 });

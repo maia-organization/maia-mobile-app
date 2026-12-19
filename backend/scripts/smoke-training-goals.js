@@ -117,14 +117,18 @@ async function run() {
       (await request('GET', `/sessions/${started.session_id}`, owner.token)).session.step_results,
       results
     );
+    assert.equal(stopped.session.status, 'pending');
+    assert.ok(
+      (await request('GET', '/sessions', owner.token)).sessions.every(
+        (session) => session.id !== started.session_id
+      )
+    );
+    const saved = await request('PUT', `/sessions/${started.session_id}/complete`, owner.token);
+    assert.equal(saved.session.status, 'completed');
+    assert.deepEqual(saved.session.step_results, results);
     assert.deepEqual(
       (await request('GET', '/sessions', owner.token)).sessions[0].steps,
       started.steps
-    );
-    assert.deepEqual(
-      (await request('PUT', `/sessions/${started.session_id}/complete`, owner.token)).session
-        .step_results,
-      results
     );
     await request('GET', `/sessions/${started.session_id}`, other.token, undefined, 404);
     await db.insert(sessions).values(

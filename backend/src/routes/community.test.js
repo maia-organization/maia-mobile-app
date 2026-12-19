@@ -72,6 +72,7 @@ describe('community routes', () => {
     expect(mockDb.select).not.toHaveBeenCalled();
     expect(values).toHaveBeenCalledWith({
       message: 'Bonjour Maïa',
+      includeRoute: false,
       sessionId: null,
       photos: [],
       userId: '892ed587-cd78-46d4-8810-8f85e84c6310',
@@ -130,6 +131,7 @@ describe('community routes', () => {
     expect((await request('POST', '/posts', input)).statusCode).toBe(201);
     expect(values).toHaveBeenCalledWith({
       message: null,
+      includeRoute: false,
       sessionId,
       photos: [],
       userId,

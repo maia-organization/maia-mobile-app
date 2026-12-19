@@ -27,7 +27,7 @@ describe('ProfileSetupScreen UI', () => {
 
   it('sauvegarde les informations personnelles et les choix de course', async () => {
     updateProfile.mockResolvedValueOnce({});
-    const navigation = { popTo: jest.fn(), goBack: jest.fn() };
+    const navigation = { popTo: jest.fn(), replace: jest.fn(), goBack: jest.fn() };
     const view = await render(<ProfileSetupScreen navigation={navigation} />);
     await view.findByText('Personnalise tes runs.');
     await fireEvent.press(view.getByRole('button', { name: 'Intermédiaire' }));
@@ -43,9 +43,7 @@ describe('ProfileSetupScreen UI', () => {
         weight: 60
       })
     );
-    await waitFor(() =>
-      expect(navigation.popTo).toHaveBeenCalledWith('MainTabs', { screen: 'Home' })
-    );
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith('RunningPreferences'));
   });
 
   it('affiche une erreur de sauvegarde sans effacer le profil', async () => {
@@ -61,7 +59,7 @@ describe('ProfileSetupScreen UI', () => {
 it('revient au profil après une édition depuis Profil', async () => {
   getProfile.mockResolvedValue({ user: profile });
   updateProfile.mockResolvedValueOnce({});
-  const navigation = { popTo: jest.fn(), goBack: jest.fn() };
+  const navigation = { popTo: jest.fn(), replace: jest.fn(), goBack: jest.fn() };
   const view = await render(
     <ProfileSetupScreen navigation={navigation} route={{ params: { source: 'Profile' } }} />
   );
@@ -74,15 +72,13 @@ it('revient au profil après une édition depuis Profil', async () => {
 it('ouvre l’accueil après la première configuration depuis Profil', async () => {
   getProfile.mockResolvedValueOnce({ user: { ...profile, birthdate: null } });
   updateProfile.mockResolvedValueOnce({});
-  const navigation = { popTo: jest.fn(), goBack: jest.fn() };
+  const navigation = { popTo: jest.fn(), replace: jest.fn(), goBack: jest.fn() };
   const view = await render(
     <ProfileSetupScreen navigation={navigation} route={{ params: { source: 'Profile' } }} />
   );
   await view.findByText('Personnalise tes runs.');
   await fireEvent.changeText(view.getByLabelText('Date de naissance'), profile.birthdate);
   await fireEvent.press(view.getByRole('button', { name: 'Sauvegarder mon profil' }));
-  await waitFor(() =>
-    expect(navigation.popTo).toHaveBeenCalledWith('MainTabs', { screen: 'Home' })
-  );
+  await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith('RunningPreferences'));
   expect(navigation.goBack).not.toHaveBeenCalled();
 });

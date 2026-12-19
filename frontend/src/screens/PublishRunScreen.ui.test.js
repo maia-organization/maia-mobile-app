@@ -35,16 +35,21 @@ describe('PublishRunScreen UI', () => {
       view.getByLabelText('Mon ressenti'),
       'Très belle énergie aujourd’hui.'
     );
+    await fireEvent(view.getByLabelText('Inclure mon tracé GPS'), 'valueChange', true);
     await fireEvent.press(view.getByRole('button', { name: 'Publier ma course' }));
 
     await waitFor(() =>
       expect(createCommunityPost).toHaveBeenCalledWith({
         message: 'Très belle énergie aujourd’hui.',
         session_id: 'session-1',
+        include_route: true,
         visibility: 'public'
       })
     );
-    expect(navigation.replace).toHaveBeenCalledWith('MainTabs', { screen: 'Community' });
+    expect(navigation.replace).toHaveBeenCalledWith('Feedback', {
+      sessionId: 'session-1',
+      returnToCommunity: true
+    });
   });
 
   it('joint une photo prise avec l’appareil à la séance', async () => {
@@ -74,6 +79,7 @@ describe('PublishRunScreen UI', () => {
     expect(createCommunityPost).toHaveBeenCalledWith({
       message: '',
       session_id: 'session-1',
+      include_route: false,
       visibility: 'public',
       photos: ['photo']
     });

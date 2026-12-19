@@ -1,5 +1,6 @@
+import { RouteMap } from '../components/RouteMap';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Location from 'expo-location';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -47,8 +48,10 @@ export function SessionScreen({ navigation, route }) {
   const nextCoordinateStartsAfterPause = useRef(false);
   const [duration, setDuration] = useState(0);
   const [distance, setDistance] = useState(0);
+  const [routePoints, setRoutePoints] = useState([]);
   const [isPaused, setIsPaused] = useState(false);
   const [isStopping, setIsStopping] = useState(false);
+  const [stopError, setStopError] = useState('');
   const [locationStatus, setLocationStatus] = useState('Connexion au GPS…');
   const averagePace = distance > 0 && duration > 0 ? duration / 60 / distance : 0;
 
@@ -75,7 +78,7 @@ export function SessionScreen({ navigation, route }) {
           timeInterval: 3000
         },
         (location) => {
-          if (isPausedRef.current) return;
+          if (isPausedRef.current || !isMounted.current) return;
 
           const coordinate = {
             lat: location.coords.latitude,
@@ -85,6 +88,7 @@ export function SessionScreen({ navigation, route }) {
           };
           const previousCoordinate = lastCoordinate.current;
           coordinates.current.push(coordinate);
+          setRoutePoints([...coordinates.current]);
           lastCoordinate.current = coordinate;
           nextCoordinateStartsAfterPause.current = false;
 
@@ -118,6 +122,7 @@ export function SessionScreen({ navigation, route }) {
     return () => {
       clearTimeout(startTrackingTimer);
       isMounted.current = false;
+      isPausedRef.current = true;
       stopLocationTracking();
     };
   }, [startLocationTracking, stopLocationTracking]);
@@ -175,6 +180,8 @@ export function SessionScreen({ navigation, route }) {
 
   const handleStop = async () => {
     setIsStopping(true);
+    setStopError('');
+    setIsPaused(true);
     isPausedRef.current = true;
     stopLocationTracking();
 
@@ -186,9 +193,7 @@ export function SessionScreen({ navigation, route }) {
       );
       navigation.replace('SessionSummary', { session, sessionId: route.params.sessionId });
     } catch (error) {
-      Alert.alert('Impossible d’enregistrer la séance', error.message);
-      isPausedRef.current = isPaused;
-      if (!isPaused) void startLocationTracking();
+      setStopError(error.message);
     } finally {
       setIsStopping(false);
     }
@@ -205,6 +210,13 @@ export function SessionScreen({ navigation, route }) {
           <Text style={styles.distanceLabel}>Distance</Text>
         </LinearGradient>
         <View style={styles.content}>
+          <RouteMap coordinates={routePoints} />
+          {!!route.params.workout && (
+            <Text style={styles.locationStatus}>
+              Objectif : {route.params.workout.duration} min · intensité{' '}
+              {route.params.workout.intensity}
+            </Text>
+          )}
           <WorkoutSteps steps={steps} currentIndex={currentIndex} />
           {currentStep ? (
             <Text style={styles.locationStatus} accessibilityLiveRegion="polite">
@@ -238,15 +250,20 @@ export function SessionScreen({ navigation, route }) {
           </Text>
         </View>
         <View style={styles.actions}>
+          {!!stopError && (
+            <Text accessibilityLiveRegion="polite" style={styles.locationStatus}>
+              {stopError}
+            </Text>
+          )}
           <Pressable
             accessibilityLabel={isPaused ? 'Reprendre' : 'Mettre en pause'}
             accessibilityRole="button"
-            accessibilityState={{ disabled: isStopping }}
-            disabled={isStopping}
+            accessibilityState={{ disabled: isStopping || Boolean(stopError) }}
+            disabled={isStopping || Boolean(stopError)}
             onPress={handlePause}
             style={({ pressed }) => [
               styles.playControl,
-              (pressed || isStopping) && styles.controlPressed
+              (pressed || isStopping || Boolean(stopError)) && styles.controlPressed
             ]}
           >
             <Text style={styles.playIcon}>{isPaused ? '▶' : 'Ⅱ'}</Text>
@@ -257,7 +274,7 @@ export function SessionScreen({ navigation, route }) {
             onPress={() => void handleStop()}
             variant={isPaused ? 'figmaPrimary' : 'ghost'}
           >
-            {isStopping ? 'Enregistrement…' : 'Arrêter la séance'}
+            {isStopping ? 'Arrêt…' : stopError ? 'Réessayer l’arrêt' : 'Arrêter la séance'}
           </BrandButton>
         </View>
       </ScrollView>

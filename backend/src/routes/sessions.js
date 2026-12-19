@@ -1,5 +1,5 @@
 const { buildWorkoutSteps, validStepResults } = require('../services/workoutSteps');
-const { and, desc, eq } = require('drizzle-orm');
+const { and, desc, eq, ne } = require('drizzle-orm');
 
 const { db } = require('../db');
 const { sessionFeedback, sessions, workoutRecommendations } = require('../db/schema');
@@ -14,9 +14,14 @@ const sessionFields = {
   duration: sessions.duration,
   end_time: sessions.endTime,
   id: sessions.id,
+  intensity: sessions.intensity,
   start_time: sessions.startTime,
-  status: sessions.status
+  status: sessions.status,
+  pre_feedback: sessions.preFeedback,
+  pre_adapted: sessions.preAdapted,
+  type: sessions.type
 };
+const { needsRecovery } = require('../services/workouts');
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function isUniqueViolation(error) {
@@ -43,7 +48,19 @@ async function findSession(id, userId) {
   return session;
 }
 
-async function completeSession(session, coordinates, stepResults) {
+async function updateSession(session, values) {
+  const [updated] = await db
+    .update(sessions)
+    .set(values)
+    .where(and(eq(sessions.id, session.id), eq(sessions.status, session.status)))
+    .returning(sessionFields);
+
+  if (updated) return updated;
+  const current = await findSession(session.id, session.userId);
+  return current && sessionFieldsFromRecord(current);
+}
+
+function stopSession(session, coordinates, status, stepResults) {
   const endTime = new Date();
   const metrics = getSessionMetrics(session.startTime, endTime, coordinates);
   if (stepResults) {
@@ -53,23 +70,45 @@ async function completeSession(session, coordinates, stepResults) {
         ? Math.round((metrics.duration / 60 / metrics.distance) * 100) / 100
         : null;
   }
-  const [completed] = await db
-    .update(sessions)
-    .set({
-      ...metrics,
-      ...(stepResults ? { stepResults } : {}),
-      endTime,
-      status: 'completed'
-    })
-    .where(and(eq(sessions.id, session.id), eq(sessions.status, 'active')))
-    .returning(sessionFields);
-
-  // A concurrent request may have completed the session first: return its stored statistics.
-  return completed ?? sessionFieldsFromRecord(await findSession(session.id, session.userId));
+  return updateSession(session, {
+    ...metrics,
+    route: coordinates.map(({ lat, lng, timestamp, paused }) => ({
+      lat,
+      lng,
+      timestamp,
+      paused: Boolean(paused)
+    })),
+    ...(stepResults ? { stepResults } : {}),
+    endTime,
+    status
+  });
 }
 
 module.exports = async function sessionRoutes(app) {
   app.post('/start', { preHandler: app.authenticate }, async (request, reply) => {
+    const { pre_feedback: feedback, accept_adaptation: acceptAdaptation } = request.body || {};
+    if (
+      (feedback !== undefined && !isValidFeedback(feedback)) ||
+      (acceptAdaptation !== undefined && typeof acceptAdaptation !== 'boolean') ||
+      (acceptAdaptation && !feedback)
+    )
+      return reply
+        .status(400)
+        .send(errorResponse('VALIDATION_ERROR', 'Le ressenti avant course est invalide.'));
+    const { type, intensity } = request.body || {};
+
+    if (
+      (type !== undefined ||
+        intensity !== undefined ||
+        (request.body !== undefined && feedback === undefined && acceptAdaptation === undefined)) &&
+      (!['run', 'walk'].includes(type) ||
+        !['low', 'moderate', 'progressive', 'high'].includes(intensity))
+    ) {
+      return reply
+        .status(400)
+        .send(errorResponse('VALIDATION_ERROR', 'Choisis un type et une intensité valides.'));
+    }
+
     try {
       const [workout] = await db
         .select({ duration: workoutRecommendations.duration })
@@ -81,10 +120,26 @@ module.exports = async function sessionRoutes(app) {
           )
         )
         .limit(1);
-      const steps = buildWorkoutSteps(workout?.duration ?? 30);
+      const preAdapted = Boolean(acceptAdaptation && needsRecovery(feedback));
+      const duration = workout?.duration ?? 30;
+      const steps = buildWorkoutSteps(preAdapted ? Math.max(10, duration - 10) : duration);
       const [session] = await db
         .insert(sessions)
-        .values({ steps, startTime: new Date(), userId: request.user.sub })
+        .values({
+          type,
+          intensity: preAdapted ? 'low' : intensity,
+          steps,
+          startTime: new Date(),
+          userId: request.user.sub,
+          preFeedback: feedback
+            ? Object.fromEntries(
+                ['energy', 'fatigue', 'pain', 'motivation']
+                  .filter((key) => feedback[key] !== undefined)
+                  .map((key) => [key, feedback[key]])
+              )
+            : null,
+          preAdapted
+        })
         .returning({ session_id: sessions.id });
 
       return reply.status(201).send(successResponse({ ...session, steps }));
@@ -120,6 +175,9 @@ module.exports = async function sessionRoutes(app) {
         .send(errorResponse('SESSION_ALREADY_COMPLETED', 'Cette séance est déjà terminée.'));
     }
 
+    if (session.status === 'pending') {
+      return successResponse({ session: sessionFieldsFromRecord(session) });
+    }
     const results = request.body.step_results;
     if (
       results !== undefined &&
@@ -134,7 +192,12 @@ module.exports = async function sessionRoutes(app) {
         .status(400)
         .send(errorResponse('VALIDATION_ERROR', 'Les résultats par étape sont invalides.'));
     }
-    return successResponse({ session: await completeSession(session, coordinates, results) });
+    const stopped = await stopSession(session, coordinates, 'pending', results);
+    if (!stopped) {
+      return reply.status(404).send(errorResponse('SESSION_NOT_FOUND', 'Séance introuvable.'));
+    }
+
+    return successResponse({ session: stopped });
   });
 
   app.put('/:id/complete', { preHandler: app.authenticate }, async (request, reply) => {
@@ -154,7 +217,46 @@ module.exports = async function sessionRoutes(app) {
       return successResponse({ session: sessionFieldsFromRecord(session) });
     }
 
-    return successResponse({ session: await completeSession(session, []) });
+    let completed =
+      session.status === 'active'
+        ? await stopSession(session, [], 'completed')
+        : sessionFieldsFromRecord(session);
+    if (completed?.status === 'pending') {
+      completed = await updateSession({ ...session, status: 'pending' }, { status: 'completed' });
+    }
+
+    if (!completed) {
+      return reply.status(404).send(errorResponse('SESSION_NOT_FOUND', 'Séance introuvable.'));
+    }
+
+    return successResponse({ session: completed });
+  });
+
+  app.delete('/:id/discard', { preHandler: app.authenticate }, async (request, reply) => {
+    if (!UUID_PATTERN.test(request.params.id)) {
+      return reply
+        .status(400)
+        .send(errorResponse('VALIDATION_ERROR', "L'identifiant de la séance est invalide."));
+    }
+
+    const [discarded] = await db
+      .delete(sessions)
+      .where(
+        and(
+          eq(sessions.id, request.params.id),
+          eq(sessions.userId, request.user.sub),
+          eq(sessions.status, 'pending')
+        )
+      )
+      .returning({ id: sessions.id });
+
+    if (!discarded && (await findSession(request.params.id, request.user.sub))) {
+      return reply
+        .status(409)
+        .send(errorResponse('SESSION_NOT_PENDING', 'Cette séance ne peut plus être abandonnée.'));
+    }
+
+    return successResponse();
   });
 
   app.put('/:id/feedback', { preHandler: app.authenticate }, async (request, reply) => {
@@ -202,6 +304,29 @@ module.exports = async function sessionRoutes(app) {
       });
 
     return successResponse({ feedback });
+  });
+
+  app.get('/:id/route', { preHandler: app.authenticate }, async (request, reply) => {
+    if (!UUID_PATTERN.test(request.params.id))
+      return reply.status(400).send(errorResponse('VALIDATION_ERROR', 'Identifiant invalide.'));
+    const session = await findSession(request.params.id, request.user.sub);
+    if (!session)
+      return reply.status(404).send(errorResponse('SESSION_NOT_FOUND', 'Séance introuvable.'));
+    reply.header('Cache-Control', 'private, no-store');
+    return successResponse({ coordinates: session.route || [] });
+  });
+
+  app.delete('/:id/route', { preHandler: app.authenticate }, async (request, reply) => {
+    if (!UUID_PATTERN.test(request.params.id))
+      return reply.status(400).send(errorResponse('VALIDATION_ERROR', 'Identifiant invalide.'));
+    const [session] = await db
+      .update(sessions)
+      .set({ route: null })
+      .where(and(eq(sessions.id, request.params.id), eq(sessions.userId, request.user.sub)))
+      .returning({ id: sessions.id });
+    if (!session)
+      return reply.status(404).send(errorResponse('SESSION_NOT_FOUND', 'Séance introuvable.'));
+    return reply.status(204).send();
   });
 
   app.delete('/:id', { preHandler: app.authenticate }, async (request, reply) => {
@@ -272,7 +397,7 @@ module.exports = async function sessionRoutes(app) {
     const history = await db
       .select(sessionFields)
       .from(sessions)
-      .where(eq(sessions.userId, request.user.sub))
+      .where(and(eq(sessions.userId, request.user.sub), ne(sessions.status, 'pending')))
       .orderBy(desc(sessions.startTime))
       .limit(limit)
       .offset(offset);
@@ -290,7 +415,11 @@ function sessionFieldsFromRecord(session) {
     duration: session.duration,
     end_time: session.endTime,
     id: session.id,
+    intensity: session.intensity,
     start_time: session.startTime,
-    status: session.status
+    pre_feedback: session.preFeedback,
+    pre_adapted: session.preAdapted,
+    status: session.status,
+    type: session.type
   };
 }

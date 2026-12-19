@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View, Switch } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -12,6 +12,7 @@ import { describePace, formatDistance, formatDuration, formatPace } from '../uti
 
 export function PublishRunScreen({ navigation, route }) {
   const { session, sessionId } = route.params;
+  const [includeRoute, setIncludeRoute] = useState(false);
   const [message, setMessage] = useState('');
   const [photos, setPhotos] = useState([]);
   const [photosBusy, setPhotosBusy] = useState(false);
@@ -25,11 +26,12 @@ export function PublishRunScreen({ navigation, route }) {
     try {
       await createCommunityPost({
         message,
+        include_route: includeRoute,
         session_id: sessionId,
         visibility,
         ...(photos.length ? { photos: photos.map((photo) => photo.base64) } : {})
       });
-      navigation.replace('MainTabs', { screen: 'Community' });
+      navigation.replace('Feedback', { sessionId, returnToCommunity: true });
     } catch (nextError) {
       setError(nextError.message);
     } finally {
@@ -77,6 +79,13 @@ export function PublishRunScreen({ navigation, route }) {
           onChange={setPhotos}
           busy={photosBusy}
           onBusyChange={setPhotosBusy}
+          disabled={isPublishing}
+        />
+        <Text style={styles.label}>Inclure mon tracé GPS (même visibilité que la publication)</Text>
+        <Switch
+          accessibilityLabel="Inclure mon tracé GPS"
+          value={includeRoute}
+          onValueChange={setIncludeRoute}
           disabled={isPublishing}
         />
         <Text style={styles.label}>Visibilité</Text>
