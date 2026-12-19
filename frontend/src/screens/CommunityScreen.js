@@ -20,6 +20,7 @@ import { BackButton } from '../components/BackButton';
 import { ProfileAvatar } from '../components/ProfileAvatar';
 import { BrandButton } from '../components/BrandButton';
 import { CommunityComposer } from '../components/CommunityComposer';
+import { useSocialNotifications } from '../hooks/useSocialNotifications';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import {
   blockCommunityUser,
@@ -35,7 +36,7 @@ import { colors, fonts, radius, spacing, type } from '../theme';
 
 const reportReasons = ['Contenu inapproprié', 'Harcèlement', 'Désinformation', 'Autre'];
 
-function CommunityPost({ detail, onOpen, onBlocked, onChanged, post }) {
+export function CommunityPost({ detail, onOpen, onBlocked, onChanged, post }) {
   const [comment, setComment] = useState('');
   const [comments, setComments] = useState([]);
   const [commentsLoading, setCommentsLoading] = useState(false);
@@ -338,6 +339,8 @@ function CommunityPost({ detail, onOpen, onBlocked, onChanged, post }) {
 }
 
 export function CommunityScreen({ navigation }) {
+  const { data: inbox, reload: reloadInbox } = useSocialNotifications();
+  const unread = inbox?.notifications.filter((item) => item.unread).length || 0;
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -348,11 +351,15 @@ export function CommunityScreen({ navigation }) {
   const feedRequest = useRef(0);
   const scrollView = useRef(null);
 
-  const hideBlockedAuthor = useCallback((authorId) => {
-    blockedAuthors.current.add(authorId);
-    setPosts((currentPosts) => currentPosts.filter((post) => post.author_id !== authorId));
-    setSelectedPostId(null);
-  }, []);
+  const hideBlockedAuthor = useCallback(
+    (authorId) => {
+      blockedAuthors.current.add(authorId);
+      setPosts((currentPosts) => currentPosts.filter((post) => post.author_id !== authorId));
+      setSelectedPostId(null);
+      void reloadInbox();
+    },
+    [reloadInbox]
+  );
 
   const loadFeed = useCallback(async (refreshing = false) => {
     const requestId = ++feedRequest.current;
@@ -409,7 +416,10 @@ export function CommunityScreen({ navigation }) {
         contentContainerStyle={styles.screen}
         refreshControl={
           <RefreshControl
-            onRefresh={() => void loadFeed(true)}
+            onRefresh={() => {
+              void loadFeed(true);
+              void reloadInbox();
+            }}
             refreshing={isRefreshing}
             tintColor={colors.honey}
           />
@@ -458,11 +468,27 @@ export function CommunityScreen({ navigation }) {
               <View style={styles.links}>
                 <Pressable
                   accessibilityRole="button"
+                  accessibilityLabel={
+                    unread
+                      ? `Notifications, ${unread} non lue${unread > 1 ? 's' : ''}`
+                      : 'Notifications'
+                  }
+                  onPress={() => navigation.navigate('SocialNotifications')}
+                  style={styles.linkButton}
+                >
+                  <Text style={[styles.linkText, unread > 0 && styles.hasUnread]}>
+                    Notifications{unread > 0 ? ` · ${unread}` : ''}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
                   onPress={() => navigation.navigate('Messages')}
                   style={styles.linkButton}
                 >
                   <Text style={styles.linkText}>Messages</Text>
                 </Pressable>
+              </View>
+              <View style={styles.links}>
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => navigation.navigate('Groups')}
@@ -541,6 +567,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center'
   },
+  hasUnread: { color: colors.figmaYellow },
   linkText: { color: colors.figmaText, fontFamily: fonts.body, fontSize: 12 },
   addButton: {
     minHeight: 44,

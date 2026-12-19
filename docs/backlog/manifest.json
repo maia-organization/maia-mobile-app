@@ -257,7 +257,7 @@
       "title": "US - Échanger par messagerie",
       "priority": "P3",
       "estimate": 8,
-      "status": "Backlog",
+      "status": "Review",
       "areas": ["frontend", "backend"]
     },
     {
@@ -456,7 +456,7 @@
       "title": "US - Recevoir des notifications sociales",
       "priority": "P3",
       "estimate": 5,
-      "status": "Backlog",
+      "status": "Review",
       "areas": ["frontend", "backend"]
     },
     {

@@ -2,6 +2,7 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator } from 'expo-image-manipulator';
+import { SocialNotificationsScreen } from './SocialNotificationsScreen';
 import { CommunityScreen } from './CommunityScreen';
 import {
   blockCommunityUser,
@@ -10,6 +11,8 @@ import {
   getCommunityComments,
   getCommunityFeed,
   getSessionHistory,
+  getSocialNotifications,
+  openSocialNotification,
   likeCommunityPost,
   reportCommunityPost,
   removeCommunityPhoto,
@@ -36,6 +39,8 @@ jest.mock('../services/userApi', () => ({
   createCommunityPost: jest.fn(),
   getCommunityComments: jest.fn(),
   getSessionHistory: jest.fn(),
+  getSocialNotifications: jest.fn(),
+  openSocialNotification: jest.fn(),
   getCommunityFeed: jest.fn(),
   likeCommunityPost: jest.fn(),
   reportCommunityPost: jest.fn(),
@@ -61,6 +66,58 @@ describe('CommunityScreen UI', () => {
     getCommunityFeed.mockResolvedValue({ posts: [post] });
     getCommunityComments.mockResolvedValue({ comments: [] });
     getSessionHistory.mockResolvedValue({ sessions: [] });
+    getSocialNotifications.mockResolvedValue({ notifications: [] });
+  });
+
+  it('ouvre une notification non lue depuis la communauté et affiche la publication ciblée', async () => {
+    const notifications = [
+      { id: 'a', actor_name: 'Eva', kind: 'like', unread: true, created_at: '2026-03-12' },
+      { id: 'b', actor_name: 'Lou', kind: 'comment', unread: false, created_at: '2026-03-11' }
+    ];
+    getSocialNotifications.mockResolvedValue({ notifications });
+    const navigation = { navigate: jest.fn(), push: jest.fn(), goBack: jest.fn() };
+    const view = await render(<CommunityScreen navigation={navigation} />);
+    await fireEvent.press(await view.findByLabelText('Notifications, 1 non lue'));
+    expect(navigation.navigate).toHaveBeenCalledWith('SocialNotifications');
+    const inbox = await render(<SocialNotificationsScreen route={{}} navigation={navigation} />);
+    expect(await inbox.findByText('Lou a commenté ta publication.')).toBeTruthy();
+    await fireEvent.press(inbox.getByText('Eva a aimé ta publication.'));
+    expect(navigation.push).toHaveBeenCalledWith('SocialNotifications', { notificationId: 'a' });
+    openSocialNotification.mockResolvedValue({
+      post: { ...post, id: 'post-2', message: 'Ma sortie' }
+    });
+    const detail = await render(
+      <SocialNotificationsScreen
+        route={{ params: { notificationId: 'a' } }}
+        navigation={navigation}
+      />
+    );
+    expect(await detail.findByText('Ma sortie')).toBeTruthy();
+    expect(openSocialNotification).toHaveBeenCalledWith('a');
+    expect(getCommunityComments).toHaveBeenCalledWith('post-2');
+    await fireEvent.press(detail.getByLabelText('Retour'));
+    expect(navigation.goBack).toHaveBeenCalled();
+  });
+
+  it('permet de recharger les notifications après une panne', async () => {
+    getSocialNotifications.mockRejectedValueOnce(new Error('Hors ligne'));
+    const view = await render(<SocialNotificationsScreen route={{}} navigation={{}} />);
+    expect(await view.findByText('Hors ligne')).toBeTruthy();
+    await fireEvent.press(view.getByText('Réessayer'));
+    expect(await view.findByText(/Aucune notification/)).toBeTruthy();
+  });
+
+  it('traite les erreurs réseau et une publication inaccessible depuis un push', async () => {
+    openSocialNotification
+      .mockRejectedValueOnce(new Error('Hors ligne'))
+      .mockRejectedValueOnce(new Error('Publication indisponible.'));
+    const view = await render(
+      <SocialNotificationsScreen route={{ params: { notificationId: 'x' } }} navigation={{}} />
+    );
+    expect(await view.findByText('Hors ligne')).toBeTruthy();
+    await fireEvent.press(view.getByText('Réessayer'));
+    expect(await view.findByText('Publication indisponible.')).toBeTruthy();
+    expect(getCommunityComments).not.toHaveBeenCalled();
   });
 
   it('affiche le fil d’actualité avec ses interactions', async () => {

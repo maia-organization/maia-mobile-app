@@ -1,7 +1,15 @@
-const { and, eq } = require('drizzle-orm');
+const { and, desc, eq, sql } = require('drizzle-orm');
 
 const { db } = require('../db');
-const { notificationSettings, pushDevices, users } = require('../db/schema');
+const { visiblePosts } = require('../services/community');
+const { visibleNotification } = require('../services/socialNotifications');
+const {
+  communityPosts,
+  notificationSettings,
+  pushDevices,
+  socialNotifications,
+  users
+} = require('../db/schema');
 const { errorResponse, successResponse } = require('../utils/response');
 
 const settingFields = {
@@ -55,6 +63,57 @@ function removeDevice(tx, userId, token) {
 }
 
 module.exports = async function notificationRoutes(app) {
+  app.get('/social', { preHandler: app.authenticate }, async (request, reply) => {
+    reply.header('Cache-Control', 'private, no-store');
+    const notifications = await db
+      .select({
+        id: socialNotifications.id,
+        actor_name: users.name,
+        kind: sql`case when ${socialNotifications.commentId} is null then 'like' else 'comment' end`,
+        created_at: socialNotifications.createdAt,
+        unread: sql`${socialNotifications.readAt} is null`
+      })
+      .from(socialNotifications)
+      .innerJoin(communityPosts, eq(communityPosts.id, socialNotifications.postId))
+      .innerJoin(users, eq(users.id, socialNotifications.actorId))
+      .where(visibleNotification(request.user.sub))
+      .orderBy(desc(socialNotifications.createdAt), desc(socialNotifications.id));
+    return successResponse({ notifications });
+  });
+
+  app.put('/social/:id/read', { preHandler: app.authenticate }, async (request, reply) => {
+    if (
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        request.params.id
+      )
+    ) {
+      return reply.status(400).send(errorResponse('VALIDATION_ERROR', 'Notification invalide.'));
+    }
+    reply.header('Cache-Control', 'private, no-store');
+    const post = await db.transaction(async (tx) => {
+      const [opened] = await tx
+        .update(socialNotifications)
+        .set({ readAt: sql`coalesce(${socialNotifications.readAt}, now())` })
+        .from(communityPosts)
+        .where(
+          and(
+            eq(socialNotifications.id, request.params.id),
+            eq(communityPosts.id, socialNotifications.postId),
+            visibleNotification(request.user.sub)
+          )
+        )
+        .returning({ post_id: socialNotifications.postId });
+      if (!opened) return null;
+      const [selected] = await visiblePosts(tx, request.user.sub, opened.post_id);
+      return selected;
+    });
+    if (!post)
+      return reply
+        .status(404)
+        .send(errorResponse('NOTIFICATION_NOT_FOUND', 'Publication indisponible.'));
+    return successResponse({ post });
+  });
+
   app.put('/device', { preHandler: app.authenticate }, async (request, reply) => {
     const { token, platform, previous_token: previous, time_zone: timeZone } = request.body || {};
     const expoToken = /^(Expo|Exponent)PushToken\[[\w-]+\]$/;

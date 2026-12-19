@@ -1,4 +1,10 @@
-const mockDb = { select: jest.fn(), insert: jest.fn(), delete: jest.fn(), update: jest.fn() };
+const mockDb = {
+  transaction: (run) => run(mockDb),
+  select: jest.fn(),
+  insert: jest.fn(),
+  delete: jest.fn(),
+  update: jest.fn()
+};
 jest.mock('../db', () => ({ db: mockDb }));
 
 const sharp = require('sharp');
@@ -222,7 +228,7 @@ describe('community routes', () => {
   });
 
   test('creates a comment on an accessible post', async () => {
-    mockPostLookup([{ id: postId }]);
+    mockPostLookup([{ ownerId: userId }]);
     const comment = { id: 'comment-id' };
     const values = jest.fn().mockReturnValue({ returning: async () => [comment] });
     mockDb.insert.mockReturnValue({ values });
@@ -234,10 +240,10 @@ describe('community routes', () => {
   test('adds and removes a like for the authenticated user', async () => {
     mockPostLookup([{ id: postId }]);
     mockPostLookup([{ id: postId }]);
-    const onConflictDoNothing = jest.fn().mockResolvedValue(undefined);
+    const onConflictDoNothing = jest.fn().mockReturnValue({ returning: async () => [] });
     const values = jest.fn().mockReturnValue({ onConflictDoNothing });
     mockDb.insert.mockReturnValue({ values });
-    const where = jest.fn().mockResolvedValue(undefined);
+    const where = jest.fn().mockReturnValue({ returning: async () => [] });
     mockDb.delete.mockReturnValue({ where });
     const path = `/posts/${postId}/likes`;
     const like = await request('POST', path);

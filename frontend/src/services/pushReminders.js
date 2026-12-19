@@ -43,7 +43,11 @@ export function syncPushReminders(settings, ask = true, devicePushToken) {
     const preferences = settings || (await getNotificationSettings()).settings;
     if (
       !preferences.enabled ||
-      !(preferences.workout_notifications || preferences.cycle_notifications)
+      !(
+        preferences.workout_notifications ||
+        preferences.cycle_notifications ||
+        preferences.social_notifications
+      )
     ) {
       await unlinkDevice();
       return 'inactive';
@@ -98,9 +102,20 @@ export function watchPushReminders(navigation) {
     const request = response?.notification?.request;
     if (session !== currentSession || !request || request.identifier === handled) return;
     handled = request.identifier;
-    const screen = request.content.data?.screen || request.trigger?.remoteMessage?.data?.screen;
+    const data = request.content.data?.screen
+      ? request.content.data
+      : request.trigger?.remoteMessage?.data;
+    const { screen, notificationId } = data || {};
     Notifications.clearLastNotificationResponse();
-    if (screen === 'CycleEducation') {
+    if (
+      screen === 'CommunityPost' &&
+      typeof notificationId === 'string' &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        notificationId
+      )
+    ) {
+      navigation.navigate('SocialNotifications', { notificationId });
+    } else if (screen === 'CycleEducation') {
       navigation.navigate('CycleEducation', { currentFirst: true });
     } else if (screen === 'WorkoutToday' || screen === 'Planning') {
       navigation.navigate('MainTabs', { screen: screen === 'Planning' ? 'Planning' : 'Home' });

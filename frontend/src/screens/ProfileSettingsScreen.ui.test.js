@@ -201,6 +201,18 @@ describe('rappels quotidiens', () => {
     expect(syncWeeklyGoalReminder).toHaveBeenCalledWith(true);
   });
 
+  it('désactive les notifications de la communauté sans modifier les rappels', async () => {
+    getNotificationSettings.mockResolvedValueOnce({
+      settings: { ...settings, social_notifications: true }
+    });
+    const view = await renderSettings();
+    await fireEvent(await view.findByLabelText('Communauté'), 'valueChange', false);
+    await fireEvent.press(view.getByRole('button', save));
+    expect(await view.findByText('Préférences enregistrées.')).toBeTruthy();
+    expect(updateNotificationSettings).toHaveBeenCalledWith(settings);
+    expect(syncPushReminders).toHaveBeenCalledWith(settings);
+  });
+
   it('désactive les rappels et le sélecteur avec la préférence globale', async () => {
     const view = await renderSettings();
     await fireEvent(await view.findByLabelText('Recevoir des notifications'), 'valueChange', false);

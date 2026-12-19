@@ -46,6 +46,73 @@ describe('notification routes', () => {
     jest.clearAllMocks();
   });
 
+  test.each([
+    ['GET', '/notifications/social'],
+    ['PUT', '/notifications/social/' + userId + '/read']
+  ])('requires a JWT for %s %s', async (method, url) => {
+    const response = await app.inject({ method, url });
+    expect(response.statusCode).toBe(401);
+  });
+
+  test('rejects an invalid social notification id before querying PostgreSQL', async () => {
+    const response = await app.inject({
+      method: 'PUT',
+      url: '/notifications/social/invalid/read',
+      headers: { authorization: `Bearer ${app.jwt.sign({ sub: userId })}` }
+    });
+    expect(response.statusCode).toBe(400);
+  });
+
+  test('lists only social notifications returned for the signed-in user and prevents caching', async () => {
+    const notifications = [{ id: userId, kind: 'like', unread: true }];
+    mockDb.select.mockReturnValueOnce({
+      from: jest.fn().mockReturnThis(),
+      innerJoin: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      orderBy: async () => notifications
+    });
+    const response = await app.inject({
+      method: 'GET',
+      url: '/notifications/social',
+      headers: { authorization: `Bearer ${app.jwt.sign({ sub: userId })}` }
+    });
+    expect(response.headers['cache-control']).toBe('private, no-store');
+    expect(response.json().data).toEqual({ notifications });
+  });
+
+  test('opens the selected post or returns the same 404 for inaccessible and missing notifications', async () => {
+    const post = { id: 'post-id', message: 'Ma sortie' };
+    const tx = {
+      update: jest.fn().mockReturnThis(),
+      set: jest.fn().mockReturnThis(),
+      from: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      returning: jest
+        .fn()
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ post_id: post.id }]),
+      select: () => ({
+        from: jest.fn().mockReturnThis(),
+        innerJoin: jest.fn().mockReturnThis(),
+        leftJoin: jest.fn().mockReturnThis(),
+        where: async () => [post]
+      })
+    };
+    mockDb.transaction
+      .mockImplementationOnce((run) => run(tx))
+      .mockImplementationOnce((run) => run(tx));
+    const open = () =>
+      app.inject({
+        method: 'PUT',
+        url: `/notifications/social/${userId}/read`,
+        headers: { authorization: `Bearer ${app.jwt.sign({ sub: userId })}` }
+      });
+    expect((await open()).statusCode).toBe(404);
+    const response = await open();
+    expect(response.headers['cache-control']).toBe('private, no-store');
+    expect(response.json().data).toEqual({ post });
+  });
+
   test('rejects notification settings access without a JWT', async () => {
     const response = await app.inject({ method: 'GET', url: '/notifications/settings' });
 
