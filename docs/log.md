@@ -1034,3 +1034,9 @@ J’ai validé les suites backend et frontend, les cinq scénarios PostgreSQL su
 J’ai fusionné les PR #181 (`6771456`) et #182 (`aabe8a4`) dans leur ordre de dépendance, après contrôle des critères des quatre US, des fichiers modifiés et des résultats de CI et Sonar. J’ai synchronisé le Project et confirmé les quatre Issues #158, #160, #161 et #162 à Done et fermées.
 
 J’ai également intégré concurrently 10 (#180, `458b9cc`), actions/checkout et actions/setup-node v7 (#177, `51eb05b`, et #178, `abae064`), puis Jest 30 pour le backend (#183, `02f45a1`). J’ai épinglé les deux actions v7 à leurs SHA de release et attendu une nouvelle CI complète avec quality gate Sonar avant fusion. Les autres PR restent ouvertes avec leurs échecs de CI ou leurs conflits de migration et de parcours de séance.
+
+## 18 décembre 2026 — Choix de chaque séance (`US-SESSION-003`, #155)
+
+J’ai ajouté le choix indépendant du type et de l’intensité sur l’accueil avant chaque départ. Après une première sortie, je conserve la recommandation du jour terminée et j’enregistre les choix de la prochaine sortie directement sur sa séance via la migration `0018_cute_star_brand`. Les anciennes séances gardent leurs données, et l’historique affiche les nouveaux choix. J’ai conservé la protection PostgreSQL des séances actives et ajouté un verrou de démarrage à l’écran avec un message d’erreur permettant de réessayer.
+
+**Vérifications** — 106 tests frontend, 158 tests backend, lint, format et scénario PostgreSQL sur `maia_e2e`, y compris deux démarrages concurrents. J’ai effectué deux sorties successives depuis la preview web sur un viewport 390 × 844 et vérifié la persistance des choix dans l’historique. L’émulateur Android n’a pas démarré par manque d’espace disque.

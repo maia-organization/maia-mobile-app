@@ -18,6 +18,8 @@ const storedCompletedSession = {
   duration: 1800,
   endTime: new Date('2026-10-02T10:30:00.000Z'),
   id: sessionId,
+  intensity: 'high',
+  type: 'run',
   startTime: new Date('2026-10-02T10:00:00.000Z'),
   status: 'completed',
   userId
@@ -31,6 +33,8 @@ const storedCompletedSessionResponse = {
   duration: 1800,
   end_time: '2026-10-02T10:30:00.000Z',
   id: sessionId,
+  intensity: 'high',
+  type: 'run',
   start_time: '2026-10-02T10:00:00.000Z',
   status: 'completed'
 };
@@ -64,6 +68,90 @@ function mockSessionUpdate(result) {
 
   return set;
 }
+
+describe('session start route', () => {
+  let app;
+  let authorization;
+
+  beforeAll(async () => {
+    app = buildApp({ logger: false });
+    await app.ready();
+    authorization = `Bearer ${app.jwt.sign({ sub: userId })}`;
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    mockDb.select.mockReturnValue(sessionLookup([]));
+  });
+
+  function start(payload) {
+    return app.inject({
+      headers: { authorization },
+      method: 'POST',
+      payload,
+      url: '/sessions/start'
+    });
+  }
+
+  test('stores the selected type and intensity on the new session', async () => {
+    const values = jest
+      .fn()
+      .mockReturnValue({ returning: jest.fn().mockResolvedValue([{ session_id: sessionId }]) });
+    mockDb.insert.mockReturnValue({ values });
+    const response = await start({ type: 'walk', intensity: 'moderate' });
+    expect(response.statusCode).toBe(201);
+    expect(values).toHaveBeenCalledWith({
+      type: 'walk',
+      intensity: 'moderate',
+      steps: expect.any(Array),
+      startTime: expect.any(Date),
+      userId
+    });
+    expect(response.json().data.session_id).toBe(sessionId);
+  });
+
+  test.each([
+    {},
+    { type: 'run' },
+    { intensity: 'low' },
+    { type: 'bike', intensity: 'low' },
+    { type: 'run', intensity: 'maximum' }
+  ])('rejects invalid selection %j', async (payload) => {
+    const response = await start(payload);
+    expect(response.statusCode).toBe(400);
+    expect(response.json().error.code).toBe('VALIDATION_ERROR');
+    expect(mockDb.insert).not.toHaveBeenCalled();
+  });
+
+  test('accepts a legacy request without choices', async () => {
+    const values = jest
+      .fn()
+      .mockReturnValue({ returning: jest.fn().mockResolvedValue([{ session_id: sessionId }]) });
+    mockDb.insert.mockReturnValue({ values });
+    const response = await start();
+    expect(response.statusCode).toBe(201);
+    expect(values).toHaveBeenCalledWith({
+      type: undefined,
+      intensity: undefined,
+      steps: expect.any(Array),
+      startTime: expect.any(Date),
+      userId
+    });
+  });
+
+  test('rejects a concurrent start when the active-session constraint is violated', async () => {
+    mockDb.insert.mockReturnValue({
+      values: () => ({ returning: jest.fn().mockRejectedValue({ cause: { code: '23505' } }) })
+    });
+    const response = await start({ type: 'run', intensity: 'high' });
+    expect(response.statusCode).toBe(400);
+    expect(response.json().error.code).toBe('SESSION_ALREADY_ACTIVE');
+  });
+});
 
 describe('session completion route', () => {
   let app;

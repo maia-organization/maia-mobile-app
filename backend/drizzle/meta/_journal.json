@@ -127,6 +127,13 @@
       "when": 1797676632436,
       "tag": "0017_broken_lockjaw",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797680142258,
+      "tag": "0018_cute_star_brand",
+      "breakpoints": true
     }
   ]
 }

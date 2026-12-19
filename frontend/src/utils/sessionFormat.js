@@ -1,3 +1,15 @@
+export const intensityLabels = {
+  low: 'Douce',
+  moderate: 'Modérée',
+  progressive: 'Progressive',
+  high: 'Élevée'
+};
+
+export const workoutTypeLabels = {
+  run: 'Course',
+  walk: 'Marche'
+};
+
 export function formatDuration(totalSeconds) {
   const minutes = Math.floor(totalSeconds / 60)
     .toString()

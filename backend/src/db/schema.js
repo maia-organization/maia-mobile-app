@@ -47,6 +47,8 @@ const sessions = pgTable(
     distance: real('distance'),
     duration: integer('duration'),
     averagePace: real('average_pace'),
+    type: varchar('type', { length: 32 }),
+    intensity: varchar('intensity', { length: 32 }),
     steps: jsonb('steps').default([]).notNull(),
     stepResults: jsonb('step_results').default([]).notNull(),
     status: sessionStatus('status').default('active').notNull()

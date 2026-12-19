@@ -14,8 +14,10 @@ const sessionFields = {
   duration: sessions.duration,
   end_time: sessions.endTime,
   id: sessions.id,
+  intensity: sessions.intensity,
   start_time: sessions.startTime,
-  status: sessions.status
+  status: sessions.status,
+  type: sessions.type
 };
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -70,6 +72,18 @@ async function completeSession(session, coordinates, stepResults) {
 
 module.exports = async function sessionRoutes(app) {
   app.post('/start', { preHandler: app.authenticate }, async (request, reply) => {
+    const { type, intensity } = request.body || {};
+
+    if (
+      request.body !== undefined &&
+      (!['run', 'walk'].includes(type) ||
+        !['low', 'moderate', 'progressive', 'high'].includes(intensity))
+    ) {
+      return reply
+        .status(400)
+        .send(errorResponse('VALIDATION_ERROR', 'Choisis un type et une intensité valides.'));
+    }
+
     try {
       const [workout] = await db
         .select({ duration: workoutRecommendations.duration })
@@ -84,7 +98,7 @@ module.exports = async function sessionRoutes(app) {
       const steps = buildWorkoutSteps(workout?.duration ?? 30);
       const [session] = await db
         .insert(sessions)
-        .values({ steps, startTime: new Date(), userId: request.user.sub })
+        .values({ intensity, steps, startTime: new Date(), type, userId: request.user.sub })
         .returning({ session_id: sessions.id });
 
       return reply.status(201).send(successResponse({ ...session, steps }));
@@ -290,7 +304,9 @@ function sessionFieldsFromRecord(session) {
     duration: session.duration,
     end_time: session.endTime,
     id: session.id,
+    intensity: session.intensity,
     start_time: session.startTime,
-    status: session.status
+    status: session.status,
+    type: session.type
   };
 }
