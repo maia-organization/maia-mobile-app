@@ -1028,3 +1028,9 @@ J’ai ajouté les étapes d’échauffement, d’effort et de récupération au
 J’ai ajouté un objectif de course indépendant de l’objectif hebdomadaire : nom, distance, date, temps souhaité facultatif et jours disponibles. Son plan indicatif affiche les phases de préparation, les prochaines sorties et les séances réalisées ; il reste séparé des séances personnalisées du planning. Je limite l’estimation de temps aux historiques comportant trois sorties récentes comparables et j’en explique les limites. Le retrait de la course conserve l’objectif hebdomadaire et l’historique.
 
 J’ai validé les suites backend et frontend, les cinq scénarios PostgreSQL sur `maia_e2e`, la cohérence du schéma Drizzle et l’export Android. J’ai vérifié dans Chromium à 390 × 844 la création, la modification, le retrait et la persistance de la course après rechargement, puis le guidage des étapes, la pause/reprise et le récapitulatif d’un arrêt anticipé. Les tests UI couvrent aussi les erreurs de lecture, d’enregistrement et de retrait. La branche s’appuie sur la PR #181 pour l’historique enrichi. La vérification native sur appareil Android/iOS reste à effectuer.
+
+## 19 décembre 2026 — Intégration sur develop et mises à jour CI
+
+J’ai fusionné les PR #181 (`6771456`) et #182 (`aabe8a4`) dans leur ordre de dépendance, après contrôle des critères des quatre US, des fichiers modifiés et des résultats de CI et Sonar. J’ai synchronisé le Project et confirmé les quatre Issues #158, #160, #161 et #162 à Done et fermées.
+
+J’ai également intégré concurrently 10 (#180, `458b9cc`), actions/checkout et actions/setup-node v7 (#177, `51eb05b`, et #178, `abae064`), puis Jest 30 pour le backend (#183, `02f45a1`). J’ai épinglé les deux actions v7 à leurs SHA de release et attendu une nouvelle CI complète avec quality gate Sonar avant fusion. Les autres PR restent ouvertes avec leurs échecs de CI ou leurs conflits de migration et de parcours de séance.
