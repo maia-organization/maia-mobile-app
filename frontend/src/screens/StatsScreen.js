@@ -1,3 +1,4 @@
+import { RaceGoal } from '../components/RaceGoal';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
@@ -263,7 +264,12 @@ export function StatsScreen({ navigation }) {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.screen} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={styles.screen}
+        showsVerticalScrollIndicator={false}
+      >
         <Text style={styles.title}>Tes progrès</Text>
 
         {isLoading ? (
@@ -290,6 +296,7 @@ export function StatsScreen({ navigation }) {
           </Text>
         ) : null}
         <ProgressOverview key={revision} />
+        <RaceGoal key={`race-${revision}`} />
         {stats ? (
           <>
             <WeeklyGoal goal={weeklyGoal} onSave={setWeeklyGoal} />

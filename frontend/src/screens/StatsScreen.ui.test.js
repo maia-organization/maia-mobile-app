@@ -1,3 +1,4 @@
+jest.mock('../components/RaceGoal', () => ({ RaceGoal: () => null }));
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import {
@@ -103,6 +104,14 @@ describe('StatsScreen UI', () => {
   });
 
   it('ouvre le détail réel d’une séance de l’historique', async () => {
+    getSessionDetail.mockResolvedValueOnce({
+      session: {
+        start_time: '2026-01-03T10:00:00Z',
+        feedback: null,
+        steps: [{ title: 'Échauffement', target_duration: 60 }],
+        step_results: [{ duration: 30, distance: 0.1, completed: false }]
+      }
+    });
     getSessionHistory.mockResolvedValueOnce({
       sessions: [
         {
@@ -119,6 +128,8 @@ describe('StatsScreen UI', () => {
 
     await fireEvent.press(await view.findByRole('button', { name: /3 janvier 2026.*terminée/ }));
     expect(view.getByLabelText('Allure moyenne : 6\'00" /km')).toBeTruthy();
+    expect(await view.findByText('1. Échauffement')).toBeTruthy();
+    expect(view.getByText(/Interrompue/)).toBeTruthy();
   });
 
   const historySession = {

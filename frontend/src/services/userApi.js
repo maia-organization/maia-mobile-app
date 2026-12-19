@@ -232,9 +232,9 @@ export function startSession() {
   return requestUser('/sessions/start', { method: 'POST' });
 }
 
-export function stopSession(sessionId, coordinates) {
+export function stopSession(sessionId, coordinates, stepResults) {
   return requestUser('/sessions/stop', {
-    body: JSON.stringify({ coordinates, session_id: sessionId }),
+    body: JSON.stringify({ coordinates, session_id: sessionId, step_results: stepResults }),
     method: 'POST'
   });
 }
@@ -289,4 +289,14 @@ export function getSessionDetail(id) {
 
 export function deleteSession(id) {
   return requestUser(`/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export function getRaceGoal() {
+  return requestUser('/goals/race');
+}
+export function saveRaceGoal(payload) {
+  return requestUser('/goals/race', { body: JSON.stringify(payload), method: 'PUT' });
+}
+export function deleteRaceGoal() {
+  return requestUser('/goals/race', { method: 'DELETE' });
 }
