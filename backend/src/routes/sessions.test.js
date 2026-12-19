@@ -1,7 +1,6 @@
 const mockDb = {
   delete: jest.fn(),
   insert: jest.fn(),
-  delete: jest.fn(),
   select: jest.fn(),
   update: jest.fn()
 };
