@@ -1,6 +1,7 @@
 const {
   boolean,
   date,
+  index,
   integer,
   jsonb,
   pgEnum,
@@ -236,6 +237,24 @@ const postComments = pgTable('post_comments', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull()
 });
 
+// The post owner is the recipient. A null commentId identifies a like.
+const socialNotifications = pgTable(
+  'social_notifications',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    postId: uuid('post_id')
+      .notNull()
+      .references(() => communityPosts.id, { onDelete: 'cascade' }),
+    actorId: uuid('actor_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    commentId: uuid('comment_id').references(() => postComments.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    readAt: timestamp('read_at', { withTimezone: true })
+  },
+  (table) => [index('social_notifications_post_idx').on(table.postId)]
+);
+
 const conversations = pgTable('conversations', {
   id: uuid('id').defaultRandom().primaryKey(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull()
@@ -397,6 +416,7 @@ module.exports = {
   sessionFeedback,
   sessions,
   sessionStatus,
+  socialNotifications,
   symptomEntries,
   moodEntries,
   users,

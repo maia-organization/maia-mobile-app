@@ -2,8 +2,12 @@ import {
   deleteAccount,
   deletePlannedWorkout,
   getPrivacySettings,
+  getSocialNotifications,
+  openSocialNotification,
   startSession,
-  updateProfilePhoto
+  updateProfilePhoto,
+  markConversationNotificationsRead,
+  waitForMessageChanges
 } from './userApi';
 
 jest.mock('./authStorage', () => ({ getAuthToken: jest.fn().mockResolvedValue('token-test') }));
@@ -14,6 +18,44 @@ describe('userApi', () => {
   afterEach(() => {
     global.fetch = originalFetch;
     jest.restoreAllMocks();
+  });
+
+  it('consulte les notifications de la communauté avec le JWT et ouvre uniquement la notification choisie', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true, data: {} })
+    });
+    await getSocialNotifications();
+    expect(global.fetch).toHaveBeenCalledWith(expect.stringMatching(/\/notifications\/social$/), {
+      headers: { Authorization: 'Bearer token-test' }
+    });
+    await openSocialNotification('abc');
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringMatching(/\/notifications\/social\/abc\/read$/),
+      { method: 'PUT', headers: { Authorization: 'Bearer token-test' } }
+    );
+  });
+
+  it('attend les messages avec le JWT en en-tête puis acquitte uniquement les messages reçus', async () => {
+    const { signal } = new AbortController();
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true, data: { cursor: 'next' } })
+    });
+    await waitForMessageChanges('cursor', signal);
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringMatching(/\/messages\/changes\?cursor=cursor$/),
+      { headers: { Authorization: 'Bearer token-test' }, signal }
+    );
+    await markConversationNotificationsRead('abc', ['received'], signal);
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringMatching(/\/messages\/conversations\/abc\/notifications\/read$/),
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({ message_ids: ['received'] }),
+        signal
+      })
+    );
   });
 
   it('transmet les choix de la séance au démarrage', async () => {

@@ -407,6 +407,13 @@ Frontend mobile
 
 EPIC 3 - Communauté et modération
 
+3.2 Messagerie instantanée (US-MESSAGING-001)
+
+- `GET /messages/conversations` et `GET /messages/conversations/:id/messages` 🔒 fournissent un `cursor` opaque propre au compte, relevé avant la lecture. Chaque message indique si sa notification est encore non lue (`unread`).
+- `GET /messages/changes?cursor=…` 🔒 renvoie le curseur courant immédiatement s’il a changé, sinon après 25 secondes au maximum. Après validation de la transaction de création de conversation ou d’envoi de message, seules les requêtes des participantes sont réveillées. La réponse ne contient ni texte ni identifiant de conversation. Limite de huit attentes simultanées par compte (429).
+- La messagerie au premier plan recharge la vue courante à la réception, au retour dans l’application et à chaque expiration. En cas d’échec, elle réessaie après huit secondes. Les curseurs sont locaux à l’instance API unique du déploiement actuel. Un redémarrage ou une minute d’inactivité invalide le curseur et force la relecture. Plusieurs instances nécessiteraient de partager les événements et les curseurs.
+- `PUT /messages/conversations/:id/notifications/read` 🔒 accepte `{ message_ids: [...] }` (500 UUID maximum) afin de marquer uniquement les notifications des messages chargés dans cette conversation pour le compte connecté. Sans corps, la route conserve le marquage de toute la conversation.
+
 3.7 Publication et échanges (US-COMMUNITY-004)
 
 - `POST /community/posts` 🔒 accepte `message` (500 caractères au maximum), `visibility` (`public` ou `private`) et `session_id` facultatif ou nul. Le message est obligatoire sans séance. Une séance associée appartient à l'utilisatrice, est terminée et reste unique par publication (409 si déjà publiée).
@@ -587,3 +594,10 @@ Le GET/PUT retourne la course et son `plan` : sorties datées uniquement sur les
 - `PUT /notifications/device` authentifié associe à la session un `token` unique, une `platform` (`android` pour FCM ou `ios` pour Expo Push) et un `time_zone` IANA. Lors d’une rotation, `previous_token` permet de transférer la date du dernier envoi. `DELETE /notifications/device` reçoit le `token` et retire uniquement l’association du compte courant. Les deux routes renvoient 204 en cas de succès.
 - La migration 0022 lie chaque jeton au compte avec suppression en cascade. L’API vérifie les préférences et la validité de la session pendant le créneau local. Une réservation atomique par jeton et date locale empêche deux instances de traiter le même rappel. Les erreurs d’envoi libèrent la réservation pour le prochain passage pendant le créneau. Les jetons explicitement refusés comme invalides sont retirés.
 - Les rappels utilisent la date civile du téléphone, la durée de cycle et la durée des règles enregistrées. Les écrans conservent leurs calculs historiques en UTC. Les conseils restent discrets sur l’écran verrouillé. Les destinations autorisées sont `WorkoutToday` (accueil), `Planning` et `CycleEducation` (recommandation actuelle en premier).
+
+### Complément 5.1 — notifications sociales
+
+- La migration 0023 rattache chaque notification à une publication et à l’autrice de l’interaction. Un commentaire est référencé par son identifiant, une mention « J’aime » par l’absence de commentaire. Le retrait du « J’aime », la suppression de la publication, du commentaire ou du compte associé retire la notification.
+- La création est transactionnelle et exige l’activation globale et celle de la catégorie Communauté. Les interactions sur ses propres publications et les mentions « J’aime » déjà existantes ne déclenchent rien. La désactivation conserve l’historique.
+- `GET /notifications/social` 🔒 retourne les `notifications` de la propriétaire des publications par ordre décroissant de date (`id`, `actor_name`, `kind` égal à `like` ou `comment`, `created_at`, `unread`). `PUT /notifications/social/:id/read` 🔒 marque la notification comme lue et renvoie la publication `post` au format du fil. Les deux routes appliquent les blocages dans les deux sens et la visibilité de la publication. Une notification inaccessible ou supprimée donne une erreur 404 à l’ouverture.
+- Après validation de la transaction, l’API revérifie les préférences et la session des appareils avant un envoi FCM ou Expo sans nom ni contenu de publication. Les données de navigation se limitent à `screen: CommunityPost` et à `notificationId`. Un échec du transport laisse la notification consultable dans Communauté, sur mobile comme sur le web.

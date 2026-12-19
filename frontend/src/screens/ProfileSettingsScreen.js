@@ -223,11 +223,15 @@ export function ProfileSettingsScreen({ navigation, onLogout }) {
       const status = await syncPushReminders(settings).catch(() => 'failed');
       if (status === 'denied')
         feedback.push(
-          'Autorise les notifications dans les réglages de ton téléphone pour recevoir les rappels.'
+          'Autorise les notifications dans les réglages de ton téléphone pour recevoir les alertes.'
         );
       if (status === 'failed')
-        feedback.push('Impossible de synchroniser les rappels sur cet appareil. Réessaie.');
-      if (status === 'web' && settings.enabled)
+        feedback.push('Impossible de synchroniser les notifications sur cet appareil. Réessaie.');
+      if (
+        status === 'web' &&
+        settings.enabled &&
+        (settings.workout_notifications || settings.cycle_notifications)
+      )
         feedback.push('Les rappels sont disponibles sur mobile.');
       try {
         const allowsReminders =
@@ -342,7 +346,8 @@ export function ProfileSettingsScreen({ navigation, onLogout }) {
               />
               <Text style={styles.notificationFeedback}>
                 À l’heure de ton téléphone, un seul rappel pour ta séance et les conseils de début
-                de phase estimée. Tu peux désactiver chaque catégorie à tout moment.
+                de phase estimée. Active Communauté pour retrouver les mentions « J’aime » et les
+                commentaires dans tes notifications, sur mobile et sur le web.
               </Text>
               <View style={styles.notificationAction}>
                 <BrandButton

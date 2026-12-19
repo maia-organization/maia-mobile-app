@@ -1083,3 +1083,11 @@ J’ai configuré les transports FCM sur Android et Expo Push sur iOS, avec une 
 J’ai validé les suites de tests backend et frontend, les huit scénarios PostgreSQL sur `maia_e2e_notifications`, les exports web et Android et les réglages sur une fenêtre mobile 390 × 844. Le scénario de rappels utilise le vrai worker et PostgreSQL avec un transport simulé, y compris les traitements concurrents, la rotation de jeton, la désactivation et la suppression du compte. Aucun volume de données personnel n’a été migré.
 
 J’ai fusionné la PR #190 sur `develop` (`9c4361e`) après validation des contrôles GitHub, dont SonarQube avec 96,7 % de couverture du nouveau code, aucune nouvelle anomalie et aucune duplication.
+
+## 19 décembre 2026 — Messagerie instantanée et notifications sociales (US-MESSAGING-001, US-NOTIFICATION-002)
+
+J’ai remplacé l’attente de huit secondes dans la messagerie par une requête qui se débloque après validation de la transaction d’envoi. Je recharge l’historique à la réception, au retour au premier plan et après reconnexion. Je marque uniquement les messages chargés comme lus et je garde le champ de saisie visible dans les conversations longues. L’instance API actuelle conserve les curseurs en mémoire.
+
+J’ai ajouté une boîte de notifications sociales depuis Communauté avec compteur de non-lues et ouverture de la publication. La migration `0023_social_notifications` lie chaque notification à la publication et à l’interaction. Je respecte les réglages globaux et sociaux, les blocages et les suppressions, et j’utilise les transports push existants pour prévenir les appareils inscrits après validation de la transaction. L’échec éventuel du push laisse la notification accessible dans l’application.
+
+J’ai vérifié les 288 tests backend et les 170 tests frontend, les dix scénarios PostgreSQL sur `maia_e2e_social`, les exports Expo web et Android et les parcours de notifications et de messagerie dans Chromium à 390 × 844. La réception du signal derrière Nginx a pris 28 ms lors du scénario local. La livraison FCM et Expo est couverte avec des transports simulés, et reste à confirmer sur téléphone configuré. Les données locales existantes ont été préservées.

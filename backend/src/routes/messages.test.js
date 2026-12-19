@@ -24,6 +24,61 @@ describe('message routes', () => {
     expect(response.statusCode).toBe(401);
   });
 
+  test('authenticates waits and rejects malformed cursors', async () => {
+    const url = '/messages/changes?cursor=invalid';
+    expect((await app.inject({ url })).statusCode).toBe(401);
+    const headers = { authorization: `Bearer ${app.jwt.sign({ sub: userId })}` };
+    expect((await app.inject({ url, headers })).statusCode).toBe(400);
+  });
+
+  test('rejects invalid read receipts instead of marking the whole conversation', async () => {
+    mockDb.select.mockReturnValueOnce({
+      from: () => ({ where: () => ({ limit: jest.fn().mockResolvedValue([{ userId }]) }) })
+    });
+    const response = await app.inject({
+      headers: { authorization: `Bearer ${app.jwt.sign({ sub: userId })}` },
+      method: 'PUT',
+      url: `/messages/conversations/${conversationId}/notifications/read`,
+      payload: { message_ids: ['invalid'] }
+    });
+    expect(response.statusCode).toBe(400);
+    expect(mockDb.update).not.toHaveBeenCalled();
+  });
+
+  test('returns a cursor and unread state with the authorized message history', async () => {
+    const messages = [{ id: 'message-1', message: 'Salut !', unread: true }];
+    mockDb.select
+      .mockReturnValueOnce({
+        from: () => ({ where: () => ({ limit: async () => [{ userId }] }) })
+      })
+      .mockReturnValueOnce({
+        from: () => ({ innerJoin: () => ({ where: () => ({ orderBy: async () => messages }) }) })
+      });
+    const response = await app.inject({
+      headers: { authorization: `Bearer ${app.jwt.sign({ sub: userId })}` },
+      url: `/messages/conversations/${conversationId}/messages`
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().data).toEqual({ messages, cursor: expect.any(String) });
+    expect(response.headers['cache-control']).toBe('private, no-store');
+  });
+
+  test('accepts a read receipt for specific displayed messages', async () => {
+    mockDb.select.mockReturnValueOnce({
+      from: () => ({ where: () => ({ limit: async () => [{ userId }] }) })
+    });
+    const update = { set: jest.fn().mockReturnThis(), where: jest.fn().mockResolvedValue() };
+    mockDb.update.mockReturnValue(update);
+    const response = await app.inject({
+      method: 'PUT',
+      headers: { authorization: `Bearer ${app.jwt.sign({ sub: userId })}` },
+      url: `/messages/conversations/${conversationId}/notifications/read`,
+      payload: { message_ids: [recipientId] }
+    });
+    expect(response.statusCode).toBe(200);
+    expect(update.where).toHaveBeenCalledTimes(1);
+  });
+
   test('rejects an empty message before accessing the database', async () => {
     const token = app.jwt.sign({ sub: userId });
     const response = await app.inject({
@@ -117,7 +172,14 @@ describe('message routes', () => {
     ]);
   });
 
-  test('creates a notification for each message recipient', async () => {
+  test('notifies the recipient after commit even if the wait starts after delivery', async () => {
+    const headers = { authorization: `Bearer ${app.jwt.sign({ sub: recipientId })}` };
+    mockDb.select.mockReturnValueOnce({
+      from: () => ({ innerJoin: () => ({ where: () => ({ orderBy: async () => [] }) }) })
+    });
+    const snapshot = await app.inject({ url: '/messages/conversations', headers });
+    const { cursor } = snapshot.json().data;
+    expect(cursor).toEqual(expect.any(String));
     const memberSelect = {
       from: () => ({
         where: () => ({ limit: jest.fn().mockResolvedValue([{ userId }]) })
@@ -148,6 +210,11 @@ describe('message routes', () => {
     expect(notificationInsert.values).toHaveBeenCalledWith([
       { messageId: 'message-1', userId: recipientId }
     ]);
+    const update = await app.inject({ url: `/messages/changes?cursor=${cursor}`, headers });
+    expect(update.statusCode).toBe(200);
+    expect(update.headers['cache-control']).toBe('private, no-store');
+    expect(update.json().data).toEqual({ cursor: expect.any(String) });
+    expect(update.json().data.cursor).not.toBe(cursor);
   });
 
   test('marks the notifications of an opened conversation as read', async () => {

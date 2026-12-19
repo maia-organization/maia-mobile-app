@@ -117,8 +117,12 @@ export function getMessageMembers() {
   return requestUser('/messages/members');
 }
 
-export function getConversations() {
-  return requestUser('/messages/conversations');
+export function waitForMessageChanges(cursor, signal) {
+  return requestUser(`/messages/changes?cursor=${encodeURIComponent(cursor)}`, { signal });
+}
+
+export function getConversations(signal) {
+  return requestUser('/messages/conversations', { signal });
 }
 
 export function createConversation(recipientId) {
@@ -128,12 +132,14 @@ export function createConversation(recipientId) {
   });
 }
 
-export function getConversationMessages(conversationId) {
-  return requestUser(`/messages/conversations/${conversationId}/messages`);
+export function getConversationMessages(conversationId, signal) {
+  return requestUser(`/messages/conversations/${conversationId}/messages`, { signal });
 }
 
-export function markConversationNotificationsRead(conversationId) {
+export function markConversationNotificationsRead(conversationId, messageIds, signal) {
   return requestUser(`/messages/conversations/${conversationId}/notifications/read`, {
+    body: JSON.stringify({ message_ids: messageIds }),
+    signal,
     method: 'PUT'
   });
 }
@@ -278,6 +284,14 @@ export function updateCycle(payload) {
     body: JSON.stringify(payload),
     method: 'PUT'
   });
+}
+
+export function getSocialNotifications() {
+  return requestUser('/notifications/social');
+}
+
+export function openSocialNotification(id) {
+  return requestUser(`/notifications/social/${encodeURIComponent(id)}/read`, { method: 'PUT' });
 }
 
 export function getNotificationSettings() {

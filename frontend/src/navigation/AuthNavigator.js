@@ -13,6 +13,7 @@ import { CycleEducationScreen } from '../screens/CycleEducationScreen';
 import { FeedbackScreen } from '../screens/FeedbackScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { MessagingScreen } from '../screens/MessagingScreen';
+import { SocialNotificationsScreen } from '../screens/SocialNotificationsScreen';
 import { GroupsScreen } from '../screens/GroupsScreen';
 import { GroupDetailScreen } from '../screens/GroupDetailScreen';
 import { FollowsScreen } from '../screens/FollowsScreen';
@@ -161,6 +162,7 @@ export function AuthNavigator() {
         <Stack.Screen component={SessionSummaryScreen} name="SessionSummary" />
         <Stack.Screen component={FeedbackScreen} name="Feedback" />
         <Stack.Screen component={MessagingScreen} name="Messages" />
+        <Stack.Screen component={SocialNotificationsScreen} name="SocialNotifications" />
         <Stack.Screen component={GroupsScreen} name="Groups" />
         <Stack.Screen component={GroupDetailScreen} name="GroupDetail" />
         <Stack.Screen component={FollowsScreen} name="Follows" />

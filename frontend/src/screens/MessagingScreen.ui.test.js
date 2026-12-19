@@ -1,4 +1,5 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { AppState } from 'react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import { MessagingScreen } from './MessagingScreen';
 import {
@@ -7,7 +8,8 @@ import {
   getConversations,
   getMessageMembers,
   markConversationNotificationsRead,
-  sendConversationMessage
+  sendConversationMessage,
+  waitForMessageChanges
 } from '../services/userApi';
 
 jest.mock('@react-navigation/native', () => ({
@@ -19,12 +21,17 @@ jest.mock('../services/userApi', () => ({
   getConversations: jest.fn(),
   getMessageMembers: jest.fn(),
   markConversationNotificationsRead: jest.fn(),
-  sendConversationMessage: jest.fn()
+  sendConversationMessage: jest.fn(),
+  waitForMessageChanges: jest.fn()
 }));
 
 describe('MessagingScreen UI', () => {
+  const received = { id: 'm1', message: 'À demain !', sender_name: 'Lina', unread: true };
+  const conversation = { id: 'conversation-1', recipient_name: 'Lina', unread_count: 1 };
+
   beforeEach(() => {
     jest.clearAllMocks();
+    waitForMessageChanges.mockImplementation(() => new Promise(() => {}));
     getConversations.mockResolvedValue({ conversations: [] });
     getConversationMessages.mockResolvedValue({ messages: [] });
     markConversationNotificationsRead.mockResolvedValue({ read: true });
@@ -61,12 +68,19 @@ describe('MessagingScreen UI', () => {
     getConversations.mockResolvedValue({
       conversations: [{ id: 'conversation-1', recipient_name: 'Lina', unread_count: 2 }]
     });
+    getConversationMessages.mockResolvedValueOnce({
+      messages: [received, { ...received, id: 'm2' }]
+    });
     const view = await render(<MessagingScreen />);
 
     expect(await view.findByText('2 nouveaux messages')).toBeTruthy();
     await fireEvent.press(view.getByRole('button', { name: /^Lina\b/ }));
 
-    expect(markConversationNotificationsRead).toHaveBeenCalledWith('conversation-1');
+    expect(markConversationNotificationsRead).toHaveBeenCalledWith(
+      'conversation-1',
+      ['m1', 'm2'],
+      expect.anything()
+    );
   });
 
   it('conserve les notifications non lues si le chargement des messages échoue', async () => {
@@ -87,6 +101,7 @@ describe('MessagingScreen UI', () => {
     getConversations.mockResolvedValue({
       conversations: [{ id: 'conversation-1', recipient_name: 'Lina', unread_count: 1 }]
     });
+    getConversationMessages.mockResolvedValueOnce({ messages: [received] });
     markConversationNotificationsRead.mockRejectedValueOnce(
       new Error('Les notifications ne peuvent pas être mises à jour.')
     );
@@ -98,5 +113,62 @@ describe('MessagingScreen UI', () => {
     expect(
       await view.findByText('Les notifications ne peuvent pas être mises à jour.')
     ).toBeTruthy();
+  });
+
+  it('actualise la liste puis le fil dès la réception, sans marquer les autres messages', async () => {
+    getConversations
+      .mockResolvedValueOnce({ conversations: [], cursor: 'a' })
+      .mockResolvedValue({ conversations: [conversation], cursor: 'b' });
+    getConversationMessages.mockResolvedValueOnce({ messages: [], cursor: 'b' }).mockResolvedValue({
+      messages: [received, { ...received, id: 'old', unread: false, message: 'Salut' }],
+      cursor: 'c'
+    });
+    waitForMessageChanges.mockResolvedValueOnce({ cursor: 'b' });
+    const view = await render(<MessagingScreen />);
+    expect(await view.findByText('1 nouveau message')).toBeTruthy();
+    expect(markConversationNotificationsRead).not.toHaveBeenCalled();
+    const listSignal = waitForMessageChanges.mock.calls[1][1];
+    waitForMessageChanges.mockResolvedValueOnce({ cursor: 'c' });
+    await fireEvent.press(view.getByRole('button', { name: /^Lina\b/ }));
+    expect(listSignal.aborted).toBe(true);
+    expect(await view.findByText('À demain !')).toBeTruthy();
+    expect(markConversationNotificationsRead).toHaveBeenCalledWith(
+      'conversation-1',
+      ['m1'],
+      expect.anything()
+    );
+    const activeSignal = waitForMessageChanges.mock.calls.at(-1)[1];
+    await view.unmount();
+    expect(activeSignal.aborted).toBe(true);
+  });
+
+  it('ignore l’historique tardif après un retour aux conversations', async () => {
+    let finish;
+    getConversations.mockResolvedValue({ conversations: [conversation] });
+    getConversationMessages.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+    );
+    const view = await render(<MessagingScreen />);
+    await fireEvent.press(await view.findByRole('button', { name: /^Lina\b/ }));
+    await fireEvent.press(view.getByRole('button', { name: 'Retour aux conversations' }));
+    await act(async () => finish({ messages: [received], cursor: 'late' }));
+    expect(markConversationNotificationsRead).not.toHaveBeenCalled();
+    expect(waitForMessageChanges).not.toHaveBeenCalled();
+  });
+
+  it('suspend la réception en arrière-plan et recharge au retour', async () => {
+    const listener = jest.spyOn(AppState, 'addEventListener');
+    getConversations.mockResolvedValue({ conversations: [], cursor: 'a' });
+    const view = await render(<MessagingScreen />);
+    const onState = listener.mock.calls.at(-1)[1];
+    listener.mockRestore();
+    await act(async () => onState('background'));
+    expect(waitForMessageChanges.mock.calls[0][1].aborted).toBe(true);
+    getConversations.mockResolvedValueOnce({ conversations: [conversation], cursor: 'b' });
+    await act(async () => onState('active'));
+    expect(await view.findByText('1 nouveau message')).toBeTruthy();
   });
 });

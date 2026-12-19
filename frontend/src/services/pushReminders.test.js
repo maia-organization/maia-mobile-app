@@ -118,6 +118,42 @@ it('unlinks a previous device when OS permission is denied', async () => {
   expect(Notifications.requestPermissionsAsync).not.toHaveBeenCalled();
 });
 
+it('registers a device for social notifications alone and unlinks it after opt-out', async () => {
+  getNotificationSettings.mockResolvedValue({
+    settings: { enabled: true, social_notifications: true }
+  });
+  cleanup = watchPushReminders(navigation);
+  await syncPushReminders({ enabled: true, social_notifications: false });
+  expect(registerPushDevice).toHaveBeenCalledWith(
+    expect.objectContaining({ token: 'native-token' })
+  );
+  expect(removePushDevice).toHaveBeenCalledWith('native-token');
+});
+
+it('opens an opaque social notification from Expo or Android FCM and ignores invalid IDs', () => {
+  const first = '912f1f5a-b65b-4b6d-93b0-98abcc442aa6';
+  const second = 'b4257815-c644-4ed8-b33c-ddcb97cb9350';
+  const cold = response('CommunityPost');
+  cold.notification.request.content.data.notificationId = first;
+  Notifications.getLastNotificationResponse.mockReturnValue(cold);
+  cleanup = watchPushReminders(navigation);
+  const tap = Notifications.addNotificationResponseReceivedListener.mock.calls[0][0];
+  tap(cold);
+  const android = response('android');
+  android.notification.request.content.data = {};
+  android.notification.request.trigger = {
+    remoteMessage: { data: { screen: 'CommunityPost', notificationId: second } }
+  };
+  tap(android);
+  const invalid = response('CommunityPost');
+  invalid.notification.request.content.data.notificationId = '../invalid';
+  tap(invalid);
+  expect(navigation.navigate.mock.calls).toEqual([
+    ['SocialNotifications', { notificationId: first }],
+    ['SocialNotifications', { notificationId: second }]
+  ]);
+});
+
 it('handles cold and foreground taps once and ignores arbitrary destinations', () => {
   Notifications.getLastNotificationResponse.mockReturnValue(response('CycleEducation'));
   cleanup = watchPushReminders(navigation);

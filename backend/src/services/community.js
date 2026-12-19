@@ -1,7 +1,7 @@
 const { and, eq, or, sql } = require('drizzle-orm');
 
 const { db } = require('../db');
-const { communityPosts, users } = require('../db/schema');
+const { communityPosts, postComments, sessions, users } = require('../db/schema');
 
 function notBlocked(userId, authorId) {
   return sql`not exists(
@@ -41,4 +41,31 @@ async function postExists(postId, userId) {
   return Boolean(post);
 }
 
-module.exports = { canViewPost, notBlocked, postExists, visibleProfilePhoto };
+function visiblePosts(connection, viewerId, postId) {
+  return connection
+    .select({
+      id: communityPosts.id,
+      author_id: communityPosts.userId,
+      author_name: users.name,
+      author_photo: visibleProfilePhoto(viewerId),
+      message: communityPosts.message,
+      photos: communityPosts.photos,
+      route: sql`case when ${communityPosts.includeRoute} then ${sessions.route} else null end`,
+      is_owner: sql`${communityPosts.userId} = ${viewerId}`,
+      visibility: communityPosts.visibility,
+      session_id: communityPosts.sessionId,
+      created_at: communityPosts.createdAt,
+      distance: sessions.distance,
+      duration: sessions.duration,
+      average_pace: sessions.averagePace,
+      likes_count: sql`(select count(*) from post_likes where post_id = ${communityPosts.id})`,
+      liked_by_me: sql`exists(select 1 from post_likes where post_id = ${communityPosts.id} and user_id = ${viewerId})`,
+      comments_count: sql`(select count(*) from post_comments where post_id = ${communityPosts.id} and ${notBlocked(viewerId, postComments.userId)})`
+    })
+    .from(communityPosts)
+    .innerJoin(users, eq(communityPosts.userId, users.id))
+    .leftJoin(sessions, eq(communityPosts.sessionId, sessions.id))
+    .where(and(canViewPost(viewerId), postId ? eq(communityPosts.id, postId) : undefined));
+}
+
+module.exports = { canViewPost, notBlocked, postExists, visiblePosts, visibleProfilePhoto };

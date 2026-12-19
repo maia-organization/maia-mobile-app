@@ -1,4 +1,4 @@
-const { and, asc, desc, eq, isNull, ne, sql } = require('drizzle-orm');
+const { and, asc, desc, eq, inArray, isNull, ne, sql } = require('drizzle-orm');
 
 const { db } = require('../db');
 const {
@@ -8,6 +8,7 @@ const {
   messageNotifications,
   users
 } = require('../db/schema');
+const { createMessageChanges } = require('../services/messageChanges');
 const { visibleProfilePhoto } = require('../services/community');
 const { errorResponse, successResponse } = require('../utils/response');
 
@@ -30,6 +31,23 @@ async function isMember(conversationId, userId) {
 }
 
 module.exports = async function messageRoutes(app) {
+  const changes = createMessageChanges();
+  app.addHook('preClose', async () => changes.close());
+
+  app.get('/changes', { preHandler: app.authenticate }, async (request, reply) => {
+    reply.header('Cache-Control', 'private, no-store');
+    const { cursor } = request.query;
+    if (typeof cursor !== 'string' || !UUID.test(cursor))
+      return reply.status(400).send(errorResponse('VALIDATION_ERROR', 'Curseur invalide.'));
+
+    const next = await changes.wait(request.user.sub, cursor, reply.raw);
+    if (!next)
+      return reply.status(429).send(errorResponse('TOO_MANY_REQUESTS', 'Trop de connexions.'));
+    if (request.user.exp * 1000 <= Date.now())
+      return reply.status(401).send(errorResponse('UNAUTHORIZED', 'Unauthorized'));
+    return successResponse({ cursor: next });
+  });
+
   app.get('/members', { preHandler: app.authenticate }, async (request, reply) => {
     reply.header('Cache-Control', 'private, no-store');
     const members = await db
@@ -46,6 +64,8 @@ module.exports = async function messageRoutes(app) {
 
   app.get('/conversations', { preHandler: app.authenticate }, async (request, reply) => {
     reply.header('Cache-Control', 'private, no-store');
+    // Capture before the first query so a concurrent commit invalidates this snapshot.
+    const cursor = changes.cursorFor(request.user.sub);
     const conversationsForUser = await db
       .select({ created_at: conversations.createdAt, id: conversations.id })
       .from(conversationMembers)
@@ -88,7 +108,7 @@ module.exports = async function messageRoutes(app) {
         };
       })
     );
-    return successResponse({ conversations: conversationsWithRecipients });
+    return successResponse({ conversations: conversationsWithRecipients, cursor });
   });
 
   app.post('/conversations', { preHandler: app.authenticate }, async (request, reply) => {
@@ -116,6 +136,8 @@ module.exports = async function messageRoutes(app) {
 
     if (!conversation)
       return reply.status(404).send(errorResponse('USER_NOT_FOUND', 'Utilisatrice introuvable.'));
+    changes.publish(request.user.sub);
+    changes.publish(conversation.recipient.id);
     return reply.status(201).send(successResponse({ conversation }));
   });
 
@@ -131,6 +153,7 @@ module.exports = async function messageRoutes(app) {
           .send(errorResponse('CONVERSATION_NOT_FOUND', 'Conversation introuvable.'));
 
       reply.header('Cache-Control', 'private, no-store');
+      const cursor = changes.cursorFor(request.user.sub);
       const messages = await db
         .select({
           created_at: conversationMessages.createdAt,
@@ -138,13 +161,19 @@ module.exports = async function messageRoutes(app) {
           message: conversationMessages.message,
           sender_id: conversationMessages.senderId,
           sender_name: users.name,
-          sender_photo: visibleProfilePhoto(request.user.sub)
+          sender_photo: visibleProfilePhoto(request.user.sub),
+          unread: sql`exists (
+            select 1 from ${messageNotifications}
+            where ${messageNotifications.messageId} = ${conversationMessages.id}
+              and ${messageNotifications.userId} = ${request.user.sub}
+              and ${messageNotifications.readAt} is null
+          )`
         })
         .from(conversationMessages)
         .innerJoin(users, eq(conversationMessages.senderId, users.id))
         .where(eq(conversationMessages.conversationId, request.params.id))
         .orderBy(asc(conversationMessages.createdAt));
-      return successResponse({ messages });
+      return successResponse({ messages, cursor });
     }
   );
 
@@ -159,6 +188,15 @@ module.exports = async function messageRoutes(app) {
           .status(404)
           .send(errorResponse('CONVERSATION_NOT_FOUND', 'Conversation introuvable.'));
 
+      const ids = request.body?.message_ids;
+      if (
+        ids !== undefined &&
+        (!Array.isArray(ids) ||
+          ids.length > 500 ||
+          !ids.every((id) => typeof id === 'string' && UUID.test(id)))
+      )
+        return reply.status(400).send(errorResponse('VALIDATION_ERROR', 'Messages invalides.'));
+
       await db
         .update(messageNotifications)
         .set({ readAt: new Date() })
@@ -166,6 +204,7 @@ module.exports = async function messageRoutes(app) {
           and(
             eq(messageNotifications.userId, request.user.sub),
             isNull(messageNotifications.readAt),
+            ids && inArray(messageNotifications.messageId, ids),
             sql`${messageNotifications.messageId} in (
               select ${conversationMessages.id} from ${conversationMessages}
               where ${conversationMessages.conversationId} = ${request.params.id}
@@ -187,7 +226,7 @@ module.exports = async function messageRoutes(app) {
           .status(404)
           .send(errorResponse('CONVERSATION_NOT_FOUND', 'Conversation introuvable.'));
 
-      const message = await db.transaction(async (transaction) => {
+      const { message, recipients } = await db.transaction(async (transaction) => {
         const [createdMessage] = await transaction
           .insert(conversationMessages)
           .values({
@@ -210,8 +249,10 @@ module.exports = async function messageRoutes(app) {
             .insert(messageNotifications)
             .values(recipients.map(({ userId }) => ({ messageId: createdMessage.id, userId })));
         }
-        return createdMessage;
+        return { message: createdMessage, recipients };
       });
+      changes.publish(request.user.sub);
+      for (const { userId } of recipients) changes.publish(userId);
       return reply.status(201).send(successResponse({ message }));
     }
   );

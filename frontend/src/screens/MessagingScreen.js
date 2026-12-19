@@ -1,6 +1,7 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  AppState,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -22,6 +23,7 @@ import {
   markConversationNotificationsRead,
   sendConversationMessage
 } from '../services/userApi';
+import { watchMessageChanges } from '../services/messageChanges';
 import { colors, radius, spacing, type } from '../theme';
 
 export function MessagingScreen({ navigation }) {
@@ -35,49 +37,63 @@ export function MessagingScreen({ navigation }) {
   const [messages, setMessages] = useState([]);
   const [showMembers, setShowMembers] = useState(false);
 
-  const loadConversations = useCallback(async () => {
-    setError('');
-    try {
-      const { conversations: nextConversations } = await getConversations();
-      setConversations(nextConversations);
-    } catch (nextError) {
-      setError(nextError.message);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  const loadMessages = useCallback(async (conversation) => {
-    setError('');
-    try {
-      const { messages: nextMessages } = await getConversationMessages(conversation.id);
-      setMessages(nextMessages);
-      await markConversationNotificationsRead(conversation.id);
-      setConversations((currentConversations) =>
-        currentConversations.map((item) =>
-          item.id === conversation.id ? { ...item, unread_count: 0 } : item
-        )
-      );
-    } catch (nextError) {
-      setError(nextError.message);
-    }
-  }, []);
+  const refresh = useRef(null);
+  const messageList = useRef(null);
 
   useFocusEffect(
     useCallback(() => {
-      if (!activeConversation) void loadConversations();
-      const refreshInterval = setInterval(() => {
-        if (activeConversation) void loadMessages(activeConversation);
-        else void loadConversations();
-      }, 8000);
-      return () => clearInterval(refreshInterval);
-    }, [activeConversation, loadConversations, loadMessages])
+      let stop;
+      const load = async (signal) => {
+        if (!activeConversation) {
+          const { conversations: list, cursor } = await getConversations(signal);
+          if (signal.aborted) return;
+          setConversations(list);
+          setIsLoading(false);
+          setError('');
+          return cursor;
+        }
+
+        const { id } = activeConversation;
+        const { messages: history, cursor } = await getConversationMessages(id, signal);
+        if (signal.aborted) return;
+        setMessages(history);
+        setError('');
+        const unread = history.filter((item) => item.unread).map((item) => item.id);
+        for (let i = 0; i < unread.length && !signal.aborted; i += 500)
+          await markConversationNotificationsRead(id, unread.slice(i, i + 500), signal);
+        return cursor;
+      };
+      const start = () => {
+        stop?.();
+        stop = watchMessageChanges(load, (nextError) => {
+          setError(nextError.message);
+          setIsLoading(false);
+        });
+      };
+      const onAppState = (state) => {
+        if (state !== 'background' && state !== 'inactive') {
+          refresh.current = start;
+          start();
+        } else {
+          refresh.current = null;
+          stop?.();
+        }
+      };
+      onAppState(AppState.currentState);
+      const subscription = AppState.addEventListener('change', onAppState);
+      return () => {
+        subscription.remove();
+        refresh.current = null;
+        stop?.();
+      };
+    }, [activeConversation])
   );
 
-  const openConversation = async (conversation) => {
-    setActiveConversation(conversation);
+  const openConversation = (conversation) => {
+    setError('');
+    setMessage('');
     setMessages([]);
-    await loadMessages(conversation);
+    setActiveConversation(conversation);
   };
 
   const openMemberPicker = async () => {
@@ -97,8 +113,7 @@ export function MessagingScreen({ navigation }) {
     try {
       const { conversation } = await createConversation(member.id);
       setShowMembers(false);
-      await openConversation({ ...conversation, recipient_name: member.name });
-      await loadConversations();
+      openConversation({ ...conversation, recipient_name: member.name });
     } catch (nextError) {
       setError(nextError.message);
     } finally {
@@ -108,27 +123,32 @@ export function MessagingScreen({ navigation }) {
 
   const sendMessage = async () => {
     if (!message.trim() || !activeConversation) return;
+    const refreshConversation = refresh.current;
     setError('');
     try {
       await sendConversationMessage(activeConversation.id, message);
-      setMessage('');
-      await loadMessages(activeConversation);
+      if (refresh.current !== refreshConversation) return;
+      setMessage((draft) => (draft === message ? '' : draft));
+      refreshConversation?.();
     } catch (nextError) {
-      setError(nextError.message);
+      if (refresh.current === refreshConversation) setError(nextError.message);
     }
   };
 
   if (activeConversation) {
     return (
       <SafeAreaView style={styles.safeArea}>
-        <View style={styles.screen}>
-          <BackButton
-            label="Retour aux conversations"
-            onPress={() => setActiveConversation(null)}
-          />
+        <View style={[styles.screen, styles.chatScreen]}>
+          <BackButton label="Retour aux conversations" onPress={() => openConversation(null)} />
           <Text style={styles.eyebrow}>MESSAGES</Text>
           <Text style={styles.title}>{activeConversation.recipient_name}</Text>
-          <ScrollView contentContainerStyle={styles.messageList}>
+          <ScrollView
+            ref={messageList}
+            style={styles.chatHistory}
+            contentContainerStyle={styles.messageList}
+            onContentSizeChange={() => messageList.current?.scrollToEnd({ animated: false })}
+            keyboardShouldPersistTaps="handled"
+          >
             {messages.map((item) => (
               <View key={item.id} style={styles.messageBubble}>
                 <View style={styles.identity}>
@@ -206,7 +226,7 @@ export function MessagingScreen({ navigation }) {
                 accessibilityRole="button"
                 accessibilityLabel={`${conversation.recipient_name}, ${Number(conversation.unread_count) || 0} messages non lus`}
                 key={conversation.id}
-                onPress={() => void openConversation(conversation)}
+                onPress={() => openConversation(conversation)}
                 style={styles.card}
               >
                 <View style={styles.identity}>
@@ -236,6 +256,8 @@ export function MessagingScreen({ navigation }) {
 const styles = StyleSheet.create({
   safeArea: { backgroundColor: colors.ink, flex: 1 },
   screen: { gap: spacing.lg, padding: spacing.xl },
+  chatScreen: { flex: 1 },
+  chatHistory: { flex: 1 },
   eyebrow: { ...type.eyebrow, color: colors.figmaYellow },
   title: { ...type.title, color: colors.figmaText },
   subtitle: { ...type.body, color: colors.figmaText },

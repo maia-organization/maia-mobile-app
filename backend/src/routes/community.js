@@ -1,14 +1,22 @@
 const { randomUUID } = require('node:crypto');
 const sharp = require('sharp');
-const { and, asc, desc, eq, sql } = require('drizzle-orm');
+const { and, asc, desc, eq, isNull, sql } = require('drizzle-orm');
 const { db } = require('../db');
-const { communityPosts, postComments, postLikes, sessions, users } = require('../db/schema');
 const {
-  canViewPost,
+  communityPosts,
+  postComments,
+  postLikes,
+  sessions,
+  socialNotifications,
+  users
+} = require('../db/schema');
+const {
   notBlocked,
   postExists,
+  visiblePosts,
   visibleProfilePhoto
 } = require('../services/community');
+const { saveInteraction } = require('../services/socialNotifications');
 const { errorResponse, successResponse } = require('../utils/response');
 
 const MAX_PHOTOS = 3;
@@ -67,36 +75,12 @@ function validPost(body) {
 module.exports = async function communityRoutes(app) {
   app.get('/feed', { preHandler: app.authenticate }, async (request, reply) => {
     reply.header('Cache-Control', 'private, no-store');
-    const posts = await db
-      .select({
-        id: communityPosts.id,
-        author_id: communityPosts.userId,
-        author_name: users.name,
-        author_photo: visibleProfilePhoto(request.user.sub),
-        message: communityPosts.message,
-        photos: communityPosts.photos,
-        route: sql`case when ${communityPosts.includeRoute} then ${sessions.route} else null end`,
-        is_owner: sql`${communityPosts.userId} = ${request.user.sub}`,
-        visibility: communityPosts.visibility,
-        session_id: communityPosts.sessionId,
-        created_at: communityPosts.createdAt,
-        distance: sessions.distance,
-        duration: sessions.duration,
-        average_pace: sessions.averagePace,
-        likes_count: sql`(select count(*) from post_likes where post_id = ${communityPosts.id})`,
-        liked_by_me: sql`exists(select 1 from post_likes where post_id = ${communityPosts.id} and user_id = ${request.user.sub})`,
-        comments_count: sql`(select count(*) from post_comments where post_id = ${communityPosts.id} and ${notBlocked(request.user.sub, postComments.userId)})`
-      })
-      .from(communityPosts)
-      .innerJoin(users, eq(communityPosts.userId, users.id))
-      .leftJoin(sessions, eq(communityPosts.sessionId, sessions.id))
-      .where(canViewPost(request.user.sub))
-      .orderBy(
-        desc(
-          sql`exists(select 1 from user_follows where follower_id = ${request.user.sub} and followed_id = ${communityPosts.userId})`
-        ),
-        desc(communityPosts.createdAt)
-      );
+    const posts = await visiblePosts(db, request.user.sub).orderBy(
+      desc(
+        sql`exists(select 1 from user_follows where follower_id = ${request.user.sub} and followed_id = ${communityPosts.userId})`
+      ),
+      desc(communityPosts.createdAt)
+    );
     return successResponse({ posts });
   });
 
@@ -189,12 +173,11 @@ module.exports = async function communityRoutes(app) {
   app.post('/posts/:id/likes', { preHandler: app.authenticate }, async (request, reply) => {
     if (!UUID.test(request.params.id))
       return reply.status(400).send(errorResponse('VALIDATION_ERROR', 'Publication invalide.'));
-    if (!(await postExists(request.params.id, request.user.sub)))
+    const result = await saveInteraction(request, (tx, values) =>
+      tx.insert(postLikes).values(values).onConflictDoNothing().returning()
+    );
+    if (!result)
       return reply.status(404).send(errorResponse('POST_NOT_FOUND', 'Publication introuvable.'));
-    await db
-      .insert(postLikes)
-      .values({ postId: request.params.id, userId: request.user.sub })
-      .onConflictDoNothing();
     return successResponse({ liked: true });
   });
 
@@ -203,9 +186,22 @@ module.exports = async function communityRoutes(app) {
       return reply.status(400).send(errorResponse('VALIDATION_ERROR', 'Publication invalide.'));
     if (!(await postExists(request.params.id, request.user.sub)))
       return reply.status(404).send(errorResponse('POST_NOT_FOUND', 'Publication introuvable.'));
-    await db
-      .delete(postLikes)
-      .where(and(eq(postLikes.postId, request.params.id), eq(postLikes.userId, request.user.sub)));
+    await db.transaction(async (tx) => {
+      const [removed] = await tx
+        .delete(postLikes)
+        .where(and(eq(postLikes.postId, request.params.id), eq(postLikes.userId, request.user.sub)))
+        .returning();
+      if (removed)
+        await tx
+          .delete(socialNotifications)
+          .where(
+            and(
+              eq(socialNotifications.postId, removed.postId),
+              eq(socialNotifications.actorId, removed.userId),
+              isNull(socialNotifications.commentId)
+            )
+          );
+    });
     return successResponse({ liked: false });
   });
 
@@ -244,16 +240,14 @@ module.exports = async function communityRoutes(app) {
       request.body.message.trim().length > 500
     )
       return reply.status(400).send(errorResponse('VALIDATION_ERROR', 'Commentaire invalide.'));
-    if (!(await postExists(request.params.id, request.user.sub)))
+    const result = await saveInteraction(request, (tx, values) =>
+      tx
+        .insert(postComments)
+        .values({ ...values, message: request.body.message.trim() })
+        .returning()
+    );
+    if (!result)
       return reply.status(404).send(errorResponse('POST_NOT_FOUND', 'Publication introuvable.'));
-    const [comment] = await db
-      .insert(postComments)
-      .values({
-        message: request.body.message.trim(),
-        postId: request.params.id,
-        userId: request.user.sub
-      })
-      .returning();
-    return reply.status(201).send(successResponse({ comment }));
+    return reply.status(201).send(successResponse({ comment: result.interaction }));
   });
 };
