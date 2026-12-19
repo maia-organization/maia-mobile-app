@@ -512,3 +512,11 @@ Frontend mobile
 Gestion des permissions notifications au premier lancement
 Activation/désactivation dans les paramètres du profil
 Redirection vers l'écran concerné au tap sur la notification
+
+
+### Préférences de course, ressenti avant course et GPS
+
+- `GET/PUT /users/me/running-preferences` : jours UTC (dimanche = 0), fréquence de 1 au nombre de jours disponibles, durée de 10 à 180 minutes, chronos facultatifs `five_k`/`ten_k` en secondes (300–18000). La réponse contient les préférences et les dates du programme des sept prochains jours. La fréquence et les jours alimentent `suggested_dates` du planning ; la durée influence les recommandations, les chronos fournissent une allure de référence personnelle.
+- `POST /sessions/start` accepte facultativement `pre_feedback` (notes énergie/fatigue/douleur/motivation de 1 à 5) et `accept_adaptation` (booléen). Le ressenti et le choix d’allègement sont enregistrés sur la séance, séparément de `session_feedback` après course. L’interface propose dix minutes de moins (minimum dix), en intensité douce, si énergie ≤ 2, fatigue ≥ 4 ou douleur ≥ 4. Le choix reste explicite.
+- Les coordonnées validées de fin de course sont conservées dans `sessions.route` avec les marqueurs de pause. `GET /sessions/:id/route` et `DELETE /sessions/:id/route` sont réservés à la propriétaire. Aucun trajet n’est inclus dans la liste des séances. Le détail est privé et non mis en cache.
+- Une publication accepte `include_route`, faux par défaut. Le feed retourne le trajet uniquement si ce choix est actif, selon les mêmes contrôles de visibilité et de blocage que la publication. Le trajet reste lié à la séance ; supprimer le trajet le retire immédiatement des publications. Conservation jusqu’à suppression manuelle ou suppression du compte (cascade), sans copie communautaire.

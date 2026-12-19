@@ -243,6 +243,9 @@ export function ProfileSettingsScreen({ navigation, onLogout }) {
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.screen}>
+        <BrandButton onPress={() => navigation.navigate('RunningPreferences')} variant="ghost">
+          Préférences de course
+        </BrandButton>
         <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.title}>Paramètres</Text>
         <SettingsSection

@@ -15,6 +15,7 @@ jest.mock('@react-navigation/native', () => ({
 }));
 
 jest.mock('../services/userApi', () => ({
+  getSessionRoute: jest.fn().mockResolvedValue({ coordinates: [] }),
   getNotificationSettings: jest.fn(),
   getSessionHistory: jest.fn(),
   getStats: jest.fn(),

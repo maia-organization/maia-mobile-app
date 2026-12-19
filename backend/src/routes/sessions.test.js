@@ -129,6 +129,7 @@ describe('session completion route', () => {
     expect(set).toHaveBeenCalledWith({
       averagePace: null,
       distance: 0,
+      route: [],
       duration: expect.any(Number),
       endTime: expect.any(Date),
       status: 'completed'

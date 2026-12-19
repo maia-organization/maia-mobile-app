@@ -1,3 +1,4 @@
+import { SessionRoute } from '../components/SessionRoute';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
@@ -336,6 +337,7 @@ export function StatsScreen({ navigation }) {
                             />
                           </View>
                         ) : null}
+                        {expanded && <SessionRoute sessionId={session.id} />}
                       </View>
                     );
                   })}

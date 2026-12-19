@@ -4,7 +4,10 @@ import { Alert } from 'react-native';
 import { SessionSummaryScreen } from './SessionSummaryScreen';
 import { completeSession } from '../services/userApi';
 
-jest.mock('../services/userApi', () => ({ completeSession: jest.fn() }));
+jest.mock('../services/userApi', () => ({
+  completeSession: jest.fn(),
+  getSessionRoute: jest.fn().mockResolvedValue({ coordinates: [] })
+}));
 
 describe('SessionSummaryScreen UI', () => {
   const session = { average_pace: 360, distance: 5.4, duration: 1860 };
