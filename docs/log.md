@@ -1081,3 +1081,5 @@ J’ai repris les US #51 et #53 sur le schéma actuel avec la migration `0022_pu
 J’ai configuré les transports FCM sur Android et Expo Push sur iOS, avec une surcharge Compose pour le secret serveur. Je conserve l’expiration de la session (7 jours) comme limite des envois et j’informe de la révocation native tentée en cas de déconnexion hors ligne. Les configurations natives Firebase et EAS restent nécessaires pour valider la livraison sur téléphone.
 
 J’ai validé les suites de tests backend et frontend, les huit scénarios PostgreSQL sur `maia_e2e_notifications`, les exports web et Android et les réglages sur une fenêtre mobile 390 × 844. Le scénario de rappels utilise le vrai worker et PostgreSQL avec un transport simulé, y compris les traitements concurrents, la rotation de jeton, la désactivation et la suppression du compte. Aucun volume de données personnel n’a été migré.
+
+J’ai fusionné la PR #190 sur `develop` (`9c4361e`) après validation des contrôles GitHub, dont SonarQube avec 96,7 % de couverture du nouveau code, aucune nouvelle anomalie et aucune duplication.
