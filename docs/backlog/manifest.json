@@ -486,8 +486,9 @@
       "title": "US - Ajouter une photo de profil",
       "priority": "P2",
       "estimate": 5,
-      "status": "Review",
-      "areas": ["frontend", "backend"]
+      "status": "Done",
+      "areas": ["frontend", "backend"],
+      "completedOn": "2026-12-19"
     },
     {
       "id": "US-AUTH-006",
@@ -546,8 +547,9 @@
       "title": "US - Ajouter des photos à une publication",
       "priority": "P2",
       "estimate": 8,
-      "status": "Review",
-      "areas": ["frontend", "backend"]
+      "status": "Done",
+      "areas": ["frontend", "backend"],
+      "completedOn": "2026-12-19"
     },
     {
       "id": "US-SESSION-003",
@@ -576,8 +578,9 @@
       "title": "US - Personnaliser les séances planifiées",
       "priority": "P2",
       "estimate": 5,
-      "status": "Review",
-      "areas": ["frontend", "backend"]
+      "status": "Done",
+      "areas": ["frontend", "backend"],
+      "completedOn": "2026-12-19"
     },
     {
       "id": "US-WORKOUT-002",
