@@ -1065,3 +1065,11 @@ J’ai intégré ces parcours aux choix par séance, aux étapes guidées et à 
 J’ai mis à jour les images Node vers 24.24.0 et fait exécuter les conteneurs de développement API et Expo par l’utilisateur non privilégié `node`. Les dépendances et le répertoire de travail appartiennent à cet utilisateur. Je limite les copies Docker aux sources, configurations et assets nécessaires. J’ai documenté les permissions requises pour les bind mounts Linux et les commandes Docker Compose v2.
 
 J’ai construit localement les deux images de développement, vérifié l’utilisation d’UID 1000 et les permissions des volumes, exécuté les migrations sur la base de test isolée et exporté Expo Web depuis le conteneur.
+
+## 19 décembre 2026 — Caractéristiques du cycle et journal d’humeur (US-CYCLE-004, US-CYCLE-005)
+
+J’ai ajouté un suivi personnel facultatif depuis l’écran Cycle. Je retiens la durée habituelle des règles et la régularité déclarée pour affiner les projections existantes et signaler leurs incertitudes. Les recommandations automatiques et le planning utilisent la durée renseignée. Je réutilise la saisie des symptômes existante. Les situations particulières et la contraception nécessitent des règles produit validées avant d’être collectées.
+
+J’ai ajouté cinq humeurs, une saisie datée, la modification et le retrait des entrées ainsi qu’un historique privé. L’accord explicite pour les nouvelles données est versionné et horodaté. Son retrait efface ces caractéristiques et le journal dans une transaction. La migration `0021_curved_makkari` ajoute les champs facultatifs et les entrées d’humeur. Le chantier transversal RGPD reste suivi dans #146.
+
+J’ai vérifié les parcours et les erreurs par tests API et UI, les projections sur les longueurs de cycles prises en charge, les accès privés et les cascades par sept scénarios PostgreSQL. La base `maia_e2e` contenait des migrations divergentes issues d’une précédente passe, j’ai donc migré une base de test neuve `maia_e2e_cycle` et préservé les données locales. L’export web et la validation mobile 390 × 844 passent. Le rendu sur appareil natif reste à confirmer.

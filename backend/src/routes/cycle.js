@@ -5,14 +5,18 @@ const { cycles, users } = require('../db/schema');
 const { getCycleView } = require('../services/cycle');
 const { errorResponse, successResponse } = require('../utils/response');
 const { isNumberInRange, isValidIsoDate } = require('../utils/validation');
+const registerCycleContext = require('./cycleContext');
 
 async function findCycle(userId) {
   const [cycle] = await db
     .select({
       cycleLength: cycles.cycleLength,
-      cycleStartDate: cycles.cycleStartDate
+      cycleStartDate: cycles.cycleStartDate,
+      periodLength: users.periodLength,
+      cycleRegularity: users.cycleRegularity
     })
     .from(cycles)
+    .innerJoin(users, eq(users.id, cycles.userId))
     .where(eq(cycles.userId, userId))
     .limit(1);
 
@@ -20,6 +24,7 @@ async function findCycle(userId) {
 }
 
 module.exports = async function cycleRoutes(app) {
+  await registerCycleContext(app);
   app.get('/', { preHandler: app.authenticate }, async (request, reply) => {
     const cycle = await findCycle(request.user.sub);
 
@@ -40,7 +45,8 @@ module.exports = async function cycleRoutes(app) {
       return reply.status(404).send(errorResponse('CYCLE_NOT_FOUND', 'Cycle introuvable.'));
     }
 
-    return successResponse(getCycleView(cycle.cycleStartDate, cycle.cycleLength));
+    reply.header('Cache-Control', 'private, no-store');
+    return successResponse(getCycleView(cycle.cycleStartDate, cycle.cycleLength, undefined, cycle));
   });
 
   app.put('/', { preHandler: app.authenticate }, async (request, reply) => {
@@ -68,18 +74,19 @@ module.exports = async function cycleRoutes(app) {
         return null;
       }
 
-      await transaction
+      const [profile] = await transaction
         .update(users)
         .set({ cycleLength, cycleStartDate })
-        .where(eq(users.id, request.user.sub));
+        .where(eq(users.id, request.user.sub))
+        .returning({ periodLength: users.periodLength, cycleRegularity: users.cycleRegularity });
 
-      return cycle;
+      return profile;
     });
 
     if (!updatedCycle) {
       return reply.status(404).send(errorResponse('CYCLE_NOT_FOUND', 'Cycle introuvable.'));
     }
 
-    return successResponse(getCycleView(cycleStartDate, cycleLength));
+    return successResponse(getCycleView(cycleStartDate, cycleLength, undefined, updatedCycle));
   });
 };

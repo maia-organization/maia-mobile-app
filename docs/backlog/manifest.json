@@ -517,7 +517,7 @@
       "title": "US - Préciser les caractéristiques de son cycle",
       "priority": "P2",
       "estimate": 8,
-      "status": "Backlog",
+      "status": "Review",
       "areas": ["frontend", "backend"]
     },
     {
@@ -527,7 +527,7 @@
       "title": "US - Tenir un journal quotidien d’humeur",
       "priority": "P2",
       "estimate": 5,
-      "status": "Backlog",
+      "status": "Review",
       "areas": ["frontend", "backend"]
     },
     {

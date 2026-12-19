@@ -77,9 +77,7 @@ describe('workout routes', () => {
       .mockReturnValueOnce(feedbackLookup([]))
       .mockReturnValueOnce(orderedLookup([]))
       .mockReturnValueOnce(limitedLookup(symptomEntries));
-    if (symptomEntries.length || runningPreferences) {
-      mockDb.select.mockReturnValueOnce(limitedLookup(completedSessions));
-    }
+    mockDb.select.mockReturnValueOnce(limitedLookup(completedSessions));
     mockDb.select
       .mockReturnValueOnce(
         limitedLookup([

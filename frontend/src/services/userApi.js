@@ -62,6 +62,22 @@ export function getCycleView() {
   return requestUser('/cycle/view');
 }
 
+export function getCycleContext() {
+  return requestUser('/cycle/context');
+}
+
+export function updateCycleContext(payload) {
+  return requestUser('/cycle/context', { body: JSON.stringify(payload), method: 'PUT' });
+}
+
+export function saveMood(date, mood) {
+  return requestUser(`/cycle/moods/${date}`, { body: JSON.stringify({ mood }), method: 'PUT' });
+}
+
+export function removeMood(date) {
+  return requestUser(`/cycle/moods/${date}`, { method: 'DELETE' });
+}
+
 export function getTodayWorkout() {
   return requestUser('/workouts/today');
 }
