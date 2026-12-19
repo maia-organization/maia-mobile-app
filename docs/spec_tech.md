@@ -471,6 +471,15 @@ Réponse
 Frontend mobile (MainTabNavigator → Stats)
 Dashboard avec KPI sous forme de cartes
 Rafraîchissement après chaque session terminée
+Progrès détaillés — `GET /stats/progress?period=week|month|year` 🔒
+- Périodes calendaires UTC (semaine du lundi au dimanche), `week` par défaut, 400 si invalide.
+- Calcul sur toutes les séances terminées de l’utilisatrice dont le début n’est pas futur, indépendamment de la pagination de l’historique.
+- `current` et `previous` : `total_sessions`, `total_distance` (km), `total_duration` (secondes). La comparaison porte sur la période calendaire précédente complète ; la période courante peut être incomplète.
+- `distance_change` : différence en km, nulle si une des deux périodes est sans séance.
+- `buckets` : totaux par jour en semaine/mois, par mois sur l’année, y compris les intervalles vides ; `start` est une date ISO UTC.
+- `regularity` : huit semaines avec leurs totaux, semaine courante incluse.
+- `records` : `longest_distance`, `longest_duration`, `fastest_average_pace` sur l’historique complet. Chaque record contient `session_id`, `date`, `value` (km, secondes, minutes/km), ou `null` sans mesure positive disponible. L’allure moyenne compare des sorties de distances différentes et ne constitue pas un record sur une distance normalisée.
+
 4.5 Historique des entraînements
 Endpoint : GET /sessions?user_id=me&limit=50&offset=0 🔒
 Pagination : 50 sessions par page (défaut)
@@ -478,6 +487,13 @@ Réponse : liste des sessions avec date, durée, distance, statut
 Frontend mobile (MainTabNavigator → Stats)
 Liste scrollable
 Détail par session au tap
+Détail — `GET /sessions/:id` 🔒
+Retourne `session` avec les métriques existantes, dates et `feedback` (`energy`, `fatigue`, `motivation`, `pain`, notes 1–5 ou null), ou `feedback: null`. 400 pour UUID invalide, 404 si séance absente ou appartenant à une autre utilisatrice. Le cycle historique, les étapes, les points GPS et les allures par kilomètre ne sont pas stockés et ne sont pas reconstitués.
+
+Suppression — `DELETE /sessions/:id` 🔒
+Réservée aux séances terminées de l’utilisatrice authentifiée. 400 pour UUID invalide ; 404 pour séance absente, active ou appartenant à autrui. Succès 200 : `{ success: true, data: { deleted_session_id } }`.
+La suppression atomique utilise les cascades PostgreSQL existantes : ressenti et publication liée (photos, commentaires, mentions J’aime et signalements liés). Statistiques, records et progression hebdomadaire sont recalculés à la lecture. La définition de l’objectif, les symptômes quotidiens, le cycle et le planning sont conservés. Le frontend confirme ces conséquences, conserve la séance en cas d’erreur et recharge historique, totaux, objectif et progrès après succès. L’historique permet de charger les pages suivantes de 50 séances.
+
 EPIC 5 - Notifications
 5.1 Notifications d'entraînement
 Service : Firebase Cloud Messaging (FCM)

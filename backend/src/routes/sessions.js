@@ -164,6 +164,55 @@ module.exports = async function sessionRoutes(app) {
     return successResponse({ feedback });
   });
 
+  app.delete('/:id', { preHandler: app.authenticate }, async (request, reply) => {
+    if (!UUID_PATTERN.test(request.params.id)) {
+      return reply
+        .status(400)
+        .send(errorResponse('VALIDATION_ERROR', "L'identifiant de la séance est invalide."));
+    }
+    // One scoped DELETE makes ownership, completion and cascades atomic.
+    const [deleted] = await db
+      .delete(sessions)
+      .where(
+        and(
+          eq(sessions.id, request.params.id),
+          eq(sessions.userId, request.user.sub),
+          eq(sessions.status, 'completed')
+        )
+      )
+      .returning({ id: sessions.id });
+    if (!deleted) {
+      return reply
+        .status(404)
+        .send(errorResponse('SESSION_NOT_FOUND', 'Séance terminée introuvable.'));
+    }
+    return successResponse({ deleted_session_id: deleted.id });
+  });
+
+  app.get('/:id', { preHandler: app.authenticate }, async (request, reply) => {
+    if (!UUID_PATTERN.test(request.params.id)) {
+      return reply
+        .status(400)
+        .send(errorResponse('VALIDATION_ERROR', "L'identifiant de la séance est invalide."));
+    }
+    const session = await findSession(request.params.id, request.user.sub);
+    if (!session)
+      return reply.status(404).send(errorResponse('SESSION_NOT_FOUND', 'Séance introuvable.'));
+    const [feedback] = await db
+      .select({
+        energy: sessionFeedback.energy,
+        fatigue: sessionFeedback.fatigue,
+        motivation: sessionFeedback.motivation,
+        pain: sessionFeedback.pain
+      })
+      .from(sessionFeedback)
+      .where(eq(sessionFeedback.sessionId, session.id))
+      .limit(1);
+    return successResponse({
+      session: { ...sessionFieldsFromRecord(session), feedback: feedback ?? null }
+    });
+  });
+
   app.get('/', { preHandler: app.authenticate }, async (request, reply) => {
     const limit = request.query?.limit === undefined ? 50 : Number(request.query.limit);
     const offset = request.query?.offset === undefined ? 0 : Number(request.query.offset);

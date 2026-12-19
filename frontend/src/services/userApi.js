@@ -205,8 +205,8 @@ export function saveWeeklyGoal(payload) {
   return requestUser('/goals/weekly', { body: JSON.stringify(payload), method: 'PUT' });
 }
 
-export function getSessionHistory() {
-  return requestUser('/sessions?limit=50&offset=0');
+export function getSessionHistory(offset = 0) {
+  return requestUser(`/sessions?limit=50&offset=${offset}`);
 }
 
 export function getPlanning(weekStart) {
@@ -277,4 +277,16 @@ export function updatePrivacySettings(payload) {
 
 export function updatePlannedWorkout(id, payload) {
   return requestUser(`/planning/${id}`, { body: JSON.stringify(payload), method: 'PUT' });
+}
+
+export function getProgress(period = 'week') {
+  return requestUser(`/stats/progress?period=${encodeURIComponent(period)}`);
+}
+
+export function getSessionDetail(id) {
+  return requestUser(`/sessions/${encodeURIComponent(id)}`);
+}
+
+export function deleteSession(id) {
+  return requestUser(`/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
