@@ -17,8 +17,11 @@ const sessionFields = {
   intensity: sessions.intensity,
   start_time: sessions.startTime,
   status: sessions.status,
+  pre_feedback: sessions.preFeedback,
+  pre_adapted: sessions.preAdapted,
   type: sessions.type
 };
+const { needsRecovery } = require('../services/workouts');
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function isUniqueViolation(error) {
@@ -69,6 +72,12 @@ function stopSession(session, coordinates, status, stepResults) {
   }
   return updateSession(session, {
     ...metrics,
+    route: coordinates.map(({ lat, lng, timestamp, paused }) => ({
+      lat,
+      lng,
+      timestamp,
+      paused: Boolean(paused)
+    })),
     ...(stepResults ? { stepResults } : {}),
     endTime,
     status
@@ -77,10 +86,21 @@ function stopSession(session, coordinates, status, stepResults) {
 
 module.exports = async function sessionRoutes(app) {
   app.post('/start', { preHandler: app.authenticate }, async (request, reply) => {
+    const { pre_feedback: feedback, accept_adaptation: acceptAdaptation } = request.body || {};
+    if (
+      (feedback !== undefined && !isValidFeedback(feedback)) ||
+      (acceptAdaptation !== undefined && typeof acceptAdaptation !== 'boolean') ||
+      (acceptAdaptation && !feedback)
+    )
+      return reply
+        .status(400)
+        .send(errorResponse('VALIDATION_ERROR', 'Le ressenti avant course est invalide.'));
     const { type, intensity } = request.body || {};
 
     if (
-      request.body !== undefined &&
+      (type !== undefined ||
+        intensity !== undefined ||
+        (request.body !== undefined && feedback === undefined && acceptAdaptation === undefined)) &&
       (!['run', 'walk'].includes(type) ||
         !['low', 'moderate', 'progressive', 'high'].includes(intensity))
     ) {
@@ -100,10 +120,26 @@ module.exports = async function sessionRoutes(app) {
           )
         )
         .limit(1);
-      const steps = buildWorkoutSteps(workout?.duration ?? 30);
+      const preAdapted = Boolean(acceptAdaptation && needsRecovery(feedback));
+      const duration = workout?.duration ?? 30;
+      const steps = buildWorkoutSteps(preAdapted ? Math.max(10, duration - 10) : duration);
       const [session] = await db
         .insert(sessions)
-        .values({ intensity, steps, startTime: new Date(), type, userId: request.user.sub })
+        .values({
+          type,
+          intensity: preAdapted ? 'low' : intensity,
+          steps,
+          startTime: new Date(),
+          userId: request.user.sub,
+          preFeedback: feedback
+            ? Object.fromEntries(
+                ['energy', 'fatigue', 'pain', 'motivation']
+                  .filter((key) => feedback[key] !== undefined)
+                  .map((key) => [key, feedback[key]])
+              )
+            : null,
+          preAdapted
+        })
         .returning({ session_id: sessions.id });
 
       return reply.status(201).send(successResponse({ ...session, steps }));
@@ -270,6 +306,29 @@ module.exports = async function sessionRoutes(app) {
     return successResponse({ feedback });
   });
 
+  app.get('/:id/route', { preHandler: app.authenticate }, async (request, reply) => {
+    if (!UUID_PATTERN.test(request.params.id))
+      return reply.status(400).send(errorResponse('VALIDATION_ERROR', 'Identifiant invalide.'));
+    const session = await findSession(request.params.id, request.user.sub);
+    if (!session)
+      return reply.status(404).send(errorResponse('SESSION_NOT_FOUND', 'Séance introuvable.'));
+    reply.header('Cache-Control', 'private, no-store');
+    return successResponse({ coordinates: session.route || [] });
+  });
+
+  app.delete('/:id/route', { preHandler: app.authenticate }, async (request, reply) => {
+    if (!UUID_PATTERN.test(request.params.id))
+      return reply.status(400).send(errorResponse('VALIDATION_ERROR', 'Identifiant invalide.'));
+    const [session] = await db
+      .update(sessions)
+      .set({ route: null })
+      .where(and(eq(sessions.id, request.params.id), eq(sessions.userId, request.user.sub)))
+      .returning({ id: sessions.id });
+    if (!session)
+      return reply.status(404).send(errorResponse('SESSION_NOT_FOUND', 'Séance introuvable.'));
+    return reply.status(204).send();
+  });
+
   app.delete('/:id', { preHandler: app.authenticate }, async (request, reply) => {
     if (!UUID_PATTERN.test(request.params.id)) {
       return reply
@@ -358,6 +417,8 @@ function sessionFieldsFromRecord(session) {
     id: session.id,
     intensity: session.intensity,
     start_time: session.startTime,
+    pre_feedback: session.preFeedback,
+    pre_adapted: session.preAdapted,
     status: session.status,
     type: session.type
   };

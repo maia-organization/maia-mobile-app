@@ -108,6 +108,8 @@ describe('session start route', () => {
       type: 'walk',
       intensity: 'moderate',
       steps: expect.any(Array),
+      preFeedback: null,
+      preAdapted: false,
       startTime: expect.any(Date),
       userId
     });
@@ -138,9 +140,53 @@ describe('session start route', () => {
       type: undefined,
       intensity: undefined,
       steps: expect.any(Array),
+      preFeedback: null,
+      preAdapted: false,
       startTime: expect.any(Date),
       userId
     });
+  });
+
+  test.each([
+    [{ fatigue: 5 }, true, 'low', 20],
+    [{ fatigue: 5 }, false, 'high', 30],
+    [{ energy: 5 }, true, 'high', 30]
+  ])(
+    'persists optional pre-run feedback and adjusts steps only on accepted recovery',
+    async (feedback, accept, intensity, minutes) => {
+      const values = jest
+        .fn()
+        .mockReturnValue({ returning: async () => [{ session_id: sessionId }] });
+      mockDb.insert.mockReturnValue({ values });
+      const response = await start({
+        type: 'run',
+        intensity: 'high',
+        pre_feedback: feedback,
+        accept_adaptation: accept
+      });
+      expect(response.statusCode).toBe(201);
+      expect(response.json().data.steps.reduce((sum, step) => sum + step.target_duration, 0)).toBe(
+        minutes * 60
+      );
+      expect(values).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'run',
+          intensity,
+          preFeedback: feedback,
+          preAdapted: intensity === 'low'
+        })
+      );
+    }
+  );
+
+  test.each([
+    { pre_feedback: { fatigue: 6 } },
+    { pre_feedback: null },
+    { accept_adaptation: 'yes' },
+    { accept_adaptation: true }
+  ])('rejects invalid pre-run feedback %#', async (payload) => {
+    expect((await start(payload)).statusCode).toBe(400);
+    expect(mockDb.insert).not.toHaveBeenCalled();
   });
 
   test('rejects a concurrent start when the active-session constraint is violated', async () => {
@@ -285,6 +331,7 @@ describe('session completion route', () => {
     expect(set).toHaveBeenCalledWith({
       averagePace: null,
       distance: 0,
+      route: [],
       duration: expect.any(Number),
       endTime: expect.any(Date),
       status: 'completed'
@@ -479,6 +526,8 @@ describe('structured sessions', () => {
       expect(values).toHaveBeenCalledWith({
         userId,
         steps: buildWorkoutSteps(duration ?? 30),
+        preFeedback: null,
+        preAdapted: false,
         startTime: expect.any(Date)
       });
     }
@@ -549,4 +598,43 @@ describe('structured sessions', () => {
       expect(mockDb.update).not.toHaveBeenCalled();
     }
   );
+});
+
+describe('private session route', () => {
+  let app;
+  let authorization;
+  beforeAll(async () => {
+    app = buildApp({ logger: false });
+    await app.ready();
+    authorization = `Bearer ${app.jwt.sign({ sub: userId })}`;
+  });
+  afterAll(async () => app.close());
+  beforeEach(() => jest.resetAllMocks());
+  function request(method, id = sessionId) {
+    return app.inject({ method, url: `/sessions/${id}/route`, headers: { authorization } });
+  }
+  test.each(['GET', 'DELETE'])('rejects an invalid identifier for %s', async (method) => {
+    expect((await request(method, 'invalid')).statusCode).toBe(400);
+    expect(mockDb.select).not.toHaveBeenCalled();
+    expect(mockDb.update).not.toHaveBeenCalled();
+  });
+  test.each([{ route: null }, { route: [{ lat: 48, lng: 2, paused: true }] }])(
+    'returns the owned route without caching',
+    async ({ route }) => {
+      mockDb.select.mockReturnValueOnce(sessionLookup([{ ...storedCompletedSession, route }]));
+      const response = await request('GET');
+      expect(response.statusCode).toBe(200);
+      expect(response.json().data.coordinates).toEqual(route || []);
+      expect(response.headers['cache-control']).toBe('private, no-store');
+    }
+  );
+  test('does not disclose a missing or foreign route', async () => {
+    mockDb.select.mockReturnValueOnce(sessionLookup([]));
+    expect((await request('GET')).statusCode).toBe(404);
+  });
+  test.each([true, false])('deletes only an owned route', async (exists) => {
+    const set = mockSessionUpdate(exists ? [{ id: sessionId }] : []);
+    expect((await request('DELETE')).statusCode).toBe(exists ? 204 : 404);
+    expect(set).toHaveBeenCalledWith({ route: null });
+  });
 });

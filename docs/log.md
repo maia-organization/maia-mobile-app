@@ -1046,3 +1046,16 @@ J’ai ajouté le choix indépendant du type et de l’intensité sur l’accuei
 J’ai introduit le statut `pending` via la migration `0019_slim_warlock`. L’arrêt conserve les métriques en attente d’une décision. Le récapitulatif permet d’enregistrer la séance ou de confirmer sa suppression. Les séances en attente sont exclues de l’historique, des objectifs et du partage. Les appels répétés d’arrêt, de validation et d’abandon permettent de réessayer après une erreur. J’ai également rendu le ressenti accessible après une publication.
 
 J’ai limité les contrôles locaux aux tests ciblés des routes de séance et des écrans d’arrêt, de récapitulatif, de publication et de ressenti, ainsi qu’au lint des fichiers modifiés. Le scénario PostgreSQL est adapté et reste à exécuter avec la validation globale du prochain lot de version.
+
+
+### 2026-12-19 — US-ONBOARDING-002, US-FEEDBACK-002, US-SESSION-005 (#150, #153, #159)
+
+J’ai ajouté les préférences de course modifiables depuis les réglages, avec préparation et confirmation du programme avant l’accès aux séances. Les disponibilités et la fréquence alimentent les jours conseillés du planning, la durée ajuste les recommandations et les chronos donnent un repère d’allure personnel.
+
+J’ai placé une saisie facultative avant le démarrage. Je propose explicitement un allègement selon le ressenti et conserve séparément la réponse avant course et celle après course.
+
+J’ai conservé le trajet GPS sur la séance et ajouté une carte native pendant la course, au récapitulatif, dans l’historique et dans les publications qui choisissent de le partager. Les pauses coupent les segments. Je protège le trajet par la propriété de la séance et la visibilité de la publication ; sa suppression retire aussi les lectures communautaires. Je documente la conservation jusqu’à suppression et la configuration Google Maps du binaire Android. La migration `0020_nosy_azazel` versionne ces ajouts.
+
+J’ai vérifié les parcours et les erreurs par tests UI, la séparation des ressentis, la persistance du programme, les pauses GPS, les accès et la suppression avec un scénario PostgreSQL sur `maia_e2e`. Les suites globales passent (170 tests backend, 123 frontend), ainsi que l’export Android. J’ai également joué le parcours sur une fenêtre mobile 390 × 844 avec captures : préparation du programme, allègement accepté, suivi GPS, pause/reprise et récapitulatif. Aucune migration n’a été appliquée sur la base personnelle. La carte native reste à confirmer sur appareil, aucun émulateur n’étant actif.
+
+J’ai intégré ces parcours aux choix par séance, aux étapes guidées et à la validation ou l’abandon du récapitulatif. J’ai ajouté des tests backend pour les préférences, l’allègement et les accès au GPS. La migration et les six scénarios PostgreSQL s’exécutent sur une base de test isolée, ainsi que les 236 tests backend et 141 tests frontend.

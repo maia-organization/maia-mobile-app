@@ -1,3 +1,4 @@
+import { SessionRoute } from '../components/SessionRoute';
 import { RaceGoal } from '../components/RaceGoal';
 import { useCallback, useState } from 'react';
 import {
@@ -402,6 +403,7 @@ export function StatsScreen({ navigation }) {
                             />
                           </>
                         ) : null}
+                        {expanded && <SessionRoute sessionId={session.id} />}
                       </View>
                     );
                   })}

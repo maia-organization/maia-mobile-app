@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { WorkoutSteps } from '../components/WorkoutSteps';
 import { BrandButton } from '../components/BrandButton';
-import { adaptTodayWorkout, getTodayWorkout, startSession } from '../services/userApi';
+import { adaptTodayWorkout, getTodayWorkout } from '../services/userApi';
 import { colors, fonts, radius, spacing, type } from '../theme';
 import { intensityLabels, workoutTypeLabels } from '../utils/sessionFormat';
 
@@ -67,11 +67,7 @@ export function HomeScreen({ navigation }) {
     setStartError('');
     setIsStarting(true);
     try {
-      const { session_id: sessionId, steps } = await startSession({
-        intensity: selection.intensity,
-        type: selection.type
-      });
-      navigation.navigate('Session', { sessionId, ...(steps ? { steps } : {}) });
+      navigation.navigate('PreSession', { workout: { ...workout, ...selection } });
     } catch (nextError) {
       setStartError(nextError.message);
     } finally {
@@ -167,6 +163,11 @@ export function HomeScreen({ navigation }) {
               <View style={styles.metrics}>
                 <View style={styles.metric}>
                   <Text style={styles.metricValue}>{workout.duration} min</Text>
+                  {!!workout.reference_pace && (
+                    <Text style={styles.metricLabel}>
+                      Repère personnel : {workout.reference_pace.toFixed(1)} min/km
+                    </Text>
+                  )}
                   <Text style={styles.metricLabel}>Durée</Text>
                 </View>
                 <View style={styles.metric}>

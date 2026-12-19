@@ -5,6 +5,7 @@ const { plannedWorkouts, users } = require('../db/schema');
 const { getCycleView } = require('../services/cycle');
 const { getWorkoutRecommendation } = require('../services/workouts');
 const { errorResponse, successResponse } = require('../utils/response');
+const { programFor } = require('../utils/runningPreferences');
 const { isValidIsoDate } = require('../utils/validation');
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
@@ -61,7 +62,8 @@ async function findProfile(userId) {
       cycleLength: users.cycleLength,
       cycleStartDate: users.cycleStartDate,
       goal: users.goal,
-      level: users.level
+      level: users.level,
+      runningPreferences: users.runningPreferences
     })
     .from(users)
     .where(eq(users.id, userId))
@@ -143,6 +145,9 @@ module.exports = async function planningRoutes(app) {
       );
 
     return successResponse({
+      suggested_dates: profile.runningPreferences
+        ? programFor(profile.runningPreferences, weekStart)
+        : [],
       sessions: records.map((record) => plannedFields(record, profile)),
       week_start: formatDate(weekStart)
     });

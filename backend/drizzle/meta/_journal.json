@@ -141,6 +141,13 @@
       "when": 1797680530269,
       "tag": "0019_slim_warlock",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797680918159,
+      "tag": "0020_nosy_azazel",
+      "breakpoints": true
     }
   ]
 }

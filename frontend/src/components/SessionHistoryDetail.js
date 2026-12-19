@@ -93,8 +93,7 @@ export function SessionHistoryDetail({ session, onDeleted }) {
             <Text style={styles.text}>Aucun ressenti enregistré.</Text>
           )}
           <Text style={styles.caption}>
-            Le tracé, l’allure au kilomètre et le cycle à la date de cette sortie ne sont pas
-            enregistrés.
+            L’allure au kilomètre et le cycle à la date de cette sortie ne sont pas enregistrés.
           </Text>
         </>
       ) : null}

@@ -5,6 +5,7 @@ import { completeSession, discardSession } from '../services/userApi';
 
 jest.mock('../services/userApi', () => ({
   completeSession: jest.fn(),
+  getSessionRoute: jest.fn().mockResolvedValue({ coordinates: [] }),
   discardSession: jest.fn()
 }));
 

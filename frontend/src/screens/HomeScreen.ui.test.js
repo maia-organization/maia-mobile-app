@@ -31,16 +31,13 @@ describe('HomeScreen UI', () => {
   });
 
   it('affiche l’encouragement adapté puis démarre la séance', async () => {
-    const steps = [{ kind: 'warmup', title: 'Échauffement', target_duration: 60 }];
-    startSession.mockResolvedValue({ session_id: 'session-1', steps });
     const view = await render(<HomeScreen navigation={navigation} onLogout={jest.fn()} />);
 
     expect(await view.findByText(workout.encouragement)).toBeTruthy();
     await fireEvent.press(view.getByRole('button', { name: 'Lancer ma séance' }));
 
-    expect(startSession).toHaveBeenCalledTimes(1);
-    expect(startSession).toHaveBeenCalledWith({ intensity: 'progressive', type: 'run' });
-    expect(navigation.navigate).toHaveBeenCalledWith('Session', { sessionId: 'session-1', steps });
+    expect(startSession).not.toHaveBeenCalled();
+    expect(navigation.navigate).toHaveBeenCalledWith('PreSession', { workout });
   });
 
   it('affiche une erreur de chargement et permet de réessayer', async () => {
@@ -88,7 +85,6 @@ describe('HomeScreen UI', () => {
     const view = await render(<HomeScreen navigation={navigation} />);
 
     expect(await view.findByRole('button', { name: 'Lancer une nouvelle séance' })).toBeTruthy();
-    startSession.mockResolvedValue({ session_id: 'session-2' });
     await fireEvent.press(view.getByRole('button', { name: 'Marche' }));
     await fireEvent.press(view.getByRole('button', { name: 'Douce' }));
     expect(view.getByText('✓ Séance terminée')).toBeTruthy();
@@ -96,43 +92,10 @@ describe('HomeScreen UI', () => {
     expect(view.getByRole('button', { name: 'Douce', selected: true })).toBeTruthy();
     expect(adaptTodayWorkout).not.toHaveBeenCalled();
     await fireEvent.press(view.getByRole('button', { name: 'Lancer une nouvelle séance' }));
-    expect(startSession).toHaveBeenCalledWith({ intensity: 'low', type: 'walk' });
-    expect(navigation.navigate).toHaveBeenCalledWith('Session', { sessionId: 'session-2' });
-  });
-
-  it('conserve les choix après un échec du démarrage et permet de réessayer', async () => {
-    getTodayWorkout.mockResolvedValue({ ...workout, completed: true });
-    startSession
-      .mockRejectedValueOnce(new Error('Une séance est déjà en cours.'))
-      .mockResolvedValueOnce({ session_id: 'session-2' });
-    const view = await render(<HomeScreen navigation={navigation} />);
-    await view.findByRole('button', { name: 'Lancer une nouvelle séance' });
-    await fireEvent.press(view.getByRole('button', { name: 'Élevée' }));
-    await fireEvent.press(view.getByRole('button', { name: 'Lancer une nouvelle séance' }));
-    expect(await view.findByText('Une séance est déjà en cours.')).toBeTruthy();
-    expect(navigation.navigate).not.toHaveBeenCalled();
-    expect(view.getByRole('button', { name: 'Élevée', selected: true })).toBeTruthy();
-    await fireEvent.press(view.getByRole('button', { name: 'Lancer une nouvelle séance' }));
-    expect(startSession).toHaveBeenCalledTimes(2);
-    expect(startSession).toHaveBeenLastCalledWith({ intensity: 'high', type: 'run' });
-    expect(navigation.navigate).toHaveBeenCalledWith('Session', { sessionId: 'session-2' });
-  });
-
-  it('désactive les choix et le lancement pendant le démarrage', async () => {
-    let resolveStart;
-    startSession.mockReturnValueOnce(
-      new Promise((resolve) => {
-        resolveStart = resolve;
-      })
-    );
-    const view = await render(<HomeScreen navigation={navigation} />);
-    await fireEvent.press(await view.findByRole('button', { name: 'Lancer ma séance' }));
-    const pending = view.getByRole('button', { name: 'Démarrage…', disabled: true });
-    expect(view.getByRole('button', { name: 'Marche', disabled: true })).toBeTruthy();
-    await fireEvent.press(pending);
-    expect(startSession).toHaveBeenCalledTimes(1);
-    resolveStart({ session_id: 'session-1' });
-    await waitFor(() => expect(navigation.navigate).toHaveBeenCalledTimes(1));
+    expect(startSession).not.toHaveBeenCalled();
+    expect(navigation.navigate).toHaveBeenCalledWith('PreSession', {
+      workout: { ...workout, completed: true, intensity: 'low', type: 'walk' }
+    });
   });
 
   it('affiche l’erreur de l’adaptation impossible', async () => {
