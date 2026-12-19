@@ -1,6 +1,7 @@
 const mockDb = {
   delete: jest.fn(),
   insert: jest.fn(),
+  delete: jest.fn(),
   select: jest.fn(),
   update: jest.fn()
 };
@@ -26,6 +27,8 @@ const storedCompletedSession = {
 };
 
 const storedCompletedSessionResponse = {
+  steps: [],
+  step_results: [],
   average_pace: 6,
   distance: 5,
   duration: 1800,
@@ -83,6 +86,7 @@ describe('session start route', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
+    mockDb.select.mockReturnValue(sessionLookup([]));
   });
 
   function start(payload) {
@@ -104,6 +108,7 @@ describe('session start route', () => {
     expect(values).toHaveBeenCalledWith({
       type: 'walk',
       intensity: 'moderate',
+      steps: expect.any(Array),
       startTime: expect.any(Date),
       userId
     });
@@ -133,6 +138,7 @@ describe('session start route', () => {
     expect(values).toHaveBeenCalledWith({
       type: undefined,
       intensity: undefined,
+      steps: expect.any(Array),
       startTime: expect.any(Date),
       userId
     });
@@ -164,6 +170,70 @@ describe('session completion route', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
+  });
+
+  test('deletes only an owned completed session using one scoped statement', async () => {
+    const where = jest.fn(() => ({ returning: jest.fn().mockResolvedValue([{ id: sessionId }]) }));
+    mockDb.delete.mockReturnValueOnce({ where });
+    const response = await app.inject({
+      method: 'DELETE',
+      url: `/sessions/${sessionId}`,
+      headers: { authorization }
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().data.deleted_session_id).toBe(sessionId);
+    const { PgDialect } = require('drizzle-orm/pg-core');
+    const query = new PgDialect().sqlToQuery(where.mock.calls[0][0]);
+    expect(query.params).toEqual([sessionId, userId, 'completed']);
+  });
+
+  test.each([
+    [{}, sessionId, 401],
+    [{}, 'invalid', 401]
+  ])('requires authentication for deletion', async (headers, id, status) => {
+    const response = await app.inject({ method: 'DELETE', url: `/sessions/${id}`, headers });
+    expect(response.statusCode).toBe(status);
+    expect(mockDb.delete).not.toHaveBeenCalled();
+  });
+
+  test('validates deletion ids and returns 404 for another owner, active or missing session', async () => {
+    const invalid = await app.inject({
+      method: 'DELETE',
+      url: '/sessions/invalid',
+      headers: { authorization }
+    });
+    expect(invalid.statusCode).toBe(400);
+    expect(mockDb.delete).not.toHaveBeenCalled();
+    mockDb.delete.mockReturnValueOnce({ where: () => ({ returning: async () => [] }) });
+    const response = await app.inject({
+      method: 'DELETE',
+      url: `/sessions/${sessionId}`,
+      headers: { authorization }
+    });
+    expect(response.statusCode).toBe(404);
+  });
+
+  test('returns stored detail and feedback only to the owner', async () => {
+    mockDb.select
+      .mockReturnValueOnce(sessionLookup([storedCompletedSession]))
+      .mockReturnValueOnce(sessionLookup([{ energy: 4, fatigue: 2, motivation: null, pain: 1 }]));
+    const response = await app.inject({
+      method: 'GET',
+      url: `/sessions/${sessionId}`,
+      headers: { authorization }
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().data.session).toEqual({
+      ...storedCompletedSessionResponse,
+      feedback: { energy: 4, fatigue: 2, motivation: null, pain: 1 }
+    });
+    mockDb.select.mockReturnValueOnce(sessionLookup([]));
+    const missing = await app.inject({
+      method: 'GET',
+      url: `/sessions/${sessionId}`,
+      headers: { authorization }
+    });
+    expect(missing.statusCode).toBe(404);
   });
 
   function completeSession(id = sessionId, headers = { authorization }) {
@@ -300,7 +370,11 @@ describe('session completion route', () => {
       });
     mockDb.select.mockReturnValueOnce(sessionLookup([]));
     const discard = () =>
-      app.inject({ headers: { authorization }, method: 'DELETE', url: `/sessions/${sessionId}` });
+      app.inject({
+        headers: { authorization },
+        method: 'DELETE',
+        url: `/sessions/${sessionId}/discard`
+      });
 
     expect((await discard()).statusCode).toBe(200);
     expect((await discard()).statusCode).toBe(200);
@@ -316,7 +390,7 @@ describe('session completion route', () => {
     const response = await app.inject({
       headers: { authorization },
       method: 'DELETE',
-      url: `/sessions/${sessionId}`
+      url: `/sessions/${sessionId}/discard`
     });
     expect(response.statusCode).toBe(409);
   });
@@ -377,4 +451,103 @@ describe('session history route', () => {
     expect(response.json().error.code).toBe('VALIDATION_ERROR');
     expect(mockDb.select).not.toHaveBeenCalled();
   });
+});
+
+describe('structured sessions', () => {
+  let app;
+  let authorization;
+  const { buildWorkoutSteps } = require('../services/workoutSteps');
+  beforeAll(async () => {
+    app = buildApp({ logger: false });
+    await app.ready();
+    authorization = `Bearer ${app.jwt.sign({ sub: userId })}`;
+  });
+  afterAll(async () => app.close());
+  beforeEach(() => jest.resetAllMocks());
+  test.each([20, undefined])(
+    'snapshots the recommended duration %s with a compatible fallback',
+    async (duration) => {
+      mockDb.select.mockReturnValueOnce(sessionLookup(duration ? [{ duration }] : []));
+      const values = jest.fn(() => ({ returning: async () => [{ session_id: sessionId }] }));
+      mockDb.insert.mockReturnValueOnce({ values });
+      const response = await app.inject({
+        method: 'POST',
+        url: '/sessions/start',
+        headers: { authorization }
+      });
+      expect(response.statusCode).toBe(201);
+      expect(response.json().data.steps).toEqual(buildWorkoutSteps(duration ?? 30));
+      expect(values).toHaveBeenCalledWith({
+        userId,
+        steps: buildWorkoutSteps(duration ?? 30),
+        startTime: expect.any(Date)
+      });
+    }
+  );
+  test('does not create another active session on a uniqueness conflict', async () => {
+    mockDb.select.mockReturnValueOnce(sessionLookup([]));
+    mockDb.insert.mockReturnValueOnce({
+      values: () => ({
+        returning: async () => {
+          throw Object.assign(new Error('duplicate'), { code: '23505' });
+        }
+      })
+    });
+    const response = await app.inject({
+      method: 'POST',
+      url: '/sessions/start',
+      headers: { authorization }
+    });
+    expect(response.statusCode).toBe(400);
+    expect(response.json().error.code).toBe('SESSION_ALREADY_ACTIVE');
+  });
+  test('stores partial steps with active time and recomputed average pace', async () => {
+    const steps = buildWorkoutSteps(20);
+    const results = [{ duration: 30, distance: 0.1, completed: false }];
+    const coordinates = [
+      { lat: 48, lng: 2, timestamp: new Date(Date.now() - 60000).toISOString() },
+      { lat: 48.001, lng: 2, timestamp: new Date().toISOString() }
+    ];
+    mockDb.select.mockReturnValueOnce(
+      sessionLookup([{ ...activeSession(new Date(Date.now() - 120000)), steps }])
+    );
+    const set = mockSessionUpdate([
+      { ...storedCompletedSessionResponse, steps, step_results: results, status: 'pending' }
+    ]);
+    const response = await app.inject({
+      method: 'POST',
+      url: '/sessions/stop',
+      headers: { authorization },
+      payload: { session_id: sessionId, coordinates, step_results: results }
+    });
+    expect(response.statusCode).toBe(200);
+    expect(set).toHaveBeenCalledWith(
+      expect.objectContaining({
+        duration: 30,
+        distance: 0.111,
+        stepResults: results,
+        averagePace: 4.5,
+        status: 'pending'
+      })
+    );
+    expect(response.json().data.session.step_results).toEqual(results);
+  });
+  test.each([{ results: [] }, { results: [{ duration: 900, distance: 0, completed: false }] }])(
+    'rejects invalid results without completing the session',
+    async ({ results }) => {
+      mockDb.select.mockReturnValueOnce(
+        sessionLookup([
+          { ...activeSession(new Date(Date.now() - 120000)), steps: buildWorkoutSteps(20) }
+        ])
+      );
+      const response = await app.inject({
+        method: 'POST',
+        url: '/sessions/stop',
+        headers: { authorization },
+        payload: { session_id: sessionId, coordinates: [], step_results: results }
+      });
+      expect(response.statusCode).toBe(400);
+      expect(mockDb.update).not.toHaveBeenCalled();
+    }
+  );
 });

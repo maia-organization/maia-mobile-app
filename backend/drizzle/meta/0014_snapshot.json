@@ -1,5 +1,5 @@
 {
-  "id": "f79e049b-6f33-425a-a8cf-e4308d84bb2b",
+  "id": "81d768fd-7ec0-4eb7-ab14-525733d065d7",
   "prevId": "e4708571-ca72-4ba9-8984-e80773ca2e4e",
   "version": "7",
   "dialect": "postgresql",
@@ -1110,18 +1110,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "type": {
-          "name": "type",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "intensity": {
-          "name": "intensity",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": false
-        },
         "status": {
           "name": "status",
           "type": "session_status",
@@ -1286,6 +1274,12 @@
           "type": "varchar(255)",
           "primaryKey": false,
           "notNull": true
+        },
+        "profile_photo": {
+          "name": "profile_photo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "birthdate": {
           "name": "birthdate",

@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PostPhotosEditor } from '../components/PostPhotosEditor';
 import { BrandButton } from '../components/BrandButton';
 import { SessionMetric } from '../components/SessionMetric';
 import { createCommunityPost } from '../services/userApi';
@@ -12,6 +13,8 @@ import { describePace, formatDistance, formatDuration, formatPace } from '../uti
 export function PublishRunScreen({ navigation, route }) {
   const { session, sessionId } = route.params;
   const [message, setMessage] = useState('');
+  const [photos, setPhotos] = useState([]);
+  const [photosBusy, setPhotosBusy] = useState(false);
   const [visibility, setVisibility] = useState('public');
   const [error, setError] = useState('');
   const [isPublishing, setIsPublishing] = useState(false);
@@ -20,7 +23,12 @@ export function PublishRunScreen({ navigation, route }) {
     setError('');
     setIsPublishing(true);
     try {
-      await createCommunityPost({ message, session_id: sessionId, visibility });
+      await createCommunityPost({
+        message,
+        session_id: sessionId,
+        visibility,
+        ...(photos.length ? { photos: photos.map((photo) => photo.base64) } : {})
+      });
       navigation.replace('Feedback', { sessionId, returnToCommunity: true });
     } catch (nextError) {
       setError(nextError.message);
@@ -64,6 +72,13 @@ export function PublishRunScreen({ navigation, route }) {
           style={styles.input}
           value={message}
         />
+        <PostPhotosEditor
+          photos={photos}
+          onChange={setPhotos}
+          busy={photosBusy}
+          onBusyChange={setPhotosBusy}
+          disabled={isPublishing}
+        />
         <Text style={styles.label}>Visibilité</Text>
         <View style={styles.visibility}>
           <BrandButton
@@ -86,7 +101,11 @@ export function PublishRunScreen({ navigation, route }) {
             {error}
           </Text>
         )}
-        <BrandButton disabled={isPublishing} onPress={() => void publish()} variant="figmaPrimary">
+        <BrandButton
+          disabled={isPublishing || photosBusy}
+          onPress={() => void publish()}
+          variant="figmaPrimary"
+        >
           {isPublishing ? 'Publication…' : 'Publier ma course'}
         </BrandButton>
         <BrandButton disabled={isPublishing} onPress={continueToFeedback} variant="ghost">

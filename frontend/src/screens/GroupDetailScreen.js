@@ -4,6 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '../components/BackButton';
+import { ProfileAvatar } from '../components/ProfileAvatar';
 import { BrandButton } from '../components/BrandButton';
 import {
   createRunningGroupPost,
@@ -91,9 +92,12 @@ export function GroupDetailScreen({ navigation, route }) {
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Membres ({members.length})</Text>
-          {members.length ? (
-            <Text style={styles.subtitle}>{members.map((member) => member.name).join(' · ')}</Text>
-          ) : null}
+          {members.map((member) => (
+            <View key={member.id} style={styles.identity}>
+              <ProfileAvatar name={member.name} photo={member.profilePhoto} size={32} />
+              <Text style={styles.subtitle}>{member.name}</Text>
+            </View>
+          ))}
         </View>
 
         <View style={styles.section}>
@@ -103,7 +107,10 @@ export function GroupDetailScreen({ navigation, route }) {
           ) : null}
           {posts.map((post) => (
             <View key={post.id} style={styles.card}>
-              <Text style={styles.author}>{post.author_name}</Text>
+              <View style={styles.identity}>
+                <ProfileAvatar name={post.author_name} photo={post.author_photo} size={32} />
+                <Text style={styles.author}>{post.author_name}</Text>
+              </View>
               <Text style={styles.subtitle}>{post.message}</Text>
             </View>
           ))}
@@ -151,6 +158,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     padding: spacing.lg
   },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   author: { ...type.action, color: colors.white },
   input: {
     borderBottomColor: colors.figmaBorder,

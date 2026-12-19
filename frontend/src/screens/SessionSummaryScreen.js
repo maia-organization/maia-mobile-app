@@ -1,3 +1,4 @@
+import { WorkoutSteps } from '../components/WorkoutSteps';
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -64,6 +65,7 @@ export function SessionSummaryScreen({ navigation, route }) {
               value={formatPace(session.average_pace)}
             />
           </View>
+          <WorkoutSteps steps={session.steps} results={session.step_results} />
           <Text style={styles.subtitle}>
             Souhaites-tu conserver cette séance dans ton historique ?
           </Text>

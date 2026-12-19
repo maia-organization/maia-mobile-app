@@ -245,7 +245,7 @@ async function run() {
     const abandoned = await app.inject({
       headers: authorization,
       method: 'DELETE',
-      url: `/sessions/${abandonedId}`
+      url: `/sessions/${abandonedId}/discard`
     });
     assert.equal(abandoned.statusCode, 200, abandoned.body);
 

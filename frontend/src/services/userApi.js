@@ -50,6 +50,10 @@ export function updateProfile(payload) {
   });
 }
 
+export function updateProfilePhoto(photo) {
+  return requestUser('/users/me/photo', { body: JSON.stringify({ photo }), method: 'PUT' });
+}
+
 export function deleteAccount() {
   return requestUser('/users/me', { method: 'DELETE' });
 }
@@ -68,6 +72,10 @@ export function getCommunityFeed() {
 
 export function createCommunityPost(payload) {
   return requestUser('/community/posts', { body: JSON.stringify(payload), method: 'POST' });
+}
+
+export function removeCommunityPhoto(postId, photoId) {
+  return requestUser(`/community/posts/${postId}/photos/${photoId}`, { method: 'DELETE' });
 }
 
 export function likeCommunityPost(postId) {
@@ -197,8 +205,8 @@ export function saveWeeklyGoal(payload) {
   return requestUser('/goals/weekly', { body: JSON.stringify(payload), method: 'PUT' });
 }
 
-export function getSessionHistory() {
-  return requestUser('/sessions?limit=50&offset=0');
+export function getSessionHistory(offset = 0) {
+  return requestUser(`/sessions?limit=50&offset=${offset}`);
 }
 
 export function getPlanning(weekStart) {
@@ -224,9 +232,9 @@ export function startSession(selection) {
   return requestUser('/sessions/start', { body: JSON.stringify(selection), method: 'POST' });
 }
 
-export function stopSession(sessionId, coordinates) {
+export function stopSession(sessionId, coordinates, stepResults) {
   return requestUser('/sessions/stop', {
-    body: JSON.stringify({ coordinates, session_id: sessionId }),
+    body: JSON.stringify({ coordinates, session_id: sessionId, step_results: stepResults }),
     method: 'POST'
   });
 }
@@ -236,7 +244,7 @@ export function completeSession(sessionId) {
 }
 
 export function discardSession(sessionId) {
-  return requestUser(`/sessions/${sessionId}`, { method: 'DELETE' });
+  return requestUser(`/sessions/${sessionId}/discard`, { method: 'DELETE' });
 }
 
 export function saveSessionFeedback(sessionId, feedback) {
@@ -269,4 +277,30 @@ export function getPrivacySettings() {
 }
 export function updatePrivacySettings(payload) {
   return requestUser('/privacy/settings', { body: JSON.stringify(payload), method: 'PUT' });
+}
+
+export function updatePlannedWorkout(id, payload) {
+  return requestUser(`/planning/${id}`, { body: JSON.stringify(payload), method: 'PUT' });
+}
+
+export function getProgress(period = 'week') {
+  return requestUser(`/stats/progress?period=${encodeURIComponent(period)}`);
+}
+
+export function getSessionDetail(id) {
+  return requestUser(`/sessions/${encodeURIComponent(id)}`);
+}
+
+export function deleteSession(id) {
+  return requestUser(`/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export function getRaceGoal() {
+  return requestUser('/goals/race');
+}
+export function saveRaceGoal(payload) {
+  return requestUser('/goals/race', { body: JSON.stringify(payload), method: 'PUT' });
+}
+export function deleteRaceGoal() {
+  return requestUser('/goals/race', { method: 'DELETE' });
 }

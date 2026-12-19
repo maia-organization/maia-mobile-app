@@ -213,7 +213,7 @@ Planning hebdomadaire
 Endpoints : GET /planning?week_start=YYYY-MM-DD, POST /planning, PUT /planning/:id, DELETE /planning/:id 🔒
 Le GET retourne du lundi au dimanche les séances enregistrées, avec la phase recalculée pour la date prévue.
 Le POST accepte planned_date et type ; le backend calcule durée, intensité et adaptation selon le profil et le cycle.
-Le PUT déplace une séance sur une date à venir. Une seule séance est autorisée par jour.
+POST et PUT acceptent également title (1–128 caractères), description (2000 maximum), objectives (1000 maximum), duration (1–600 minutes) et intensity (low/moderate/high), tous facultatifs. Les champs absents conservent leurs valeurs calculées ou enregistrées. Le PUT déplace ou personnalise une séance sur une date à venir. Une seule séance est autorisée par jour.
 
 Règles métier
 Une seule session active par utilisateur
@@ -313,6 +313,12 @@ Frontend mobile
 Écran profil en lecture seule
 Données chargées depuis le cache local (rafraîchissement si nécessaire)
 Affichage structuré des données
+1.11 Photo de profil
+Endpoint : PUT /users/me/photo 🔒
+Payload : `{ "photo": "<JPEG encodé en base64>" }` ou `{ "photo": null }` pour retirer la photo.
+Le client prépare un aperçu carré et redimensionne l’image à 256 × 256 pixels. L’API valide et réencode le JPEG sans métadonnées, limite le transfert à 350 000 caractères base64 et stocke la miniature dans `users.profile_photo`. Cette colonne nullable est supprimée avec le compte.
+La réponse contient `user.profilePhoto` (URI de données JPEG ou null). GET /users/me inclut également cette valeur. Les lectures communautaires renvoient la photo uniquement à la propriétaire, aux membres autorisés par `profile_visibility` (public ou followers), et en l’absence de blocage réciproque. Sans préférences enregistrées, la photo est privée. Les réponses contenant la photo sont marquées `private, no-store`.
+
 EPIC 2 - Gestion du cycle et personnalisation
 2.1 Gestion du cycle menstruel
 Endpoint : PUT /cycle 🔒
@@ -402,6 +408,13 @@ EPIC 3 - Communauté et modération
 - Les lectures, likes, commentaires et signalements vérifient la visibilité et les blocages dans les deux sens. Une publication inaccessible renvoie 404.
 - PostgreSQL : `community_posts.session_id` devient nullable. La clé étrangère et la contrainte d'unicité sur les séances associées sont conservées.
 
+3.8 Photos des publications (US-COMMUNITY-005)
+
+- `POST /community/posts` accepte le champ facultatif `photos`, un tableau de zéro à trois JPEG encodés en base64, limité à 300 000 caractères par image. Le client redimensionne et compresse les images avant transfert. L'API vérifie leur format et leur taille, les réencode sans métadonnées et limite leur plus grand côté à 720 pixels. La publication et ses photos sont enregistrées ensemble après validation de toutes les images.
+- `GET /community/feed` inclut `photos` (tableau d'objets `{ id, uri }`, URI de données JPEG) et `is_owner`. Les photos suivent les mêmes règles de visibilité et de blocage que le post. Le fil et la création utilisent `Cache-Control: private, no-store`.
+- `DELETE /community/posts/:id/photos/:photoId` 🔒 retire une photo de manière idempotente et est réservé à l'autrice du post. Les signalements existants portent sur la publication et ses médias. Les médias sont supprimés avec la publication, la séance liée ou le compte.
+- PostgreSQL : `community_posts.photos` est un tableau JSONB non nul, vide par défaut pour les publications existantes.
+
 EPIC 4 - Entraînement et suivi des performances
 4.1 Voir l'entraînement du jour
 Voir section 2.2 — même endpoint GET /workouts/today
@@ -468,6 +481,15 @@ Réponse
 Frontend mobile (MainTabNavigator → Stats)
 Dashboard avec KPI sous forme de cartes
 Rafraîchissement après chaque session terminée
+Progrès détaillés — `GET /stats/progress?period=week|month|year` 🔒
+- Périodes calendaires UTC (semaine du lundi au dimanche), `week` par défaut, 400 si invalide.
+- Calcul sur toutes les séances terminées de l’utilisatrice dont le début n’est pas futur, indépendamment de la pagination de l’historique.
+- `current` et `previous` : `total_sessions`, `total_distance` (km), `total_duration` (secondes). La comparaison porte sur la période calendaire précédente complète ; la période courante peut être incomplète.
+- `distance_change` : différence en km, nulle si une des deux périodes est sans séance.
+- `buckets` : totaux par jour en semaine/mois, par mois sur l’année, y compris les intervalles vides ; `start` est une date ISO UTC.
+- `regularity` : huit semaines avec leurs totaux, semaine courante incluse.
+- `records` : `longest_distance`, `longest_duration`, `fastest_average_pace` sur l’historique complet. Chaque record contient `session_id`, `date`, `value` (km, secondes, minutes/km), ou `null` sans mesure positive disponible. L’allure moyenne compare des sorties de distances différentes et ne constitue pas un record sur une distance normalisée.
+
 4.5 Historique des entraînements
 Endpoint : GET /sessions?user_id=me&limit=50&offset=0 🔒
 Pagination : 50 sessions par page (défaut)
@@ -475,6 +497,12 @@ Réponse : liste des sessions avec date, durée, distance, statut, type et inten
 Frontend mobile (MainTabNavigator → Stats)
 Liste scrollable
 Détail par session au tap
+Détail — `GET /sessions/:id` 🔒
+Retourne `session` avec les métriques existantes, dates et `feedback` (`energy`, `fatigue`, `motivation`, `pain`, notes 1–5 ou null), ou `feedback: null`. 400 pour UUID invalide, 404 si séance absente ou appartenant à une autre utilisatrice. Le cycle historique, les points GPS et les allures par kilomètre ne sont pas stockés et ne sont pas reconstitués. Les étapes et résultats sont présents pour les nouvelles séances structurées ; les anciennes séances conservent des tableaux vides.
+
+Suppression — `DELETE /sessions/:id` 🔒
+Réservée aux séances terminées de l’utilisatrice authentifiée. 400 pour UUID invalide ; 404 pour séance absente, active ou appartenant à autrui. Succès 200 : `{ success: true, data: { deleted_session_id } }`.
+La suppression atomique utilise les cascades PostgreSQL existantes : ressenti et publication liée (photos, commentaires, mentions J’aime et signalements liés). Statistiques, records et progression hebdomadaire sont recalculés à la lecture. La définition de l’objectif, les symptômes quotidiens, le cycle et le planning sont conservés. Le frontend confirme ces conséquences, conserve la séance en cas d’erreur et recharge historique, totaux, objectif et progrès après succès. L’historique permet de charger les pages suivantes de 50 séances.
 
 4.10 Choisir l’intensité de chaque nouvelle séance
 
@@ -482,7 +510,7 @@ Avant la première séance, l’adaptation manuelle via `PUT /workouts/today` re
 
 4.11 Choisir de conserver ou d’abandonner une séance
 
-Le récapitulatif propose l’enregistrement via `PUT /sessions/{id}/complete` et l’abandon avec confirmation via `DELETE /sessions/{id}` 🔒. La suppression est limitée aux séances en attente appartenant à l’utilisatrice. Un nouvel appel de suppression renvoie un succès si la séance a déjà disparu, et une séance conservée renvoie une erreur 409. Seules les séances au statut `completed` contribuent aux statistiques, aux objectifs et aux publications. Le partage et le ressenti restent facultatifs.
+Le récapitulatif propose l’enregistrement via `PUT /sessions/{id}/complete` et l’abandon avec confirmation via `DELETE /sessions/{id}/discard` 🔒. La suppression est limitée aux séances en attente appartenant à l’utilisatrice. Un nouvel appel de suppression renvoie un succès si la séance a déjà disparu, et une séance conservée renvoie une erreur 409. Seules les séances au statut `completed` contribuent aux statistiques, aux objectifs et aux publications. Le partage et le ressenti restent facultatifs.
 
 EPIC 5 - Notifications
 5.1 Notifications d'entraînement
@@ -518,3 +546,22 @@ Frontend mobile
 Gestion des permissions notifications au premier lancement
 Activation/désactivation dans les paramètres du profil
 Redirection vers l'écran concerné au tap sur la notification
+
+
+### Séances structurées — US-WORKOUT-002 (#158)
+
+La migration `0017_broken_lockjaw` ajoute `sessions.steps` et `sessions.step_results`, tableaux JSONB vides par défaut pour les anciennes séances. Les GET/PUT `/workouts/today` exposent les étapes calculées sur la durée recommandée : échauffement et récupération de 20 % chacun (cinq minutes maximum), le reste en effort. Les durées cibles sont en secondes et les distances cibles éventuelles en kilomètres.
+
+`POST /sessions/start` conserve une copie des étapes de la recommandation du jour, ou un format de trente minutes si aucune recommandation n’existe, et renvoie `{ session_id, steps }`. Le frontend affiche les cibles avant le départ puis l’étape en cours avec le temps ou la distance restante. Les transitions sont automatiques à la cible ou manuelles ; la pause bloque durée et progression. La dernière étape reste visible jusqu’à l’arrêt.
+
+`POST /sessions/stop` accepte le champ facultatif `step_results`, préfixe ordonné des étapes, avec `{ duration, distance, completed }` par étape. Seule la dernière peut être interrompue ; les étapes non commencées n’ont aucun résultat. Les valeurs sont finies, positives ou nulles, les durées entières ; les totaux ne dépassent pas la durée réelle et la distance GPS (tolérances de trois secondes et 50 mètres). Une soumission invalide renvoie 400. La durée totale et l’allure utilisent alors le temps actif déclaré, pauses exclues. Les clients sans résultats gardent le calcul existant. Résultats et étapes sont stockés atomiquement avec la fin de séance et retournés dans le récapitulatif, le détail et l’historique ; les droits existants et la suppression en cascade s’appliquent.
+
+### Objectif de course — US-GOAL-002 (#160)
+
+`GET /goals/race`, `PUT /goals/race` et `DELETE /goals/race` sont authentifiés et limités au compte courant. Un seul objectif de course par compte, indépendant de `weekly_goals`. La suppression est idempotente. Les réponses enveloppées habituelles contiennent `{ goal }`, nul si absent. La table `race_goals` référence le compte avec suppression en cascade.
+
+Le PUT accepte `name` (1–128 caractères après trim), `distance` (1–100 km), `race_date` (date UTC valide aujourd’hui ou ultérieure, horizon de deux ans), `target_time` (secondes entières positives, 24 heures maximum, facultatif ou nul) et `available_days` (liste non vide sans doublons de jours ISO 1=lundi à 7=dimanche). Une modification conserve la date de création du plan. Validation invalide : 400.
+
+Le GET/PUT retourne la course et son `plan` : sorties datées uniquement sur les disponibilités avant la course, étapes Fondations/Progression/Allègement, nombre de créneaux, séances réellement terminées depuis la création et pourcentage de calendrier écoulé. La distance indicative part de la plus longue sortie des 42 derniers jours (ou d’une base prudente sans données), augmente de 5 % par semaine jusqu’à la distance cible et diminue de 40 % sur la dernière semaine. Ce plan indicatif est affiché séparément du planning personnalisé et ne crée ni ne remplace ses séances. Il précise qu’une préparation courte peut ne pas suffire.
+
+`estimate_seconds` reste nul sans trois sorties récentes comparables (42 jours, au moins 80 % de la distance cible, durée et distance positives, aucune date future). Sinon le temps estimé repose sur l’allure moyenne pondérée de ces sorties. `estimate_explanation` explique les données manquantes ou les limites de l’estimation. Le temps souhaité n’est jamais utilisé comme performance observée.

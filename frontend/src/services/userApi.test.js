@@ -1,4 +1,10 @@
-import { deleteAccount, deletePlannedWorkout, getPrivacySettings, startSession } from './userApi';
+import {
+  deleteAccount,
+  deletePlannedWorkout,
+  getPrivacySettings,
+  startSession,
+  updateProfilePhoto
+} from './userApi';
 
 jest.mock('./authStorage', () => ({ getAuthToken: jest.fn().mockResolvedValue('token-test') }));
 
@@ -61,6 +67,25 @@ describe('userApi', () => {
     });
     await expect(deletePlannedWorkout('session-test')).rejects.toThrow('Suppression refusée');
   });
+
+  it.each(['abc123', null])(
+    'transmet la modification de la photo au compte authentifié (%s)',
+    async (photo) => {
+      global.fetch = jest.fn().mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ success: true, data: { user: { profilePhoto: photo } } })
+      });
+      await expect(updateProfilePhoto(photo)).resolves.toEqual({ user: { profilePhoto: photo } });
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringMatching(/\/users\/me\/photo$/),
+        expect.objectContaining({
+          method: 'PUT',
+          body: JSON.stringify({ photo }),
+          headers: { Authorization: 'Bearer token-test', 'Content-Type': 'application/json' }
+        })
+      );
+    }
+  );
 
   it('supprime le compte authentifié sans envoyer de corps JSON', async () => {
     global.fetch = jest.fn().mockResolvedValueOnce({

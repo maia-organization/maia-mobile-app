@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { BackButton } from './BackButton';
+import { PostPhotosEditor } from './PostPhotosEditor';
 import { BrandButton } from './BrandButton';
 import { createCommunityPost, getSessionHistory } from '../services/userApi';
 import { colors, fonts, radius, spacing, type } from '../theme';
@@ -9,6 +10,8 @@ import { formatDistance, formatDuration } from '../utils/sessionFormat';
 
 export function CommunityComposer({ posts, onClose, onPublished }) {
   const [message, setMessage] = useState('');
+  const [photos, setPhotos] = useState([]);
+  const [photosBusy, setPhotosBusy] = useState(false);
   const [visibility, setVisibility] = useState('public');
   const [sessionId, setSessionId] = useState(null);
   const [sessions, setSessions] = useState([]);
@@ -53,7 +56,12 @@ export function CommunityComposer({ posts, onClose, onPublished }) {
     setIsPublishing(true);
     setError('');
     try {
-      await createCommunityPost({ message: message.trim(), session_id: sessionId, visibility });
+      await createCommunityPost({
+        message: message.trim(),
+        session_id: sessionId,
+        visibility,
+        ...(photos.length ? { photos: photos.map((photo) => photo.base64) } : {})
+      });
       await onPublished();
     } catch (nextError) {
       setError(nextError.message);
@@ -135,6 +143,13 @@ export function CommunityComposer({ posts, onClose, onPublished }) {
           ))}
         </View>
       )}
+      <PostPhotosEditor
+        photos={photos}
+        onChange={setPhotos}
+        busy={photosBusy}
+        onBusyChange={setPhotosBusy}
+        disabled={isPublishing}
+      />
       <Text style={styles.label}>Visibilité</Text>
       <View style={styles.visibility}>
         {['public', 'private'].map((value) => (
@@ -158,7 +173,7 @@ export function CommunityComposer({ posts, onClose, onPublished }) {
         </Text>
       )}
       <BrandButton
-        disabled={isPublishing || (!message.trim() && !sessionId)}
+        disabled={isPublishing || photosBusy || (!message.trim() && !sessionId)}
         onPress={() => void publish()}
       >
         {isPublishing ? 'Publication…' : 'Publier'}

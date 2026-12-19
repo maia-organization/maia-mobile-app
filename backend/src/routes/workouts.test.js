@@ -1,3 +1,4 @@
+const { buildWorkoutSteps } = require('../services/workoutSteps');
 const mockDb = {
   insert: jest.fn(),
   select: jest.fn(),
@@ -125,6 +126,7 @@ describe('workout routes', () => {
     );
     expect(response.json()).toEqual({
       data: {
+        steps: buildWorkoutSteps(35),
         adaptation: null,
         completed: false,
         date: '2026-10-02',
@@ -189,7 +191,10 @@ describe('workout routes', () => {
 
     expect(response.statusCode).toBe(200);
     expect(mockDb.update).toHaveBeenCalledTimes(1);
-    expect(response.json()).toEqual({ data: updatedWorkout, success: true });
+    expect(response.json()).toEqual({
+      data: { ...updatedWorkout, steps: buildWorkoutSteps(updatedWorkout.duration) },
+      success: true
+    });
   });
 
   test('rejects an invalid manual adaptation', async () => {

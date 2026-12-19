@@ -1,7 +1,8 @@
+const { validRaceGoal, buildRacePlan } = require('../services/racePlan');
 const { and, eq, gte, lt, sql } = require('drizzle-orm');
 
 const { db } = require('../db');
-const { sessions, weeklyGoals } = require('../db/schema');
+const { sessions, weeklyGoals, raceGoals } = require('../db/schema');
 const { errorResponse, successResponse } = require('../utils/response');
 
 const TARGET_TYPES = new Set(['sessions', 'distance']);
@@ -77,7 +78,59 @@ async function getProgress(userId, start) {
   return progress;
 }
 
+async function racePayload(goal, userId) {
+  if (!goal) return { goal: null };
+  const history = await db
+    .select({
+      startTime: sessions.startTime,
+      distance: sessions.distance,
+      duration: sessions.duration
+    })
+    .from(sessions)
+    .where(and(eq(sessions.userId, userId), eq(sessions.status, 'completed')));
+  return { goal: buildRacePlan(goal, history) };
+}
+
 module.exports = async function goalRoutes(app) {
+  app.get('/race', { preHandler: app.authenticate }, async (request) => {
+    const [goal] = await db
+      .select()
+      .from(raceGoals)
+      .where(eq(raceGoals.userId, request.user.sub))
+      .limit(1);
+    return successResponse(await racePayload(goal, request.user.sub));
+  });
+  app.put('/race', { preHandler: app.authenticate }, async (request, reply) => {
+    if (!validRaceGoal(request.body)) {
+      return reply
+        .status(400)
+        .send(
+          errorResponse(
+            'VALIDATION_ERROR',
+            'La course, la distance, la date ou les disponibilités sont invalides.'
+          )
+        );
+    }
+    const body = request.body;
+    const values = {
+      name: body.name.trim(),
+      distance: body.distance,
+      raceDate: body.race_date,
+      targetTime: body.target_time ?? null,
+      availableDays: [...body.available_days].sort((a, b) => a - b)
+    };
+    const [goal] = await db
+      .insert(raceGoals)
+      .values({ ...values, userId: request.user.sub })
+      .onConflictDoUpdate({ target: raceGoals.userId, set: values })
+      .returning();
+    return successResponse(await racePayload(goal, request.user.sub));
+  });
+  app.delete('/race', { preHandler: app.authenticate }, async (request) => {
+    await db.delete(raceGoals).where(eq(raceGoals.userId, request.user.sub));
+    return successResponse({ goal: null });
+  });
+
   app.get('/weekly', { preHandler: app.authenticate }, async (request) => {
     const [goal] = await db
       .select(goalFields)

@@ -1,6 +1,6 @@
 {
-  "id": "9b2cb256-30bf-4f8a-8366-20549d130045",
-  "prevId": "f79e049b-6f33-425a-a8cf-e4308d84bb2b",
+  "id": "1e59a941-f381-4069-9977-ca0d388db6fe",
+  "prevId": "81d768fd-7ec0-4eb7-ab14-525733d065d7",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -84,6 +84,13 @@
           "type": "varchar(500)",
           "primaryKey": false,
           "notNull": false
+        },
+        "photos": {
+          "name": "photos",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
         },
         "visibility": {
           "name": "visibility",
@@ -1110,18 +1117,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "type": {
-          "name": "type",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "intensity": {
-          "name": "intensity",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": false
-        },
         "status": {
           "name": "status",
           "type": "session_status",
@@ -1286,6 +1281,12 @@
           "type": "varchar(255)",
           "primaryKey": false,
           "notNull": true
+        },
+        "profile_photo": {
+          "name": "profile_photo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "birthdate": {
           "name": "birthdate",
@@ -1728,8 +1729,7 @@
       "schema": "public",
       "values": [
         "active",
-        "completed",
-        "pending"
+        "completed"
       ]
     }
   },
