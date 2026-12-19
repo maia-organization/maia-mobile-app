@@ -50,6 +50,10 @@ export function updateProfile(payload) {
   });
 }
 
+export function updateProfilePhoto(photo) {
+  return requestUser('/users/me/photo', { body: JSON.stringify({ photo }), method: 'PUT' });
+}
+
 export function deleteAccount() {
   return requestUser('/users/me', { method: 'DELETE' });
 }

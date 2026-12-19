@@ -60,6 +60,19 @@ describe('CommunityScreen UI', () => {
     expect(view.getByText('5.40 km · 31 min · 5.7 min/km')).toBeTruthy();
   });
 
+  it('affiche la photo autorisée et les initiales des autres autrices', async () => {
+    const photo = 'data:image/jpeg;base64,abc123';
+    getCommunityFeed.mockResolvedValueOnce({
+      posts: [
+        { ...post, author_photo: photo },
+        { ...post, id: 'post-2', author_name: 'Eva Martin', author_photo: null }
+      ]
+    });
+    const view = await render(<CommunityScreen />);
+    expect(await view.findByLabelText('Photo de profil')).toBeTruthy();
+    expect(view.getByText('EM')).toBeTruthy();
+  });
+
   it('permet de choisir un motif puis confirme le signalement', async () => {
     reportCommunityPost.mockResolvedValue({ reported: true });
     const view = await render(<CommunityScreen />);

@@ -99,6 +99,13 @@
       "when": 1797603900874,
       "tag": "0013_community_text_posts",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797634466460,
+      "tag": "0014_profile_photo",
+      "breakpoints": true
     }
   ]
 }

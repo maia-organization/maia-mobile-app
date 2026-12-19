@@ -306,6 +306,12 @@ Frontend mobile
 Écran profil en lecture seule
 Données chargées depuis le cache local (rafraîchissement si nécessaire)
 Affichage structuré des données
+1.11 Photo de profil
+Endpoint : PUT /users/me/photo 🔒
+Payload : `{ "photo": "<JPEG encodé en base64>" }` ou `{ "photo": null }` pour retirer la photo.
+Le client prépare un aperçu carré et redimensionne l’image à 256 × 256 pixels. L’API valide et réencode le JPEG sans métadonnées, limite le transfert à 350 000 caractères base64 et stocke la miniature dans `users.profile_photo`. Cette colonne nullable est supprimée avec le compte.
+La réponse contient `user.profilePhoto` (URI de données JPEG ou null). GET /users/me inclut également cette valeur. Les lectures communautaires renvoient la photo uniquement à la propriétaire, aux membres autorisés par `profile_visibility` (public ou followers), et en l’absence de blocage réciproque. Sans préférences enregistrées, la photo est privée. Les réponses contenant la photo sont marquées `private, no-store`.
+
 EPIC 2 - Gestion du cycle et personnalisation
 2.1 Gestion du cycle menstruel
 Endpoint : PUT /cycle 🔒

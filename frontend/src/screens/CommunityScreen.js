@@ -15,6 +15,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '../components/BackButton';
+import { ProfileAvatar } from '../components/ProfileAvatar';
 import { BrandButton } from '../components/BrandButton';
 import { CommunityComposer } from '../components/CommunityComposer';
 import { useReducedMotion } from '../hooks/useReducedMotion';
@@ -132,9 +133,7 @@ function CommunityPost({ detail, onOpen, onBlocked, onChanged, post }) {
         style={styles.postContent}
       >
         <View style={styles.postHeading}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{post.author_name?.charAt(0).toUpperCase()}</Text>
-          </View>
+          <ProfileAvatar name={post.author_name} photo={post.author_photo} />
           <View style={styles.authorInfo}>
             <Text style={styles.author}>{post.author_name}</Text>
             {!!post.created_at && (
@@ -235,7 +234,10 @@ function CommunityPost({ detail, onOpen, onBlocked, onChanged, post }) {
           )}
           {comments.map((item) => (
             <View key={item.id} style={styles.commentRow}>
-              <Text style={styles.author}>{item.author_name}</Text>
+              <View style={styles.postHeading}>
+                <ProfileAvatar name={item.author_name} photo={item.author_photo} size={32} />
+                <Text style={styles.author}>{item.author_name}</Text>
+              </View>
               <Text style={styles.message}>{item.message}</Text>
             </View>
           ))}
@@ -531,15 +533,6 @@ const styles = StyleSheet.create({
   },
   postContent: { gap: spacing.md },
   postHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.rose20,
-    justifyContent: 'center',
-    alignItems: 'center'
-  },
-  avatarText: { color: colors.ink, fontFamily: fonts.strong, fontSize: 17 },
   authorInfo: { flex: 1 },
   author: { ...type.action, color: colors.figmaText },
   performanceCard: { backgroundColor: colors.ink, borderRadius: radius.md, padding: spacing.md },

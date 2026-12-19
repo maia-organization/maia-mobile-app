@@ -3,6 +3,8 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ProfileAvatar } from '../components/ProfileAvatar';
+import { ProfilePhotoEditor } from '../components/ProfilePhotoEditor';
 import { BrandButton } from '../components/BrandButton';
 import { getProfile } from '../services/userApi';
 import { colors, fonts, spacing, type } from '../theme';
@@ -73,11 +75,7 @@ export function ProfileScreen({ navigation }) {
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.screen} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <View style={styles.avatar} accessible={false}>
-            <Text style={styles.initial}>
-              {profile?.name?.trim().charAt(0).toUpperCase() || 'M'}
-            </Text>
-          </View>
+          <ProfileAvatar name={profile?.name} photo={profile?.profilePhoto} size={56} />
           <View style={styles.identity}>
             <Text style={styles.title}>{profile?.name || 'Mon profil'}</Text>
             {profile?.email ? <Text style={styles.subtitle}>{profile.email}</Text> : null}
@@ -104,6 +102,11 @@ export function ProfileScreen({ navigation }) {
         )}
         {profile ? (
           <>
+            <ProfilePhotoEditor
+              name={profile.name}
+              photo={profile.profilePhoto}
+              onSaved={(profilePhoto) => setProfile((current) => ({ ...current, profilePhoto }))}
+            />
             <ProfileSection title="Mes informations">
               <ProfileItem label="Date de naissance" value={displayValue(profile.birthdate)} />
               <ProfileItem label="Poids" value={displayValue(profile.weight, ' kg')} />
@@ -153,15 +156,6 @@ const styles = StyleSheet.create({
   safeArea: { backgroundColor: colors.ink, flex: 1 },
   screen: { gap: spacing.xl, padding: spacing.xl },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.rose20,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  initial: { ...type.subtitle, color: colors.ink },
   identity: { flex: 1 },
   title: { ...type.subtitle, color: colors.figmaText },
   subtitle: { ...type.body, fontSize: 12, color: colors.tabMuted },

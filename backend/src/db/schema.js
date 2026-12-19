@@ -21,6 +21,7 @@ const users = pgTable('users', {
   email: varchar('email', { length: 255 }).notNull().unique(),
   passwordHash: varchar('password_hash', { length: 255 }).notNull(),
   name: varchar('name', { length: 255 }).notNull(),
+  profilePhoto: text('profile_photo'),
   birthdate: date('birthdate').notNull(),
   weight: real('weight').notNull(),
   height: real('height').notNull(),

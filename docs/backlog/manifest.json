@@ -486,7 +486,7 @@
       "title": "US - Ajouter une photo de profil",
       "priority": "P2",
       "estimate": 5,
-      "status": "Backlog",
+      "status": "Review",
       "areas": ["frontend", "backend"]
     },
     {
