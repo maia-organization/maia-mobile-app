@@ -77,3 +77,11 @@ it('revient à l’écran du cycle', async () => {
   await fireEvent.press(view.getByRole('button', { name: 'Retour à mon cycle' }));
   expect(navigation.goBack).toHaveBeenCalledTimes(1);
 });
+
+it('présente la recommandation de la phase estimée en premier depuis le rappel', async () => {
+  const view = await render(
+    <CycleEducationScreen navigation={navigation} route={{ params: { currentFirst: true } }} />
+  );
+  await view.findByText('Ta phase estimée');
+  expect(view.getAllByText(/^Phase /)[0]).toHaveTextContent('Phase ovulatoire');
+});

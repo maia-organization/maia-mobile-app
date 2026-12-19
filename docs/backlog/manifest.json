@@ -444,7 +444,7 @@
       "title": "US - Recevoir un rappel d'entraînement",
       "priority": "P1",
       "estimate": 5,
-      "status": "Backlog",
+      "status": "Review",
       "areas": ["frontend", "backend"],
       "technicalRef": "5.1"
     },
@@ -465,7 +465,7 @@
       "title": "US - Recevoir des conseils liés au cycle",
       "priority": "P1",
       "estimate": 5,
-      "status": "Backlog",
+      "status": "Review",
       "areas": ["frontend", "backend"]
     },
     {

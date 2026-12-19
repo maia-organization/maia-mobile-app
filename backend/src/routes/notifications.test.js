@@ -1,4 +1,5 @@
 const mockDb = {
+  delete: jest.fn(),
   select: jest.fn(),
   transaction: jest.fn()
 };
@@ -91,6 +92,84 @@ describe('notification routes', () => {
     expect(mockDb.transaction).not.toHaveBeenCalled();
   });
 
+  test.each([-1, 24, 8.5, '8', null])('rejects invalid hour %p', async (preferred_time) => {
+    const response = await app.inject({
+      headers: { authorization: `Bearer ${app.jwt.sign({ sub: userId })}` },
+      method: 'PUT',
+      payload: { ...payload, preferred_time },
+      url: '/notifications/settings'
+    });
+    expect(response.statusCode).toBe(400);
+    expect(mockDb.transaction).not.toHaveBeenCalled();
+  });
+
+  const device = { platform: 'android', token: 'android-device-token', time_zone: 'Europe/Paris' };
+
+  test.each([
+    { platform: 'ios' },
+    { platform: 'web' },
+    { token: null },
+    { previous_token: ' ' },
+    { time_zone: 'Europe/Fake' },
+    { time_zone: null },
+    { token: 'ExpoPushToken[abc]' }
+  ])('rejects invalid device %p', async (fields) => {
+    const response = await app.inject({
+      headers: { authorization: `Bearer ${app.jwt.sign({ sub: userId })}` },
+      method: 'PUT',
+      payload: { ...device, ...fields },
+      url: '/notifications/device'
+    });
+    expect(response.statusCode).toBe(400);
+    expect(mockDb.transaction).not.toHaveBeenCalled();
+  });
+
+  test('transfers the reservation on device rotation and binds expiry to JWT', async () => {
+    const tx = {
+      insert: jest.fn().mockReturnThis(),
+      values: jest.fn().mockReturnThis(),
+      onConflictDoUpdate: jest.fn(),
+      delete: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      returning: jest.fn().mockResolvedValue([{ lastSent: '2026-03-01' }])
+    };
+    mockDb.transaction.mockImplementation((callback) => callback(tx));
+    const token = app.jwt.sign({ sub: userId });
+    const response = await app.inject({
+      headers: { authorization: `Bearer ${token}` },
+      method: 'PUT',
+      payload: { ...device, previous_token: 'previous-device-token' },
+      url: '/notifications/device'
+    });
+    expect(response.statusCode).toBe(204);
+    expect(tx.delete).toHaveBeenCalled();
+    expect(tx.values).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId,
+        token: device.token,
+        lastSent: '2026-03-01',
+        expiresAt: new Date(app.jwt.decode(token).exp * 1000)
+      })
+    );
+    expect(tx.onConflictDoUpdate.mock.calls[0][0].set).not.toHaveProperty('lastSent');
+  });
+
+  test('requires a JWT and a token before removing a device', async () => {
+    const call = (headers, token) =>
+      app.inject({
+        method: 'DELETE',
+        headers,
+        payload: { token },
+        url: '/notifications/device'
+      });
+    const headers = { authorization: `Bearer ${app.jwt.sign({ sub: userId })}` };
+    mockDb.delete.mockReturnValue({ where: jest.fn() });
+    expect((await call({}, device.token)).statusCode).toBe(401);
+    expect((await call(headers, null)).statusCode).toBe(400);
+    expect((await call(headers, device.token)).statusCode).toBe(204);
+    expect(mockDb.delete).toHaveBeenCalledTimes(1);
+  });
+
   test('saves the global and category preferences atomically', async () => {
     const transaction = { insert: jest.fn(), update: jest.fn() };
     const userUpdate = {
@@ -118,7 +197,7 @@ describe('notification routes', () => {
     const response = await app.inject({
       headers: { authorization: `Bearer ${token}` },
       method: 'PUT',
-      payload,
+      payload: { ...payload, preferred_time: 0 },
       url: '/notifications/settings'
     });
 
@@ -128,6 +207,7 @@ describe('notification routes', () => {
     expect(settingsInsert.onConflictDoUpdate).toHaveBeenCalledWith(
       expect.objectContaining({
         set: expect.objectContaining({
+          preferredTime: 0,
           cycleNotifications: false,
           socialNotifications: true,
           workoutNotifications: false

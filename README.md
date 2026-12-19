@@ -154,3 +154,15 @@ npm --prefix frontend run test:ui
 ### Carte des courses
 
 La carte native utilise `react-native-maps` (Apple Maps sur iOS, Google Maps sur Android). Expo Go permet de la tester directement. Pour un binaire Android, fournir `GOOGLE_MAPS_ANDROID_API_KEY` à la construction ; `frontend/app.config.js` la transmet au plugin natif. Restreindre la clé au package/signature de l’application et activer Maps SDK for Android dans le projet Google Cloud. Aucun secret n’est versionné. La preview web fournit une alternative textuelle et un lien cartographique ; le tracé complet est affiché sur mobile natif.
+
+### Rappels d’entraînement et conseils de cycle
+
+Appliquer la migration `0022_push_devices` sur la base de déploiement avec les autres migrations Drizzle. Le serveur vérifie les rappels chaque minute si un transport est activé. Garder au moins une instance de l’API en service. Les builds natifs utilisent le package `com.maia.app`. Les envois réels nécessitent un téléphone avec un build natif configuré. Expo Go et la preview web ne suffisent pas.
+
+- **Android** — Activer FCM et définir `GOOGLE_SERVICES_JSON` au moment de la construction Expo. La variable pointe vers le fichier client `google-services.json`. Côté API, définir `FIREBASE_SERVICE_ACCOUNT_PATH` avec le chemin du fichier du compte de service Firebase du même projet, lisible par le processus Node. Garder ce fichier hors du dépôt et du build mobile.
+- **iOS** — Définir `EAS_PROJECT_ID` à la construction et configurer les identifiants APNs du projet dans EAS. L’application obtient un jeton Expo Push à partir du jeton APNs. Côté API, activer `EXPO_PUSH_ENABLED=true` et définir `EXPO_ACCESS_TOKEN` si la sécurité des envois Expo est activée.
+- **Docker Compose** — Pour monter le compte de service en lecture seule, définir `FIREBASE_SERVICE_ACCOUNT_PATH` sur l’hôte et ajouter `-f compose.reminders.yml` après `-f compose.preprod.yml` ou `-f docker-compose.yml`. Cette surcharge transmet aussi les deux variables serveur Expo. Les fichiers de base restent utilisables sans identifiants push.
+
+Dans le profil, choisir les catégories et l’heure locale entière (18 h par défaut). Le serveur privilégie la séance planifiée, puis la recommandation personnalisée, puis un message de motivation. Les conseils sont limités au premier jour estimé de chaque phase. Les deux contenus sont regroupés en un seul rappel. Un appui ouvre en priorité les conseils de la phase courante, sinon le planning ou l’accueil. Le rappel hebdomadaire reste local et indépendant.
+
+L’appareil est synchronisé à la connexion, au retour au premier plan et après modification des préférences. Les rappels cessent à l’expiration du JWT (7 jours) et reprennent après reconnexion avec les autorisations requises. Une déconnexion hors ligne tente de révoquer le jeton natif et avertit si des rappels peuvent subsister jusqu’à expiration. L’acceptation d’un envoi par FCM ou Expo ne garantit pas sa livraison.

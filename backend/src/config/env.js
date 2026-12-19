@@ -1,4 +1,7 @@
 const env = {
+  FIREBASE_SERVICE_ACCOUNT_PATH: process.env.FIREBASE_SERVICE_ACCOUNT_PATH || '',
+  EXPO_PUSH_ENABLED: process.env.EXPO_PUSH_ENABLED === 'true',
+  EXPO_ACCESS_TOKEN: process.env.EXPO_ACCESS_TOKEN || '',
   NODE_ENV: process.env.NODE_ENV || 'development',
   HOST: process.env.HOST || '0.0.0.0',
   PORT: Number(process.env.PORT || 3000),

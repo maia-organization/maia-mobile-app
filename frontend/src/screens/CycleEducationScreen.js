@@ -60,7 +60,7 @@ async function loadFavorites() {
   };
 }
 
-export function CycleEducationScreen({ navigation }) {
+export function CycleEducationScreen({ navigation, route }) {
   const [cycle, setCycle] = useState(null);
   const [favorites, setFavorites] = useState(null);
   const [cycleError, setCycleError] = useState(false);
@@ -125,6 +125,9 @@ export function CycleEducationScreen({ navigation }) {
     }
   };
 
+  const current =
+    route?.params?.currentFirst && phases.find((phase) => phase.id === cycle?.current_phase);
+  const cards = current ? [current, ...phases.filter((phase) => phase !== current)] : phases;
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.screen} showsVerticalScrollIndicator={false}>
@@ -175,7 +178,7 @@ export function CycleEducationScreen({ navigation }) {
           </BrandButton>
         )}
 
-        {phases.map((phase) => {
+        {cards.map((phase) => {
           const isFavorite = Boolean(favorites?.ids.includes(phase.id));
           return (
             <View key={phase.id} style={styles.phaseCard}>

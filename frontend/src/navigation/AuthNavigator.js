@@ -1,8 +1,12 @@
 import { PreSessionScreen } from '../screens/PreSessionScreen';
 import { RunningPreferencesScreen } from '../screens/RunningPreferencesScreen';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
+import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import {
+  NavigationContainer,
+  DefaultTheme,
+  useNavigationContainerRef
+} from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { CycleEducationScreen } from '../screens/CycleEducationScreen';
@@ -27,6 +31,7 @@ import { colors } from '../theme';
 import { MainTabsNavigator } from './MainTabsNavigator';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { clearAuthToken, getAuthToken, saveAuthToken } from '../services/authStorage';
+import { watchPushReminders, disconnectPushReminders } from '../services/pushReminders';
 import { syncWeeklyGoalReminder } from '../services/weeklyGoalReminder';
 import { completeOnboarding, hasCompletedOnboarding } from '../services/onboardingStorage';
 
@@ -56,6 +61,12 @@ export function AuthNavigator() {
   const [token, setToken] = useState(null);
   const [hasSeenOnboarding, setHasSeenOnboarding] = useState(false);
   const [isReady, setIsReady] = useState(false);
+  const navigation = useNavigationContainerRef();
+  const [navigationReady, setNavigationReady] = useState(false);
+  useEffect(() => {
+    if (navigationReady && token) return watchPushReminders(navigation);
+  }, [navigation, navigationReady, token]);
+
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
@@ -96,9 +107,10 @@ export function AuthNavigator() {
   };
 
   const handleLogout = async () => {
+    setToken(null);
+    await disconnectPushReminders().catch((error) => Alert.alert('Rappels Maïa', error.message));
     await clearAuthToken();
     await syncWeeklyGoalReminder(false).catch(() => {});
-    setToken(null);
   };
 
   const handleOnboardingCompleted = async () => {
@@ -115,7 +127,12 @@ export function AuthNavigator() {
   }
 
   return (
-    <NavigationContainer linking={linking} theme={navigationTheme}>
+    <NavigationContainer
+      ref={navigation}
+      onReady={() => setNavigationReady(true)}
+      linking={linking}
+      theme={navigationTheme}
+    >
       <Stack.Navigator
         initialRouteName={token ? 'MainTabs' : hasSeenOnboarding ? 'Welcome' : 'Onboarding'}
         screenOptions={{
