@@ -1,6 +1,7 @@
 const { and, asc, desc, eq, sql } = require('drizzle-orm');
 const { db } = require('../db');
 const { runningGroupMembers, runningGroupPosts, runningGroups, users } = require('../db/schema');
+const { visibleProfilePhoto } = require('../services/community');
 const { errorResponse, successResponse } = require('../utils/response');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{3,4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{3,12}$/i;
@@ -105,8 +106,13 @@ module.exports = async function groupRoutes(app) {
   app.get('/:id/members', { preHandler: app.authenticate }, async (request, reply) => {
     if (!(await membership(request.params.id, request.user.sub)))
       return reply.status(404).send(errorResponse('GROUP_NOT_FOUND', 'Groupe introuvable.'));
+    reply.header('Cache-Control', 'private, no-store');
     const members = await db
-      .select({ id: users.id, name: users.name })
+      .select({
+        id: users.id,
+        name: users.name,
+        profilePhoto: visibleProfilePhoto(request.user.sub)
+      })
       .from(runningGroupMembers)
       .innerJoin(users, eq(runningGroupMembers.userId, users.id))
       .where(eq(runningGroupMembers.groupId, request.params.id))
@@ -116,11 +122,13 @@ module.exports = async function groupRoutes(app) {
   app.get('/:id/feed', { preHandler: app.authenticate }, async (request, reply) => {
     if (!(await membership(request.params.id, request.user.sub)))
       return reply.status(404).send(errorResponse('GROUP_NOT_FOUND', 'Groupe introuvable.'));
+    reply.header('Cache-Control', 'private, no-store');
     const posts = await db
       .select({
         id: runningGroupPosts.id,
         message: runningGroupPosts.message,
-        author_name: users.name
+        author_name: users.name,
+        author_photo: visibleProfilePhoto(request.user.sub)
       })
       .from(runningGroupPosts)
       .innerJoin(users, eq(runningGroupPosts.userId, users.id))

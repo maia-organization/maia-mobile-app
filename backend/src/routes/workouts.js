@@ -1,3 +1,4 @@
+const { buildWorkoutSteps } = require('../services/workoutSteps');
 const { and, desc, eq, gte, lt } = require('drizzle-orm');
 
 const { db } = require('../db');
@@ -157,6 +158,7 @@ module.exports = async function workoutRoutes(app) {
 
     return successResponse({
       ...today.storedRecommendation,
+      steps: buildWorkoutSteps(today.storedRecommendation.duration),
       completed: await hasCompletedSession(request.user.sub, today.recommendation.date),
       encouragement: getPreSessionEncouragement(today)
     });
@@ -211,7 +213,7 @@ module.exports = async function workoutRoutes(app) {
           type: workoutRecommendations.type
         });
 
-      return successResponse(workout);
+      return successResponse({ ...workout, steps: buildWorkoutSteps(workout.duration) });
     }
   );
 };

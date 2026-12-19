@@ -111,6 +111,7 @@ describe('message routes', () => {
         created_at: '2026-11-13',
         id: conversationId,
         recipient_name: 'Lina',
+        recipient_photo: null,
         unread_count: 2
       }
     ]);

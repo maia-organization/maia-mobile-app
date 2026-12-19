@@ -1,3 +1,4 @@
+import { WorkoutSteps } from '../components/WorkoutSteps';
 import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -52,6 +53,7 @@ export function SessionSummaryScreen({ navigation, route }) {
               value={formatPace(session.average_pace)}
             />
           </View>
+          <WorkoutSteps steps={session.steps} results={session.step_results} />
           <Text style={styles.subtitle}>Vérifie ton récapitulatif puis valide ta séance.</Text>
         </View>
         <BrandButton

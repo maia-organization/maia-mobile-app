@@ -1,7 +1,7 @@
 const { and, eq, or, sql } = require('drizzle-orm');
 
 const { db } = require('../db');
-const { communityPosts } = require('../db/schema');
+const { communityPosts, users } = require('../db/schema');
 
 function notBlocked(userId, authorId) {
   return sql`not exists(
@@ -9,6 +9,20 @@ function notBlocked(userId, authorId) {
     where (blocker_id = ${userId} and blocked_id = ${authorId})
        or (blocker_id = ${authorId} and blocked_id = ${userId})
   )`;
+}
+
+// A missing privacy setting is private, matching the profile settings screen.
+function visibleProfilePhoto(viewerId) {
+  return sql`case when ${users.id} = ${viewerId} or (
+    ${notBlocked(viewerId, users.id)} and exists (
+      select 1 from privacy_settings
+      where user_id = ${users.id} and (
+        profile_visibility = 'public' or (profile_visibility = 'followers' and exists (
+          select 1 from user_follows where follower_id = ${viewerId} and followed_id = ${users.id}
+        ))
+      )
+    )
+  ) then ${users.profilePhoto} else null end`;
 }
 
 function canViewPost(userId) {
@@ -27,4 +41,4 @@ async function postExists(postId, userId) {
   return Boolean(post);
 }
 
-module.exports = { canViewPost, notBlocked, postExists };
+module.exports = { canViewPost, notBlocked, postExists, visibleProfilePhoto };

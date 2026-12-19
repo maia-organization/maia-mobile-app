@@ -1,11 +1,14 @@
+const { buildWorkoutSteps, validStepResults } = require('../services/workoutSteps');
 const { and, desc, eq } = require('drizzle-orm');
 
 const { db } = require('../db');
-const { sessionFeedback, sessions } = require('../db/schema');
+const { sessionFeedback, sessions, workoutRecommendations } = require('../db/schema');
 const { getSessionMetrics, isValidCoordinates } = require('../services/tracking');
 const { errorResponse, successResponse } = require('../utils/response');
 
 const sessionFields = {
+  steps: sessions.steps,
+  step_results: sessions.stepResults,
   average_pace: sessions.averagePace,
   distance: sessions.distance,
   duration: sessions.duration,
@@ -40,12 +43,24 @@ async function findSession(id, userId) {
   return session;
 }
 
-async function completeSession(session, coordinates) {
+async function completeSession(session, coordinates, stepResults) {
   const endTime = new Date();
   const metrics = getSessionMetrics(session.startTime, endTime, coordinates);
+  if (stepResults) {
+    metrics.duration = stepResults.reduce((sum, step) => sum + step.duration, 0);
+    metrics.averagePace =
+      metrics.distance > 0
+        ? Math.round((metrics.duration / 60 / metrics.distance) * 100) / 100
+        : null;
+  }
   const [completed] = await db
     .update(sessions)
-    .set({ ...metrics, endTime, status: 'completed' })
+    .set({
+      ...metrics,
+      ...(stepResults ? { stepResults } : {}),
+      endTime,
+      status: 'completed'
+    })
     .where(and(eq(sessions.id, session.id), eq(sessions.status, 'active')))
     .returning(sessionFields);
 
@@ -56,12 +71,23 @@ async function completeSession(session, coordinates) {
 module.exports = async function sessionRoutes(app) {
   app.post('/start', { preHandler: app.authenticate }, async (request, reply) => {
     try {
+      const [workout] = await db
+        .select({ duration: workoutRecommendations.duration })
+        .from(workoutRecommendations)
+        .where(
+          and(
+            eq(workoutRecommendations.userId, request.user.sub),
+            eq(workoutRecommendations.recommendationDate, new Date().toISOString().slice(0, 10))
+          )
+        )
+        .limit(1);
+      const steps = buildWorkoutSteps(workout?.duration ?? 30);
       const [session] = await db
         .insert(sessions)
-        .values({ startTime: new Date(), userId: request.user.sub })
+        .values({ steps, startTime: new Date(), userId: request.user.sub })
         .returning({ session_id: sessions.id });
 
-      return reply.status(201).send(successResponse(session));
+      return reply.status(201).send(successResponse({ ...session, steps }));
     } catch (error) {
       if (isUniqueViolation(error)) {
         return reply
@@ -94,7 +120,21 @@ module.exports = async function sessionRoutes(app) {
         .send(errorResponse('SESSION_ALREADY_COMPLETED', 'Cette séance est déjà terminée.'));
     }
 
-    return successResponse({ session: await completeSession(session, coordinates) });
+    const results = request.body.step_results;
+    if (
+      results !== undefined &&
+      (!validStepResults(
+        session.steps || [],
+        results,
+        getSessionMetrics(session.startTime, new Date(), coordinates)
+      ) ||
+        !results.length)
+    ) {
+      return reply
+        .status(400)
+        .send(errorResponse('VALIDATION_ERROR', 'Les résultats par étape sont invalides.'));
+    }
+    return successResponse({ session: await completeSession(session, coordinates, results) });
   });
 
   app.put('/:id/complete', { preHandler: app.authenticate }, async (request, reply) => {
@@ -164,6 +204,55 @@ module.exports = async function sessionRoutes(app) {
     return successResponse({ feedback });
   });
 
+  app.delete('/:id', { preHandler: app.authenticate }, async (request, reply) => {
+    if (!UUID_PATTERN.test(request.params.id)) {
+      return reply
+        .status(400)
+        .send(errorResponse('VALIDATION_ERROR', "L'identifiant de la séance est invalide."));
+    }
+    // One scoped DELETE makes ownership, completion and cascades atomic.
+    const [deleted] = await db
+      .delete(sessions)
+      .where(
+        and(
+          eq(sessions.id, request.params.id),
+          eq(sessions.userId, request.user.sub),
+          eq(sessions.status, 'completed')
+        )
+      )
+      .returning({ id: sessions.id });
+    if (!deleted) {
+      return reply
+        .status(404)
+        .send(errorResponse('SESSION_NOT_FOUND', 'Séance terminée introuvable.'));
+    }
+    return successResponse({ deleted_session_id: deleted.id });
+  });
+
+  app.get('/:id', { preHandler: app.authenticate }, async (request, reply) => {
+    if (!UUID_PATTERN.test(request.params.id)) {
+      return reply
+        .status(400)
+        .send(errorResponse('VALIDATION_ERROR', "L'identifiant de la séance est invalide."));
+    }
+    const session = await findSession(request.params.id, request.user.sub);
+    if (!session)
+      return reply.status(404).send(errorResponse('SESSION_NOT_FOUND', 'Séance introuvable.'));
+    const [feedback] = await db
+      .select({
+        energy: sessionFeedback.energy,
+        fatigue: sessionFeedback.fatigue,
+        motivation: sessionFeedback.motivation,
+        pain: sessionFeedback.pain
+      })
+      .from(sessionFeedback)
+      .where(eq(sessionFeedback.sessionId, session.id))
+      .limit(1);
+    return successResponse({
+      session: { ...sessionFieldsFromRecord(session), feedback: feedback ?? null }
+    });
+  });
+
   app.get('/', { preHandler: app.authenticate }, async (request, reply) => {
     const limit = request.query?.limit === undefined ? 50 : Number(request.query.limit);
     const offset = request.query?.offset === undefined ? 0 : Number(request.query.offset);
@@ -194,6 +283,8 @@ module.exports = async function sessionRoutes(app) {
 
 function sessionFieldsFromRecord(session) {
   return {
+    steps: session.steps || [],
+    step_results: session.stepResults || [],
     average_pace: session.averagePace,
     distance: session.distance,
     duration: session.duration,
