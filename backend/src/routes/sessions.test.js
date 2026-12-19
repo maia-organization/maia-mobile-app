@@ -1,4 +1,5 @@
 const mockDb = {
+  delete: jest.fn(),
   select: jest.fn(),
   update: jest.fn()
 };
@@ -77,6 +78,70 @@ describe('session completion route', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
+  });
+
+  test('deletes only an owned completed session using one scoped statement', async () => {
+    const where = jest.fn(() => ({ returning: jest.fn().mockResolvedValue([{ id: sessionId }]) }));
+    mockDb.delete.mockReturnValueOnce({ where });
+    const response = await app.inject({
+      method: 'DELETE',
+      url: `/sessions/${sessionId}`,
+      headers: { authorization }
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().data.deleted_session_id).toBe(sessionId);
+    const { PgDialect } = require('drizzle-orm/pg-core');
+    const query = new PgDialect().sqlToQuery(where.mock.calls[0][0]);
+    expect(query.params).toEqual([sessionId, userId, 'completed']);
+  });
+
+  test.each([
+    [{}, sessionId, 401],
+    [{}, 'invalid', 401]
+  ])('requires authentication for deletion', async (headers, id, status) => {
+    const response = await app.inject({ method: 'DELETE', url: `/sessions/${id}`, headers });
+    expect(response.statusCode).toBe(status);
+    expect(mockDb.delete).not.toHaveBeenCalled();
+  });
+
+  test('validates deletion ids and returns 404 for another owner, active or missing session', async () => {
+    const invalid = await app.inject({
+      method: 'DELETE',
+      url: '/sessions/invalid',
+      headers: { authorization }
+    });
+    expect(invalid.statusCode).toBe(400);
+    expect(mockDb.delete).not.toHaveBeenCalled();
+    mockDb.delete.mockReturnValueOnce({ where: () => ({ returning: async () => [] }) });
+    const response = await app.inject({
+      method: 'DELETE',
+      url: `/sessions/${sessionId}`,
+      headers: { authorization }
+    });
+    expect(response.statusCode).toBe(404);
+  });
+
+  test('returns stored detail and feedback only to the owner', async () => {
+    mockDb.select
+      .mockReturnValueOnce(sessionLookup([storedCompletedSession]))
+      .mockReturnValueOnce(sessionLookup([{ energy: 4, fatigue: 2, motivation: null, pain: 1 }]));
+    const response = await app.inject({
+      method: 'GET',
+      url: `/sessions/${sessionId}`,
+      headers: { authorization }
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().data.session).toEqual({
+      ...storedCompletedSessionResponse,
+      feedback: { energy: 4, fatigue: 2, motivation: null, pain: 1 }
+    });
+    mockDb.select.mockReturnValueOnce(sessionLookup([]));
+    const missing = await app.inject({
+      method: 'GET',
+      url: `/sessions/${sessionId}`,
+      headers: { authorization }
+    });
+    expect(missing.statusCode).toBe(404);
   });
 
   function completeSession(id = sessionId, headers = { authorization }) {

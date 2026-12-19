@@ -1012,3 +1012,11 @@ J’ai vérifié la sélection multiple, le retrait avant publication, le post p
 ### 2026-12-19 — US-PLANNING-002 (#157)
 
 J’ai ajouté la personnalisation du titre, de la description, des objectifs, de la durée et de l’intensité dans le planning. Je conserve les contrôles de date et l’adaptation au cycle. Une migration ajoute les deux champs textuels manquants. Je vérifie les routes planning et le formulaire avec les tests ciblés ; la migration et la revue mobile restent à valider sur une base isolée.
+
+## 19 décembre 2026 — US-HISTORY-002 et US-STATS-002 : historique et progrès
+
+J’ai ajouté la suppression d’une séance terminée depuis son détail, avec une confirmation qui explique la suppression du ressenti et de la publication associée, y compris ses photos et interactions. Je conserve l’objectif et le planning ; je recharge les statistiques et la progression hebdomadaire après succès. La suppression SQL est limitée à la propriétaire et aux séances terminées, et utilise les cascades existantes sans changer le schéma. L’historique permet désormais de charger les pages suivantes pour accéder aux anciennes séances.
+
+J’ai enrichi les progrès avec des graphiques par semaine, mois et année, une comparaison des distances avec la période calendaire précédente, la régularité des huit dernières semaines et les records de distance, durée et allure moyenne. Je calcule ces indicateurs sur tout l’historique terminé, indépendamment de la pagination. Les périodes utilisent le calendrier UTC, explicitement indiqué. J’affiche les dates et le ressenti réellement enregistrés dans le détail ; je précise l’absence de tracé, d’étapes et de contexte historique du cycle plutôt que de les reconstituer.
+
+J’ai validé les suites frontend et backend, les tests ciblés de confirmation, d’annulation, de pagination et d’erreurs, ainsi que les quatre scénarios PostgreSQL sur `maia_e2e`. Le nouveau scénario vérifie les droits, la suppression en cascade, les records au-delà de cinquante séances et leur recalcul après suppression, avec les statistiques et l’objectif hebdomadaire. J’ai également vérifié le parcours à 390 × 844 avec Chromium, y compris une erreur de suppression simulée, corrigé la largeur des graphiques sur mobile et réussi l’export Android, le lint et le contrôle de formatage. Une validation sur appareil Android/iOS reste à effectuer.

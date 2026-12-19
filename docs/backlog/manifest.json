@@ -619,7 +619,7 @@
       "title": "US - Consulter ses progrès et records détaillés",
       "priority": "P2",
       "estimate": 8,
-      "status": "Backlog",
+      "status": "Review",
       "areas": ["frontend", "backend"]
     },
     {
@@ -629,7 +629,7 @@
       "title": "US - Supprimer une séance de son historique",
       "priority": "P2",
       "estimate": 5,
-      "status": "Backlog",
+      "status": "Review",
       "areas": ["frontend", "backend"]
     }
   ],
