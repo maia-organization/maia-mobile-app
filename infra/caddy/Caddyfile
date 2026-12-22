@@ -18,11 +18,24 @@
 
 	header {
 		-Server
+		# reverse_proxy adds "Via: 1.1 Caddy": no need to name the proxy.
+		-Via
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "geolocation=(self), camera=(), microphone=()"
+		# Pre-production is reachable from the Internet: keep it out of search engines.
+		X-Robots-Tag "noindex, nofollow"
+	}
+
+	# Without this, the SPA fallback below answers /robots.txt with index.html.
+	handle /robots.txt {
+		header Content-Type "text/plain; charset=utf-8"
+		respond <<ROBOTS
+			User-agent: *
+			Disallow: /
+			ROBOTS 200
 	}
 
 	# The API keeps its own routes (/auth, /users, ...): the /api prefix is stripped here,
